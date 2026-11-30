@@ -53,7 +53,7 @@ export function rolesVigentesDe(filas: FilaRol[], dia: string = hoyLima()): RolC
 async function cargarResumen(userId: string, email: string): Promise<SesionUsuario | null> {
   const sb = supabase();
   const [{ data: perfil }, { data: filas }] = await Promise.all([
-    sb.from('perfiles').select('id, empresa_id, nombre_completo, email, telefono, activo').eq('id', userId).maybeSingle(),
+    sb.from('perfiles').select('id, empresa_id, nombre_completo, email, telefono, activo, debe_cambiar_clave').eq('id', userId).maybeSingle(),
     sb.from('usuario_roles').select('desde, hasta, roles(codigo, activo)').eq('perfil_id', userId),
   ]);
   const roles = rolesVigentesDe((filas ?? []) as unknown as FilaRol[]);
@@ -142,7 +142,12 @@ export function guardarSesion(sesion: SesionUsuario): void {
   memoria.setItem(CLAVE, payload);
 
   const resumen = {
-    usuario: { id: sesion.usuario.id, email: sesion.usuario.email, activo: sesion.usuario.activo },
+    usuario: {
+      id: sesion.usuario.id,
+      email: sesion.usuario.email,
+      activo: sesion.usuario.activo,
+      debe_cambiar_clave: sesion.usuario.debe_cambiar_clave === true,
+    },
     empresa: { id: sesion.empresa.id, nombre: sesion.empresa.nombre, permisos_consulta: sesion.empresa.permisos_consulta },
     rolesVigentes: sesion.rolesVigentes,
   };
@@ -162,6 +167,29 @@ function borrarSesionLocal(): void {
   if (!memoria || !doc) return;
   memoria.removeItem(CLAVE);
   doc.cookie = `${COOKIE}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`;
+}
+
+/** Mínimo de caracteres de una contraseña nueva (igual que config.toml del backend). */
+export const LARGO_MINIMO_CLAVE = 8;
+
+/**
+ * RPT-S3-T09: cambia la contraseña del usuario actual y apaga su indicador de
+ * cambio obligatorio. Devuelve un mensaje de error o null si salió bien.
+ */
+export async function cambiarClave(nueva: string): Promise<string | null> {
+  if (nueva.length < LARGO_MINIMO_CLAVE) return `La contraseña debe tener al menos ${LARGO_MINIMO_CLAVE} caracteres.`;
+  const sb = supabase();
+  const { error } = await sb.auth.updateUser({ password: nueva });
+  if (error) {
+    return /different|same/i.test(error.message)
+      ? 'La contraseña nueva debe ser distinta de la actual.'
+      : 'No se pudo cambiar la contraseña. Intenta de nuevo.';
+  }
+  // La clave ya cambió en Auth; si este paso fallara, el usuario solo vería
+  // otra vez la pantalla de cambio en su próximo ingreso.
+  await sb.rpc('marcar_clave_cambiada');
+  await refrescarSesion();
+  return null;
 }
 
 export async function logout(): Promise<void> {
