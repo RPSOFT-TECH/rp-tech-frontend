@@ -43,7 +43,7 @@ export function ConsumirAvisos() {
 
   useEffect(() => {
     if (window.location.pathname === '/login' && new URLSearchParams(window.location.search).get('salida') === '1') {
-      document.cookie = 'rptech_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0';
+      // La cookie de sesión la borra el proxy (es httpOnly).
       window.history.replaceState(null, '', '/login');
     }
     const raw = sessionStorage.getItem(CLAVE);
