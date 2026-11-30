@@ -91,6 +91,8 @@ export async function programar_visita(
     estado?: string | null;
     nombre_adjunto?: string | null;
   },
+  /** RPT-S4-T05: acompañante en capacitación (opcional, de la lista de técnicos). */
+  p_acompanante?: string | null,
 ): Promise<Resultado<Reporte>> {
   const { data, error } = await supabase().rpc('programar_visita', {
     p_caso,
@@ -100,6 +102,11 @@ export async function programar_visita(
     p_tecnico_adjunto: p_tecnico_adjunto || null,
   });
   if (error) return fallo(mensaje(error));
+  if (p_acompanante) {
+    // Función aparte en la base para no cambiar la firma de programar_visita.
+    const r = await supabase().rpc('asignar_acompanante', { p_reporte: String(data), p_acompanante });
+    if (r.error) return fallo(`La visita se programó, pero no se pudo asignar el acompañante: ${mensaje(r.error)}`);
+  }
   const reporte = await leerReporte(String(data));
   return reporte ? ok(reporte) : fallo('La visita se programó, pero no se pudo leer. Recarga la página.');
 }
