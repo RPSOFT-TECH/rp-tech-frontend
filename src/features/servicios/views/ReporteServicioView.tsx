@@ -61,7 +61,7 @@ function ReporteServicioContenido() {
           {reporte.numero && (
             <Button
               variant="outline"
-              className="h-10 shrink-0 gap-1.5 border-sidebar-border bg-sidebar-accent text-sidebar-foreground hover:bg-sidebar-accent/80 hover:text-sidebar-foreground sm:border-input sm:bg-card sm:text-foreground sm:hover:bg-muted"
+              className="h-11 sm:h-10 shrink-0 gap-1.5 border-sidebar-border bg-sidebar-accent text-sidebar-foreground hover:bg-sidebar-accent/80 hover:text-sidebar-foreground sm:border-input sm:bg-card sm:text-foreground sm:hover:bg-muted"
               onClick={() => (reporte.cerrado ? void form.abrirPdf() : setBorradorAbierto(true))}
             >
               <FileText className="size-4" />
@@ -87,7 +87,7 @@ function ReporteServicioContenido() {
                 onClick={() => form.irAlPaso(indice + 1)}
                 aria-label={`Paso ${indice + 1}: ${item.nombre}`}
                 aria-current={indice + 1 === paso ? 'step' : undefined}
-                className="group flex h-6 flex-1 items-center"
+                className="group flex h-11 sm:h-6 flex-1 items-center"
               >
                 <span
                   className={cn(
@@ -197,12 +197,12 @@ function BarraPasos({ form }: { form: FormularioReporte }) {
     <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-4 py-2.5 backdrop-blur md:sticky md:mt-4 md:rounded-t-xl md:border-x">
       <div className="flex items-center gap-2.5">
         {paso > 1 && (
-          <Button variant="outline" onClick={retrocederPaso} disabled={guardando} className="h-10 w-20 shrink-0 text-sm font-semibold">
+          <Button variant="outline" onClick={retrocederPaso} disabled={guardando} className="h-11 sm:h-10 w-20 shrink-0 text-sm font-semibold">
             Atrás
           </Button>
         )}
         <div className="flex flex-1 flex-col gap-0.5">
-          <Button onClick={principal.accion} disabled={guardando || principal.deshabilitado} className="h-10 w-full text-sm font-semibold">
+          <Button onClick={principal.accion} disabled={guardando || principal.deshabilitado} className="h-11 sm:h-10 w-full text-sm font-semibold">
             {principal.texto}
           </Button>
           {principal.ayuda && <p className="text-center text-[11px] text-muted-foreground">{principal.ayuda}</p>}
@@ -226,7 +226,7 @@ function ReenvioPdf({ form }: { form: FormularioReporte }) {
         <Button
           type="button"
           variant="outline"
-          className="h-9 shrink-0 gap-2 text-xs font-semibold px-4 border-primary/40 text-primary hover:bg-primary/10 shadow-xs"
+          className="h-11 sm:h-9 shrink-0 gap-2 text-xs font-semibold px-4 border-primary/40 text-primary hover:bg-primary/10 shadow-xs"
           onClick={() => void abrirPdf()}
         >
           <FileText className="size-4" /> Ver PDF
@@ -244,11 +244,11 @@ function ReenvioPdf({ form }: { form: FormularioReporte }) {
             value={correo}
             onChange={(e) => setCorreo(e.target.value)}
             aria-label="Correo para reenviar el PDF"
-            className="h-9 text-xs flex-1"
+            className="h-11 sm:h-9 text-xs flex-1"
           />
           <Button
             type="button"
-            className="h-9 shrink-0 gap-1.5 text-xs font-semibold px-3"
+            className="h-11 sm:h-9 shrink-0 gap-1.5 text-xs font-semibold px-3"
             disabled={guardando || !correo.trim()}
             onClick={() => void reenviarPdf(correo)}
           >

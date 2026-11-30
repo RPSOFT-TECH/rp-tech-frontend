@@ -49,7 +49,7 @@ export function Segmentado<T extends string>({
             className={cn(
               'flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md px-1 text-sm transition-colors outline-none',
               'focus-visible:ring-3 focus-visible:ring-ring/40 disabled:cursor-not-allowed [&_svg]:size-4 [&_svg]:shrink-0',
-              tamano === 'grande' ? 'h-11' : 'h-9 md:h-8',
+              tamano === 'grande' ? 'h-11' : 'h-11 sm:h-9 md:h-8',
               marcada
                 ? 'bg-card font-semibold shadow-sm ring-1 ring-border'
                 : 'font-medium text-muted-foreground hover:text-foreground',

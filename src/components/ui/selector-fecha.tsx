@@ -132,7 +132,7 @@ export function SelectorFecha({
           type="button"
           disabled={disabled}
           onClick={abrir}
-          className={cn('min-w-0 flex-1 truncate text-left text-sm font-medium', value ? 'text-foreground' : 'text-muted-foreground')}
+          className={cn('min-w-0 flex-1 self-stretch truncate text-left text-sm font-medium', value ? 'text-foreground' : 'text-muted-foreground')}
         >
           {value ? texto(value) : placeholder}
         </button>

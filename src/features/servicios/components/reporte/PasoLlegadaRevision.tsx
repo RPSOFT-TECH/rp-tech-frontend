@@ -89,7 +89,7 @@ export function PasoLlegadaRevision({ form }: { form: FormularioReporte }) {
                 type="button"
                 onClick={() => void registrarLlegada()}
                 disabled={bloqueado}
-                className="h-9 gap-1.5 bg-emerald-600 px-4 text-sm font-bold text-white hover:bg-emerald-700 shadow-sm"
+                className="h-11 sm:h-9 gap-1.5 bg-emerald-600 px-4 text-sm font-bold text-white hover:bg-emerald-700 shadow-sm"
               >
                 <MapPin className="size-3.5" />
                 Llegué
@@ -183,7 +183,7 @@ export function PasoLlegadaRevision({ form }: { form: FormularioReporte }) {
                   onChange={(e) => setSistemaProteccionOtro(e.target.value)}
                   disabled={bloqueado}
                   placeholder="¿Cuál?"
-                  className="mt-1 h-8 text-xs"
+                  className="mt-1 h-11 sm:h-8 text-xs"
                 />
               )}
             </div>
@@ -231,7 +231,7 @@ export function PasoLlegadaRevision({ form }: { form: FormularioReporte }) {
                     onChange={(e) => setter(e.target.value)}
                     disabled={bloqueado}
                     placeholder={ph}
-                    className="h-9 pr-6 tabular-nums text-sm"
+                    className="h-11 sm:h-9 pr-6 tabular-nums text-sm"
                   />
                   <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-xs text-muted-foreground">V</span>
                 </div>
@@ -252,7 +252,7 @@ export function PasoLlegadaRevision({ form }: { form: FormularioReporte }) {
               onChange={(e) => setOperador(e.target.value)}
               disabled={bloqueado}
               placeholder="Nombre del operador"
-              className="h-9 text-sm"
+              className="h-11 sm:h-9 text-sm"
             />
           </div>
           <div className="space-y-1">
@@ -277,7 +277,7 @@ export function PasoLlegadaRevision({ form }: { form: FormularioReporte }) {
               }}
               disabled={bloqueado}
             />
-            <label htmlFor="switch-llenado-papel" className="cursor-pointer text-xs font-medium text-foreground select-none">
+            <label htmlFor="switch-llenado-papel" className="inline-flex min-h-11 cursor-pointer items-center text-xs font-medium text-foreground select-none sm:min-h-0">
               Se llenó en papel <span className="text-muted-foreground">(sin señal)</span>
             </label>
           </div>
@@ -288,7 +288,7 @@ export function PasoLlegadaRevision({ form }: { form: FormularioReporte }) {
               onChange={(e) => setNumeroFisico(e.target.value)}
               disabled={bloqueado}
               placeholder="N° reporte físico"
-              className="h-8 w-full font-mono text-xs sm:w-44 animate-in fade-in duration-200"
+              className="h-11 sm:h-8 w-full font-mono text-xs sm:w-44 animate-in fade-in duration-200"
             />
           )}
         </div>
