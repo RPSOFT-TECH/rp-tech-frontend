@@ -178,6 +178,12 @@ Un componente local solo se crea cuando la interacción es de ese dominio y no s
 
 ---
 
+## Cambio de contraseña (RPT-S3-T09)
+
+Un usuario nuevo entra con una clave temporal y el backend lo marca con `perfiles.debe_cambiar_clave`. Al iniciar sesión, `LoginView` lo lleva a `/cambiar-clave`, y `proxy.ts` no lo deja entrar a ninguna ruta privada hasta que la cambie. La pantalla pide al menos 8 caracteres, igual que el backend, llama a `supabase.auth.updateUser` y luego a la función `marcar_clave_cambiada`.
+
+Prueba de punta a punta: `scripts/pruebas/cambiar-clave.e2e.cjs` (instrucciones al inicio del archivo).
+
 ## Librerías
 
 | Librería | Uso |
