@@ -4,7 +4,7 @@ import { puedeAcceder, pantallaInicio } from '@/lib/permisos';
 import type { PermisosConsulta, RolCodigo } from '@/lib/datos-simulados/types';
 
 interface SesionPayload {
-  usuario: { id: string; email: string; activo: boolean };
+  usuario: { id: string; email: string; activo: boolean; debe_cambiar_clave?: boolean };
   empresa: { id: string; nombre: string; permisos_consulta?: PermisosConsulta };
   rolesVigentes: RolCodigo[];
 }
@@ -51,12 +51,20 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(destino);
   }
 
+  if (pathname === '/cambiar-clave' && !sesion) {
+    return NextResponse.redirect(new URL('/login', request.url));
+  }
+
   if (esRutaPrivada(pathname)) {
     if (!sesion || !sesion.usuario.activo) {
       return NextResponse.redirect(new URL('/login', request.url));
     }
     if (sesion.rolesVigentes.length === 0) {
       return NextResponse.redirect(new URL('/sin-acceso', request.url));
+    }
+    // RPT-S3-T09: con la clave temporal no se entra al sistema.
+    if (sesion.usuario.debe_cambiar_clave) {
+      return NextResponse.redirect(new URL('/cambiar-clave', request.url));
     }
     if (!puedeAcceder(sesion.rolesVigentes, pathname, permisosDe(sesion))) {
       return NextResponse.redirect(new URL(pantallaInicio(sesion.rolesVigentes, permisosDe(sesion)), request.url));
