@@ -55,7 +55,7 @@ export async function programar_visita(
   }
   db.reportes.push(reporte);
   const anterior = caso.estado;
-  const nuevoEstado = (p_extra?.estado as any) || 'programado';
+  const nuevoEstado = (p_extra?.estado as typeof caso.estado | undefined) || 'programado';
   caso.estado = nuevoEstado;
   caso.motivo_espera_id = null;
   registrarHistorial(caso.id, anterior, nuevoEstado, null);

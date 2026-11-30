@@ -37,7 +37,7 @@ export function VistaPreviaPdf({
       </div>
       <div className="mt-4 flex justify-end">
         <Button type="button" onClick={descargar} disabled={exportando} className="min-h-11">
-          {exportando ? 'Generando PDF...' : 'Descargar PDF'}
+          {exportando ? 'Abriendo impresión...' : 'Guardar como PDF'}
         </Button>
       </div>
     </Modal>
