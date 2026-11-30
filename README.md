@@ -204,6 +204,14 @@ En un servicio **remoto**, el paso de cierre del reporte muestra "Conformidad a 
 
 Prueba de punta a punta: `scripts/pruebas/conformidad.e2e.cjs`.
 
+## Dictado con glosario (RPT-S4-T12 a T14)
+
+El botón "Dictar" usa el reconocimiento de voz del navegador o del teclado, que es gratis. El texto pasa por el glosario técnico (`lib/dictado/glosario.ts`, con los datos de la vista `vocabulario_dictado` del backend), que cambia cada variante por su término ("guaiper" -> "wiper", "dumper" -> "damper"). Se muestra en "Revisa el dictado" para corregirlo antes de insertarlo. Lo que el técnico cambia a mano se registra con `registrar_dictado` para que el Gerente lo apruebe como variante del glosario.
+
+Pendiente: transcripción con Gemini (`gemini-3.5-transcribe-live`, con el glosario como vocabulario personalizado). Necesita una clave de Google AI Studio y una función del servidor que entregue tokens temporales; el botón no cambia para quien lo usa.
+
+Pruebas: `npx tsx scripts/pruebas/glosario.prueba.ts` (funciones del glosario) y `scripts/pruebas/dictado.e2e.cjs` (punta a punta con reconocimiento de voz simulado).
+
 ## Librerías
 
 | Librería | Uso |
