@@ -178,6 +178,20 @@ Un componente local solo se crea cuando la interacción es de ese dominio y no s
 
 ---
 
+## Sesión y protección de rutas
+
+`proxy.ts` decide qué pantallas ve cada rol leyendo la cookie `rptech_session`. Esa cookie la **firma el servidor**:
+
+1. Al iniciar sesión (y al abrir la app con una sesión viva), el navegador manda su token de Supabase a `POST /api/sesion`.
+2. El servidor valida el token con Supabase, lee perfil, roles vigentes y empresa con el token del propio usuario (las políticas RLS aplican) y devuelve la cookie firmada con HMAC-SHA256 (`lib/servidor/sesion-firmada.ts`), `httpOnly` y con vencimiento de 12 horas.
+3. `proxy.ts` rechaza cualquier cookie sin firma válida o vencida. `DELETE /api/sesion` la borra.
+
+Antes el navegador escribía esa cookie con los roles en JSON y el proxy la creía, así que cualquiera podía darse otro rol editándola. Los datos ya estaban protegidos por RLS en la base; ahora también las pantallas.
+
+Variable de servidor obligatoria: `SESION_SECRETO`, de 32 caracteres o más (`openssl rand -hex 32`). Sin ella nadie puede iniciar sesión. No lleva el prefijo `NEXT_PUBLIC_` porque nunca debe llegar al navegador. Al desplegar este cambio todos los usuarios deben volver a iniciar sesión.
+
+Prueba de punta a punta: `scripts/pruebas/sesion-firmada.e2e.cjs`.
+
 ## Librerías
 
 | Librería | Uso |
