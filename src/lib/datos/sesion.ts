@@ -11,7 +11,6 @@ export interface SesionUsuario {
 }
 
 const CLAVE = 'rptech_session_user';
-const COOKIE = 'rptech_session';
 
 let sesionCacheClave: string | null | undefined;
 let sesionCache: SesionUsuario | null = null;
@@ -33,9 +32,6 @@ function almacenamiento(): Storage | null {
   return (globalThis as { localStorage?: Storage }).localStorage ?? null;
 }
 
-function documento(): { cookie: string } | null {
-  return (globalThis as { document?: { cookie: string } }).document ?? null;
-}
 
 interface FilaRol {
   desde: string;
@@ -89,6 +85,28 @@ async function cargarResumen(userId: string, email: string): Promise<SesionUsuar
   };
 }
 
+/**
+ * Pide al servidor la cookie de sesión firmada (ver app/api/sesion/route.ts).
+ * El proxy solo deja pasar con esa cookie, así que se espera a que llegue
+ * antes de navegar. Devuelve false si el servidor no la pudo firmar.
+ */
+export async function firmarCookieSesion(): Promise<boolean> {
+  const { data } = await supabase().auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) return false;
+  try {
+    const r = await fetch('/api/sesion', { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
+function borrarCookieSesion(): void {
+  // La cookie es httpOnly: solo el servidor la puede borrar.
+  if (typeof fetch === 'function') void fetch('/api/sesion', { method: 'DELETE', keepalive: true }).catch(() => undefined);
+}
+
 export async function login(email: string, password: string): Promise<SesionUsuario | null> {
   const sb = supabase();
   const { data, error } = await sb.auth.signInWithPassword({ email: email.toLowerCase().trim(), password });
@@ -98,6 +116,10 @@ export async function login(email: string, password: string): Promise<SesionUsua
     await sb.auth.signOut();
     return null;
   }
+  if (!(await firmarCookieSesion())) {
+    await sb.auth.signOut();
+    throw new Error('No se pudo iniciar la sesión en el servidor.');
+  }
   return resumen;
 }
 
@@ -105,7 +127,11 @@ export async function refrescarSesion(): Promise<SesionUsuario | null> {
   const { data } = await supabase().auth.getUser();
   if (!data.user) return null;
   const resumen = await cargarResumen(data.user.id, data.user.email ?? '');
-  if (resumen) guardarSesion(resumen);
+  if (resumen) {
+    guardarSesion(resumen);
+    // Roles o indicadores pudieron cambiar: la cookie del servidor se renueva.
+    await firmarCookieSesion();
+  }
   return resumen;
 }
 
@@ -134,19 +160,13 @@ export function obtenerUsuarioActual(): SesionUsuario | null {
 
 export function guardarSesion(sesion: SesionUsuario): void {
   const memoria = almacenamiento();
-  const doc = documento();
-  if (!memoria || !doc) return;
+  if (!memoria) return;
   const payload = JSON.stringify(sesion);
   sesionCacheClave = payload;
   sesionCache = sesion;
   memoria.setItem(CLAVE, payload);
-
-  const resumen = {
-    usuario: { id: sesion.usuario.id, email: sesion.usuario.email, activo: sesion.usuario.activo },
-    empresa: { id: sesion.empresa.id, nombre: sesion.empresa.nombre, permisos_consulta: sesion.empresa.permisos_consulta },
-    rolesVigentes: sesion.rolesVigentes,
-  };
-  doc.cookie = `${COOKIE}=${encodeURIComponent(JSON.stringify(resumen))}; path=/; SameSite=Lax`;
+  // La cookie que lee el proxy ya no se escribe aquí: la firma el servidor
+  // (firmarCookieSesion), para que nadie pueda inventarse roles.
 }
 
 export function limpiarSesion(): void {
@@ -157,11 +177,10 @@ export function limpiarSesion(): void {
 function borrarSesionLocal(): void {
   sesionCacheClave = null;
   sesionCache = null;
+  borrarCookieSesion();
   const memoria = almacenamiento();
-  const doc = documento();
-  if (!memoria || !doc) return;
+  if (!memoria) return;
   memoria.removeItem(CLAVE);
-  doc.cookie = `${COOKIE}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`;
 }
 
 export async function logout(): Promise<void> {
@@ -185,8 +204,14 @@ function vigilarToken(): void {
   };
   sb.auth.getSession().then(({ data }) => {
     if (!data.session) salir();
+    // Al abrir la app con una sesión viva se renueva la cookie firmada, que
+    // dura menos que la sesión de Supabase.
+    else void firmarCookieSesion();
   });
   sb.auth.onAuthStateChange((evento, sesion) => {
     if (evento === 'SIGNED_OUT' || (!sesion && evento !== 'INITIAL_SESSION')) salir();
+    // Supabase renueva el token cada hora: se renueva también la cookie
+    // firmada, así una pestaña abierta todo el día no queda fuera.
+    else if (evento === 'TOKEN_REFRESHED') void firmarCookieSesion();
   });
 }
