@@ -13,6 +13,7 @@ import { BloqueAdjuntos } from './PasoFotos';
 import { ResumenCliente } from './ResumenCliente';
 import { CampoReporte, SeccionReporte } from './SeccionReporte';
 import type { FormularioReporte } from './tipo';
+import { ConformidadDistancia } from './ConformidadDistancia';
 
 export function PasoCierreConformidad({ form }: { form: FormularioReporte }) {
   const {
@@ -204,6 +205,17 @@ export function PasoCierreConformidad({ form }: { form: FormularioReporte }) {
           />
         </div>
       </SeccionReporte>
+
+      {/* RPT-S4-T11: en servicios remotos, el cliente puede firmar desde un enlace. */}
+      {remota && !reporteCerrado && reporte && (
+        <ConformidadDistancia
+          reporteId={reporte.id}
+          resultado={resultado ?? ''}
+          requerimiento={requerimiento}
+          faltas={faltas}
+          bloqueado={bloqueado}
+        />
+      )}
 
       {/* ── 4. Para cerrar falta + Botón Cerrar ── */}
       <div className="rounded-xl border border-border bg-card p-3 space-y-3 shadow-sm">

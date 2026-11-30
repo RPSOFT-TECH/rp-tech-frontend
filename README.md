@@ -198,6 +198,12 @@ Un usuario nuevo entra con una clave temporal y el backend lo marca con `perfile
 
 Prueba de punta a punta: `scripts/pruebas/cambiar-clave.e2e.cjs` (instrucciones al inicio del archivo).
 
+## Conformidad a distancia (RPT-S4-T11)
+
+En un servicio **remoto**, el paso de cierre del reporte muestra "Conformidad a distancia". El técnico elige el resultado y pulsa "Pedir conformidad a distancia": se crea un enlace `/conformidad/<token>` que vence a las 48 horas, y lo copia para WhatsApp o lo envía por correo. El cliente abre la página pública `src/app/conformidad/[token]` sin cuenta, lee el reporte con letra grande, escribe su nombre, firma y pulsa "Firmar y dar conformidad". El reporte se cierra en el sistema y el PDF le llega al correo. La página llama a la función `conformidad` del backend con la clave publicable; el acceso lo protege el token.
+
+Prueba de punta a punta: `scripts/pruebas/conformidad.e2e.cjs`.
+
 ## Librerías
 
 | Librería | Uso |
