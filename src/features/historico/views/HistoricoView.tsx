@@ -23,7 +23,7 @@ function SinVincular({ h }: { h: HistoricoLista }) {
 // Exportación con los campos vitales primero (pedido del área técnica).
 function exportar(lista: HistoricoLista[]) {
   descargarHoja(
-    `historico_${hoyLima()}.xlsx`,
+    `historico_${hoyLima()}.csv`,
     'Histórico',
     ['N° de talonario', 'Fecha', 'Cliente', 'Equipo', 'Técnico', 'Motivo', 'Resultado', 'Requerimiento', 'Vinculado'],
     lista.map((h) => [h.numero_talonario, h.fecha, h.cliente, h.equipo, h.tecnico, h.motivo, h.resultado, h.requerimiento, h.vinculado ? 'Sí' : 'No']),

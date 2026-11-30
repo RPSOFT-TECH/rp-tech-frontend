@@ -188,13 +188,13 @@ Un componente local solo se crea cuando la interacción es de ese dominio y no s
 | `class-variance-authority` y `cn` | Variantes y fusión de clases |
 | `lucide-react` | Iconos |
 | `sonner` y `next-themes` | Avisos y tema claro/oscuro |
-| `react-hook-form` y `zod` ^3.25 | Formularios. Zod se queda en la versión 3 |
-| `recharts` | `GraficoBarras` |
+| `react-hook-form`, `zod` 4 y `@hookform/resolvers` 5 | Formularios. Zod pasó a la versión 4 por una vulnerabilidad alta de la 3 (RPT-S3-T16) |
 | `framer-motion` | Filas de la tabla |
 | `date-fns`, `dayjs`, `react-day-picker` | Fechas del kit |
-| `@react-pdf/renderer`, `jspdf`, `html2canvas` | PDF |
-| `xlsx` | Exportación Excel del listado |
-| `primereact` 10.9.7 y `antd` | Dependencias ya instaladas del kit. La pantalla nueva no copia su tema |
+| `@react-pdf/renderer` | PDF. La vista previa usa la impresión del navegador (`lib/pdf/exportar-elemento.ts`) |
+| (sin librería) | Exportación para Excel en CSV con BOM (`lib/exportar/excel.ts`) |
+
+Se quitaron `xlsx` (falla de seguridad sin corrección), `antd`, `@ant-design/icons`, `primereact`, `jspdf`, `html2canvas` y `recharts` (RPT-S3-T16 y T17). `@supabase/supabase-js` va con versión fija. `bash scripts/verificar-dependencias.sh` comprueba que no vuelvan y que `npm audit --audit-level=high` no encuentre fallas. El código que descarga la app bajó de 3,1 MB a 2,1 MB (`.next/static`).
 
 No se agregan Poppins, un verde de PrimeReact ni variables `--success`, `--warning`, `--danger` o `--info`. Esos papeles los cubren `primary`, `destructive` y `chart-1` … `chart-5`.
 

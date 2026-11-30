@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx';
+import { descargarHoja } from '@/lib/exportar/excel';
 import type { CasoLista } from '@/lib/datos/actions';
 import { etiquetaEstado } from '../EstadoCaso';
 import { hoyLima } from '@/lib/datos-simulados/fecha';
@@ -133,8 +133,5 @@ export function descargarExcel(casos: CasoLista[]) {
     'Reabierto',
   ];
 
-  const hoja = XLSX.utils.aoa_to_sheet([cabeceras, ...filas]);
-  const libro = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(libro, hoja, 'Casos');
-  XLSX.writeFile(libro, `casos_${hoyLima()}.xlsx`);
+  descargarHoja(`casos_${hoyLima()}.csv`, 'Casos', cabeceras, filas);
 }

@@ -1,113 +1,59 @@
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
+// Vista previa del reporte como PDF, sin librerías.
+//
+// RPT-S3-T17: antes se usaban jspdf y html2canvas solo para esto (una captura
+// del elemento convertida en imagen dentro de un PDF). Ahora se usa la
+// impresión del navegador: se copia el elemento a un iframe oculto con los
+// mismos estilos de la página y se abre el diálogo de impresión, donde se
+// elige "Guardar como PDF". El texto queda como texto (se puede buscar y
+// copiar) y el archivo pesa mucho menos.
+//
+// El PDF oficial que recibe el cliente no sale de aquí: lo genera la función
+// reporte-pdf del backend al cerrar el reporte.
 
-const PROPIEDADES = ['color', 'backgroundColor', 'borderTopColor', 'borderBottomColor', 'borderLeftColor', 'borderRightColor'] as const;
+/** Abre el diálogo de impresión solo con el contenido del elemento. */
+export function exportarElementoPdf(elemento: HTMLElement, nombreArchivo: string): Promise<void> {
+  return new Promise((resolve) => {
+    const marco = document.createElement('iframe');
+    marco.setAttribute('aria-hidden', 'true');
+    marco.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+    document.body.appendChild(marco);
 
-function debeResolver(color: string): boolean {
-  if (!color || color === 'transparent' || color.startsWith('rgb')) return false;
-  return color.includes('lab') || color.includes('lch') || color.includes('color-mix') || color.includes('hsl') || color.includes('hwb');
-}
-
-function colorResuelto(color: string): string {
-  if (!debeResolver(color)) return color;
-  const lienzo = document.createElement('canvas');
-  lienzo.width = 1;
-  lienzo.height = 1;
-  const ctx = lienzo.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return color;
-  ctx.fillStyle = color;
-  ctx.fillRect(0, 0, 1, 1);
-  const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
-  return `rgba(${r}, ${g}, ${b}, ${(a / 255).toFixed(3)})`;
-}
-
-const FUNCIONES_COLOR = ['color-mix(', 'oklch(', 'oklab(', 'lab(', 'lch(', 'hsl(', 'hwb('];
-
-function sustituirColores(css: string): string {
-  let salida = '';
-  let i = 0;
-  while (i < css.length) {
-    const resto = css.slice(i);
-    const marca = FUNCIONES_COLOR.find((item) => resto.startsWith(item));
-    if (!marca) {
-      salida += css[i];
-      i += 1;
-      continue;
+    const doc = marco.contentDocument;
+    const ventana = marco.contentWindow;
+    if (!doc || !ventana) {
+      marco.remove();
+      resolve();
+      return;
     }
-    let profundidad = 0;
-    let fin = i;
-    for (; fin < css.length; fin += 1) {
-      if (css[fin] === '(') profundidad += 1;
-      else if (css[fin] === ')') {
-        profundidad -= 1;
-        if (profundidad === 0) {
-          fin += 1;
-          break;
-        }
-      }
-    }
-    salida += colorResuelto(css.slice(i, fin));
-    i = fin;
-  }
-  return salida;
-}
 
-function pintarColores(raiz: HTMLElement, vista: Window) {
-  const nodos = [raiz, ...raiz.querySelectorAll<HTMLElement>('*')];
-  nodos.forEach((nodo) => {
-    const computed = vista.getComputedStyle(nodo);
-    PROPIEDADES.forEach((prop) => {
-      const valor = computed[prop];
-      if (debeResolver(valor)) nodo.style.setProperty(prop.replace(/[A-Z]/g, (letra) => `-${letra.toLowerCase()}`), colorResuelto(valor), 'important');
-    });
+    // Mismos estilos que la página (Tailwind, fuentes y variables de color).
+    const estilos = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
+      .map((nodo) => nodo.outerHTML)
+      .join('\n');
+    const clase = document.documentElement.className;
+    // El navegador propone el título como nombre del archivo al guardar.
+    const titulo = nombreArchivo.replace(/\.pdf$/i, '');
+
+    doc.open();
+    doc.write(`<!doctype html><html class="${clase}"><head><meta charset="utf-8"><title>${titulo
+      .replace(/</g, '&lt;')}</title>${estilos}<style>@page{margin:12mm}body{background:#fff}</style></head><body></body></html>`);
+    doc.close();
+    doc.body.appendChild(doc.importNode(elemento, true));
+
+    const terminar = () => {
+      marco.remove();
+      resolve();
+    };
+
+    // Se espera a que carguen hojas de estilo y fuentes antes de imprimir.
+    const imprimir = () => {
+      ventana.focus();
+      ventana.addEventListener('afterprint', terminar, { once: true });
+      ventana.print();
+      // Algunos navegadores móviles no disparan afterprint.
+      setTimeout(terminar, 60_000);
+    };
+    if (doc.readyState === 'complete') setTimeout(imprimir, 300);
+    else marco.addEventListener('load', () => setTimeout(imprimir, 300), { once: true });
   });
-}
-
-export async function exportarElementoPdf(element: HTMLElement, filename: string) {
-  const estiloPrevio = element.getAttribute('style');
-  element.style.transform = 'none';
-  element.style.boxShadow = 'none';
-
-  try {
-    const canvas = await html2canvas(element, {
-      scale: 2,
-      useCORS: true,
-      logging: false,
-      backgroundColor: '#ffffff',
-      windowWidth: 850,
-      onclone: (doc, clon) => {
-        const vista = doc.defaultView ?? window;
-        doc.documentElement.style.setProperty('background-color', '#ffffff', 'important');
-        doc.body?.style.setProperty('background-color', '#ffffff', 'important');
-        doc.querySelectorAll('style').forEach((etiqueta) => {
-          if (etiqueta.textContent) etiqueta.textContent = sustituirColores(etiqueta.textContent);
-        });
-        pintarColores(clon, vista);
-      },
-    });
-
-    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-    const ancho = pdf.internal.pageSize.getWidth();
-    const alto = pdf.internal.pageSize.getHeight();
-    const altoPx = Math.round(alto * (canvas.width / ancho));
-    let inicio = 0;
-    let pagina = 0;
-
-    while (inicio < canvas.height) {
-      const corte = Math.min(inicio + altoPx, canvas.height);
-      const trozo = document.createElement('canvas');
-      trozo.width = canvas.width;
-      trozo.height = corte - inicio;
-      trozo.getContext('2d')?.drawImage(canvas, 0, inicio, canvas.width, trozo.height, 0, 0, canvas.width, trozo.height);
-      if (pagina > 0) pdf.addPage();
-      pdf.addImage(trozo.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, ancho, (trozo.height * ancho) / canvas.width);
-      inicio = corte;
-      pagina += 1;
-    }
-
-    pdf.save(`${filename}.pdf`);
-  } finally {
-    if (estiloPrevio) element.setAttribute('style', estiloPrevio);
-    else element.removeAttribute('style');
-  }
 }
