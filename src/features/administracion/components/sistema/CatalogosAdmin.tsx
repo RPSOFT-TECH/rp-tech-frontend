@@ -21,11 +21,12 @@ import { claseCampo } from '../comun/clases';
 const NOMBRES: Record<CodigoCatalogo, string> = {
   tipos_servicio: 'Tipos de servicio',
   modos_servicio: 'Modos de servicio',
-  modalidades: 'Modalidades',
+  modalidades: 'Atención (dónde se atiende)',
   canales: 'Canales',
   lineas_maquina: 'Líneas de máquina',
   modelos_cabezal: 'Modelos de cabezal',
   motivos_espera: 'Motivos de espera',
+  tintas: 'Tinta',
   repuestos: 'Repuestos',
 };
 

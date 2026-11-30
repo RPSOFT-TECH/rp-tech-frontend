@@ -18,6 +18,7 @@ export const CODIGOS_CATALOGO = [
   'lineas_maquina',
   'modelos_cabezal',
   'motivos_espera',
+  'tintas',
   'repuestos',
 ] as const;
 
