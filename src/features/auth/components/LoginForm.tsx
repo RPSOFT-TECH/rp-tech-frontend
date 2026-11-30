@@ -49,7 +49,7 @@ export function LoginForm({ isLoading, error, onSubmit }: LoginFormProps) {
             id="email"
             name="email"
             type="email"
-            placeholder="coordinador@rptech.test"
+            placeholder="nombre@empresa.com"
             autoComplete="email"
             required
             disabled={isLoading}
@@ -110,13 +110,8 @@ export function LoginForm({ isLoading, error, onSubmit }: LoginFormProps) {
         </Button>
       </form>
 
-      <div className="rounded-xl bg-muted/40 border border-border/50 p-3 text-[11px] text-muted-foreground space-y-1">
-        <p className="font-semibold text-foreground/80">Credenciales de prueba:</p>
-        <p>Password común: <code className="bg-background/80 px-1.5 py-0.5 rounded font-mono text-primary font-bold">Rptech2026!</code></p>
-        <p>Coordinador: <span className="font-mono text-foreground/90">coordinador@rptech.test</span></p>
-        <p>Técnico: <span className="font-mono text-foreground/90">tecnico1@rptech.test</span></p>
-      </div>
-
+      {/* RPT-S3-T08: el login no muestra usuarios ni contraseñas de prueba. Las cuentas de prueba
+          están documentadas en el README del backend y solo existen en el proyecto de pruebas. */}
       <p className="text-center text-[11px] text-muted-foreground/60 border-t border-border/40 pt-4 leading-relaxed">
         ¿Problemas para acceder? Contacta al{' '}
         <span className="font-semibold text-foreground/80">administrador del sistema</span>
