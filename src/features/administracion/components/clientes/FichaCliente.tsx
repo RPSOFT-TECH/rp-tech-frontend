@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { ficha_cliente, guardar_cliente, type FichaCliente as DatosFicha } from '@/lib/datos/actions';
-import { ChevronLeft, Pencil } from 'lucide-react';
+import { eliminar_cliente, ficha_cliente, guardar_cliente, type FichaCliente as DatosFicha } from '@/lib/datos/actions';
+import { ChevronLeft, Pencil, Trash2 } from 'lucide-react';
 import { AvatarIniciales } from '@/components/ui';
 import { Button } from '@/components/ui/button';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
+import { usePuedeBorrar } from '../comun/useEliminar';
 import { Etiqueta } from '../comun/ListaEditable';
 import { claseCampo } from '../comun/clases';
 import { EditorSedes } from './EditorSedes';
@@ -22,12 +24,24 @@ const PESTANAS = [
 
 type Pestana = (typeof PESTANAS)[number]['id'];
 
-export function FichaCliente({ clienteId, onVolver }: { clienteId: string; onVolver: () => void }) {
+export function FichaCliente({
+  clienteId,
+  onVolver,
+  onCambioLista,
+}: {
+  clienteId: string;
+  onVolver: () => void;
+  // Avisa a la lista de clientes que cambió el nombre o que se eliminó.
+  onCambioLista?: () => void;
+}) {
   const [datos, setDatos] = useState<DatosFicha | null>(null);
   const [pestana, setPestana] = useState<Pestana>('sedes');
   const [marca, setMarca] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [editando, setEditando] = useState(false);
+  const [borrar, setBorrar] = useState(false);
+  const [borrando, setBorrando] = useState(false);
+  const puedeBorrar = usePuedeBorrar();
 
   useEffect(() => {
     let vigente = true;
@@ -67,6 +81,22 @@ export function FichaCliente({ clienteId, onVolver }: { clienteId: string; onVol
     toast.success('Cliente actualizado');
     setEditando(false);
     setMarca((valor) => valor + 1);
+    onCambioLista?.();
+  };
+
+  const eliminar = async () => {
+    setBorrando(true);
+    const resultado = await eliminar_cliente(cliente.id);
+    setBorrando(false);
+    setBorrar(false);
+    if (!resultado.ok) {
+      toast.error(resultado.error);
+      return;
+    }
+    const sueltos = resultado.datos.historicos_desvinculados;
+    toast.success(sueltos ? `Cliente eliminado. ${sueltos} reporte(s) del histórico quedaron sin vincular.` : 'Cliente eliminado');
+    onCambioLista?.();
+    onVolver();
   };
 
   return (
@@ -87,10 +117,23 @@ export function FichaCliente({ clienteId, onVolver }: { clienteId: string; onVol
             </div>
           </div>
           {!editando && (
-            <Button type="button" variant="outline" className="h-10 gap-2 px-4 shadow-xs" onClick={() => setEditando(true)}>
-              <Pencil className="size-4" />
-              Editar datos
-            </Button>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" className="h-10 gap-2 px-4 shadow-xs" onClick={() => setEditando(true)}>
+                <Pencil className="size-4" />
+                Editar datos
+              </Button>
+              {puedeBorrar ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-10 gap-2 px-4 text-destructive shadow-xs hover:bg-destructive/10 hover:text-destructive"
+                  onClick={() => setBorrar(true)}
+                >
+                  <Trash2 className="size-4" />
+                  Eliminar
+                </Button>
+              ) : null}
+            </div>
           )}
         </div>
         {!editando ? (
@@ -165,6 +208,15 @@ export function FichaCliente({ clienteId, onVolver }: { clienteId: string; onVol
         <EditorEquipos clienteId={clienteId} sedes={datos.sedes} equipos={datos.equipos} onCambio={() => setMarca((v) => v + 1)} />
       )}
       {pestana === 'historial' && <HistorialCliente clienteId={clienteId} />}
+      <ConfirmModal
+        open={borrar}
+        onClose={() => setBorrar(false)}
+        onConfirm={eliminar}
+        loading={borrando}
+        title={`¿Eliminar «${cliente.razon_social}»?`}
+        description="Se borran también sus sedes, contactos y equipos, y sus reportes del histórico quedan sin vincular. Si tiene casos no se puede eliminar: desactívalo."
+        confirmLabel="Eliminar cliente"
+      />
     </div>
   );
 }

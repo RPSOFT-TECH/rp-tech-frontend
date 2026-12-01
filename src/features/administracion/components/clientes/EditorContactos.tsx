@@ -2,10 +2,11 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { crear_contacto, guardar_contacto, type Contacto } from '@/lib/datos/actions';
+import { crear_contacto, guardar_contacto, type Contacto, eliminar_contacto } from '@/lib/datos/actions';
 import { Button, Modal } from '@/components/ui';
 import { claseCampo } from '../comun/clases';
 import { Etiqueta, FilaEditable, ListaEditable } from '../comun/ListaEditable';
+import { useEliminar, usePuedeBorrar } from '../comun/useEliminar';
 
 export function EditorContactos({
   clienteId,
@@ -17,6 +18,8 @@ export function EditorContactos({
   onCambio: () => void;
 }) {
   const [abierto, setAbierto] = useState(false);
+  const puedeBorrar = usePuedeBorrar();
+  const { pedir, modal } = useEliminar(eliminar_contacto, onCambio, 'Contacto eliminado');
   const [editando, setEditando] = useState<Contacto | null>(null);
 
   const desactivar = async (contacto: Contacto) => {
@@ -40,9 +43,11 @@ export function EditorContactos({
             activo={contacto.activo}
             onActivo={() => void desactivar(contacto)}
             onEditar={() => { setEditando(contacto); setAbierto(true); }}
+            onEliminar={puedeBorrar ? () => pedir(contacto.id, contacto.nombre) : undefined}
           />
         ))}
       </ListaEditable>
+      {modal}
       <Modal abierto={abierto} onCerrar={() => setAbierto(false)} titulo={editando ? 'Editar contacto' : 'Crear contacto'}>
         {abierto ? (
           <Formulario

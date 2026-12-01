@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSyncExternalStore } from 'react';
 import { leerSesionEstable } from '@/lib/datos/actions';
@@ -28,6 +28,7 @@ export function AdministracionView() {
 function Contenido() {
   const router = useRouter();
   const params = useSearchParams();
+  const [marcaClientes, setMarcaClientes] = useState(0);
   const sesion = useSyncExternalStore(() => () => {}, leerSesionEstable, () => null);
   const roles = sesion?.rolesVigentes ?? [];
   useRegistrarTitulo('Administración', 'Gestión del sistema y perfiles', ShieldCheck);
@@ -64,10 +65,15 @@ function Contenido() {
         {seccion === 'clientes' && (
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-[20rem_1fr] lg:items-start">
             <div className={clienteId ? 'hidden lg:block' : ''}>
-              <ListaClientes seleccionado={clienteId} onAbrir={(id) => router.push(`/administracion?seccion=clientes&cliente=${id}`)} />
+              <ListaClientes marca={marcaClientes} seleccionado={clienteId} onAbrir={(id) => router.push(`/administracion?seccion=clientes&cliente=${id}`)} />
             </div>
             {clienteId ? (
-              <FichaCliente key={clienteId} clienteId={clienteId} onVolver={() => ir('clientes')} />
+              <FichaCliente
+                key={clienteId}
+                clienteId={clienteId}
+                onVolver={() => ir('clientes')}
+                onCambioLista={() => setMarcaClientes((v) => v + 1)}
+              />
             ) : (
               <div className="hidden rounded-xl border border-dashed border-input p-10 text-center text-sm text-muted-foreground lg:block">
                 Elige un cliente de la lista para ver sus sedes, contactos y equipos.

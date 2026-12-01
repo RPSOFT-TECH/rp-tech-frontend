@@ -272,3 +272,28 @@ export async function clientes_lista(): Promise<ClienteLista[]> {
   const { data } = await consulta;
   return (data ?? []) as ClienteLista[];
 }
+
+// Borrar: el cliente con todo lo suyo (en la base, solo si no tiene casos);
+// una sede, contacto o equipo solo si ningún caso o equipo lo usa.
+const EN_USO = {
+  sedes: 'La sede tiene equipos o casos: desactívala para ocultarla.',
+  contactos: 'El contacto aparece en casos: desactívalo para ocultarlo.',
+  equipos: 'El equipo tiene casos: desactívalo para ocultarlo.',
+} as const;
+
+export async function eliminar_cliente(clienteId: string): Promise<Resultado<{ historicos_desvinculados: number }>> {
+  const { data, error } = await supabase().rpc('eliminar_cliente', { p_cliente: clienteId });
+  if (error) return fallo(mensaje(error));
+  return ok({ historicos_desvinculados: Number((data as { historicos_desvinculados?: number } | null)?.historicos_desvinculados ?? 0) });
+}
+
+async function eliminarDe(tabla: keyof typeof EN_USO, id: string): Promise<Resultado<null>> {
+  const { data, error } = await supabase().from(tabla).delete().eq('id', id).select('id');
+  if (error) return fallo(error.code === '23503' ? EN_USO[tabla] : mensaje(error));
+  if (!data || data.length === 0) return fallo('No tienes permiso para hacer esto con tu rol actual.');
+  return ok(null);
+}
+
+export const eliminar_sede = (id: string) => eliminarDe('sedes', id);
+export const eliminar_contacto = (id: string) => eliminarDe('contactos', id);
+export const eliminar_equipo = (id: string) => eliminarDe('equipos', id);

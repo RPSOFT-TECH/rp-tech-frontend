@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
@@ -40,6 +40,7 @@ export function FilaEditable({
   activo,
   onActivo,
   onEditar,
+  onEliminar,
   extra,
 }: {
   titulo: ReactNode;
@@ -48,6 +49,8 @@ export function FilaEditable({
   activo: boolean;
   onActivo: () => void;
   onEditar: () => void;
+  // Solo se muestra a quien puede borrar (Gerente o Superadministrador).
+  onEliminar?: () => void;
   extra?: ReactNode;
 }) {
   return (
@@ -68,6 +71,19 @@ export function FilaEditable({
         <Button type="button" variant="outline" className="h-9 px-3 shadow-xs" onClick={onEditar}>
           Editar
         </Button>
+        {onEliminar ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-9 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+            aria-label="Eliminar"
+            title="Eliminar"
+            onClick={onEliminar}
+          >
+            <Trash2 className="size-4" />
+          </Button>
+        ) : null}
       </div>
     </li>
   );
