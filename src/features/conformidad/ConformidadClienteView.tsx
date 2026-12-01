@@ -5,7 +5,7 @@
 // reporte con letra grande, pide nombre y firma, y al firmar el reporte se
 // cierra en el sistema.
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { CheckCircle2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -24,7 +24,7 @@ function Dato({ titulo, texto }: { titulo: string; texto: string | null | undefi
   );
 }
 
-export function ConformidadClienteView() {
+function ConformidadContenido() {
   const { token } = useParams<{ token: string }>();
   const [estado, setEstado] = useState<Estado>('cargando');
   const [resumen, setResumen] = useState<ResumenConformidad | null>(null);
@@ -148,5 +148,21 @@ export function ConformidadClienteView() {
         </section>
       </div>
     </main>
+  );
+}
+
+// Next 16 (Cache Components): leer los parámetros de la URL en un componente de
+// cliente obliga a envolverlo en Suspense, igual que las demás páginas dinámicas.
+export function ConformidadClienteView() {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center bg-background">
+          <Loader2 className="size-8 animate-spin text-muted-foreground" />
+        </main>
+      }
+    >
+      <ConformidadContenido />
+    </Suspense>
   );
 }
