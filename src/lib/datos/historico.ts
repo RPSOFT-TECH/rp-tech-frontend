@@ -29,6 +29,9 @@ export interface HistoricoLista {
   cliente_texto: string | null;
   equipo_texto: string | null;
   tecnico_texto: string | null;
+  /** Nombre del PDF que se subió a SIREP ("CREARTE_03.pdf") y el cliente que indica ("CREARTE"). */
+  nombre_archivo: string | null;
+  cliente_archivo: string | null;
   vinculado: boolean;
 }
 
@@ -101,6 +104,7 @@ export type TipoVinculo = 'cliente' | 'equipo' | 'tecnico' | 'sede';
 const SELECT_LISTA = `
   id, numero_talonario, fecha, motivo, resultado, requerimiento,
   cliente_id, equipo_id, tecnico_id, sede_id, cliente_texto, equipo_texto, tecnico_texto,
+  nombre_archivo, cliente_archivo,
   cliente:clientes!reportes_historicos_cliente_id_fkey(razon_social),
   equipo:equipos!reportes_historicos_equipo_id_fkey(modelo, numero_serie),
   tecnico:perfiles!reportes_historicos_tecnico_id_fkey(nombre_completo)`;
@@ -132,6 +136,8 @@ function aLista(f: Fila): HistoricoLista {
     cliente_texto: (f.cliente_texto as string) ?? null,
     equipo_texto: (f.equipo_texto as string) ?? null,
     tecnico_texto: (f.tecnico_texto as string) ?? null,
+    nombre_archivo: (f.nombre_archivo as string) ?? null,
+    cliente_archivo: (f.cliente_archivo as string) ?? null,
     vinculado: Boolean(f.cliente_id || f.equipo_id),
   };
 }
@@ -153,7 +159,7 @@ export async function historico_lista(filtros: FiltrosHistorico = {}): Promise<H
   if (filtros.q?.trim()) {
     const b = normal(filtros.q.trim());
     lista = lista.filter((h) =>
-      [h.cliente, h.equipo, h.tecnico, h.numero_talonario, h.motivo, h.cliente_texto, h.equipo_texto, h.tecnico_texto]
+      [h.cliente, h.equipo, h.tecnico, h.numero_talonario, h.motivo, h.cliente_texto, h.equipo_texto, h.tecnico_texto, h.nombre_archivo]
         .some((t) => t && normal(t).includes(b)),
     );
   }

@@ -112,6 +112,12 @@ function DetalleHistoricoContenido() {
         <Bloque titulo="Cliente y equipo">
           <dt className="text-muted-foreground">Cliente</dt>
           <dd className="font-medium">{val('cliente_texto', r.cliente)}</dd>
+          {r.nombre_archivo ? (
+            <>
+              <dt className="text-muted-foreground">Archivo</dt>
+              <dd className="font-medium break-all">{r.nombre_archivo}</dd>
+            </>
+          ) : null}
           <dt className="text-muted-foreground">Equipo</dt>
           <dd className="font-medium">{val('equipo_texto', r.equipo)}</dd>
           <dt className="text-muted-foreground">Técnico</dt>
