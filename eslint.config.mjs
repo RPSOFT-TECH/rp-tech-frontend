@@ -13,6 +13,12 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
   ]),
+  // Pruebas de punta a punta: scripts de Node (CommonJS) que usan Playwright.
+  // No son parte de la app, así que pueden usar require().
+  {
+    files: ["scripts/pruebas/**/*.cjs"],
+    rules: { "@typescript-eslint/no-require-imports": "off" },
+  },
 ]);
 
 export default eslintConfig;
