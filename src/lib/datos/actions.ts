@@ -110,6 +110,7 @@ export {
   mover_catalogo,
   parametros_actuales,
   quitar_rol,
+  cambiar_vigencia,
   renombrar_catalogo,
   roles_asignables,
   tiene_rol,
