@@ -9,7 +9,16 @@ import { cn } from '@/lib/utils';
 import { Etiqueta } from '../comun/ListaEditable';
 import { claseCampo } from '../comun/clases';
 
-export function ListaClientes({ onAbrir, seleccionado }: { onAbrir: (id: string) => void; seleccionado: string | null }) {
+export function ListaClientes({
+  onAbrir,
+  seleccionado,
+  marca = 0,
+}: {
+  onAbrir: (id: string) => void;
+  seleccionado: string | null;
+  // Cambia cuando la ficha edita o elimina un cliente, para volver a leer la lista.
+  marca?: number;
+}) {
   const [texto, setTexto] = useState('');
   const [consulta, setConsulta] = useState('');
   const [filas, setFilas] = useState<ClienteAdmin[]>([]);
@@ -28,7 +37,7 @@ export function ListaClientes({ onAbrir, seleccionado }: { onAbrir: (id: string)
     return () => {
       vigente = false;
     };
-  }, [consulta, alta]);
+  }, [consulta, alta, marca]);
 
   return (
     <section className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm">

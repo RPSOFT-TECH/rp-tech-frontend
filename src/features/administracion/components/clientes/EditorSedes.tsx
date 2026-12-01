@@ -2,13 +2,16 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { crear_sede, guardar_sede, type Sede } from '@/lib/datos/actions';
+import { crear_sede, guardar_sede, type Sede, eliminar_sede } from '@/lib/datos/actions';
 import { Button, Modal } from '@/components/ui';
 import { claseCampo } from '../comun/clases';
 import { Etiqueta, FilaEditable, ListaEditable } from '../comun/ListaEditable';
+import { useEliminar, usePuedeBorrar } from '../comun/useEliminar';
 
 export function EditorSedes({ clienteId, sedes, onCambio }: { clienteId: string; sedes: Sede[]; onCambio: () => void }) {
   const [abierto, setAbierto] = useState(false);
+  const puedeBorrar = usePuedeBorrar();
+  const { pedir, modal } = useEliminar(eliminar_sede, onCambio, 'Sede eliminada');
   const [editando, setEditando] = useState<Sede | null>(null);
 
   const desactivar = async (sede: Sede) => {
@@ -32,9 +35,11 @@ export function EditorSedes({ clienteId, sedes, onCambio }: { clienteId: string;
             activo={sede.activo}
             onActivo={() => void desactivar(sede)}
             onEditar={() => { setEditando(sede); setAbierto(true); }}
+            onEliminar={puedeBorrar ? () => pedir(sede.id, sede.nombre) : undefined}
           />
         ))}
       </ListaEditable>
+      {modal}
       <Modal abierto={abierto} onCerrar={() => setAbierto(false)} titulo={editando ? 'Editar sede' : 'Crear sede'}>
         {abierto ? (
           <FormularioSede

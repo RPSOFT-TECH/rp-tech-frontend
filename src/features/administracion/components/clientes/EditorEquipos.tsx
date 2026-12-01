@@ -7,11 +7,11 @@ import {
   guardar_equipo,
   obtener_catalogos,
   type EquipoVista,
-  type Sede,
-} from '@/lib/datos/actions';
+  type Sede, eliminar_equipo } from '@/lib/datos/actions';
 import { Button, CustomSelect, Modal, SelectorFecha } from '@/components/ui';
 import { claseCampo } from '../comun/clases';
 import { Etiqueta, FilaEditable, ListaEditable } from '../comun/ListaEditable';
+import { useEliminar, usePuedeBorrar } from '../comun/useEliminar';
 import { HistorialEquipo } from './HistorialCliente';
 
 const CANTIDADES = [1, 2, 3, 4, 6, 8];
@@ -28,6 +28,8 @@ export function EditorEquipos({
   onCambio: () => void;
 }) {
   const [abierto, setAbierto] = useState(false);
+  const puedeBorrar = usePuedeBorrar();
+  const { pedir, modal } = useEliminar(eliminar_equipo, onCambio, 'Equipo eliminado');
   const [editando, setEditando] = useState<EquipoVista | null>(null);
   const [historialId, setHistorialId] = useState<string | null>(null);
   const [lineas, setLineas] = useState<{ id: string; nombre: string }[]>([]);
@@ -61,6 +63,7 @@ export function EditorEquipos({
             activo={equipo.activo}
             onActivo={() => void desactivar(equipo)}
             onEditar={() => { setEditando(equipo); setAbierto(true); }}
+            onEliminar={puedeBorrar ? () => pedir(equipo.id, equipo.numero_serie) : undefined}
             extra={
               <Button type="button" variant="ghost" className="h-9 px-3" onClick={() => setHistorialId(equipo.id)}>
                 Historial
@@ -69,6 +72,7 @@ export function EditorEquipos({
           />
         ))}
       </ListaEditable>
+      {modal}
       <Modal abierto={abierto} onCerrar={() => setAbierto(false)} titulo={editando ? 'Editar equipo' : 'Crear equipo'} tamano="lg">
         {abierto ? (
           <Formulario
