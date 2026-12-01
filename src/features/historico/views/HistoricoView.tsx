@@ -9,6 +9,7 @@ import { useRegistrarTitulo } from '@/components/layout/header/PageTitleContext'
 import { Badge, Button, Card, DataTable, Input, SearchInput, type Columna } from '@/components/ui';
 import { SelectorFecha } from '@/components/ui/selector-fecha';
 import { descargarHoja } from '@/lib/exportar/excel';
+import { recordarVolver } from '@/lib/navegacion/volver';
 
 const fechaCorta = (f: string | null) => (f ? f.split('-').reverse().join('/') : '—');
 
@@ -116,7 +117,11 @@ function HistoricoContenido() {
     [],
   );
 
-  const abrir = (id: string) => router.push(`/historico/${id}`);
+  // Al volver del detalle se recupera la lista con los mismos filtros.
+  const abrir = (id: string) => {
+    recordarVolver(`/historico${window.location.search}`, 'Histórico');
+    router.push(`/historico/${id}`);
+  };
 
   return (
     <div className="flex h-full min-h-0 flex-col">

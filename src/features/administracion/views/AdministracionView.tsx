@@ -44,7 +44,7 @@ function Contenido() {
   return (
     <div className="w-full">
       <div className="-mx-4 -mt-4 mb-5 border-b border-border bg-card px-4 sm:-mx-6 sm:-mt-6 sm:px-6">
-        <div role="tablist" className="no-scrollbar mx-auto flex max-w-6xl gap-6 overflow-x-auto">
+        <div role="tablist" className="no-scrollbar mx-auto flex max-w-screen-2xl gap-6 overflow-x-auto">
           {visibles.map((pestana) => (
             <button
               key={pestana.id}
@@ -61,10 +61,11 @@ function Contenido() {
           ))}
         </div>
       </div>
-      <div className="mx-auto w-full max-w-6xl">
+      <div className="mx-auto w-full max-w-screen-2xl">
         {seccion === 'clientes' && (
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[20rem_1fr] lg:items-start">
-            <div className={clienteId ? 'hidden lg:block' : ''}>
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start">
+            {/* La lista se queda fija al bajar y se desplaza por dentro. */}
+            <div className={`${clienteId ? 'hidden lg:block' : ''} lg:sticky lg:top-0`}>
               <ListaClientes marca={marcaClientes} seleccionado={clienteId} onAbrir={(id) => router.push(`/administracion?seccion=clientes&cliente=${id}`)} />
             </div>
             {clienteId ? (

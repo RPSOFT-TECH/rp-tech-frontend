@@ -207,7 +207,7 @@ export function FichaCliente({
       {pestana === 'equipos' && (
         <EditorEquipos clienteId={clienteId} sedes={datos.sedes} equipos={datos.equipos} onCambio={() => setMarca((v) => v + 1)} />
       )}
-      {pestana === 'historial' && <HistorialCliente clienteId={clienteId} />}
+      {pestana === 'historial' && <HistorialCliente clienteId={clienteId} nombre={cliente.razon_social} />}
       <ConfirmModal
         open={borrar}
         onClose={() => setBorrar(false)}

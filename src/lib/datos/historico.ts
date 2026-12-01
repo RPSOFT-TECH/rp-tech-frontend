@@ -78,7 +78,8 @@ export interface HistoricoDetalle extends HistoricoLista {
   vinculado_por_nombre: string | null;
   sede: string | null;
   escaneo_tipo: string;
-  escaneo_url: string | null;
+  /** Ruta del escaneo en Storage; el enlace se firma solo cuando se pide (firmar_escaneo). */
+  escaneo_ruta: string;
   repuestos: RepuestoHistorico[];
 }
 
@@ -182,14 +183,12 @@ export async function historico_detalle(id: string): Promise<HistoricoDetalle | 
   if (error || !data) return null;
   // Columnas planas de la tabla + los objetos de los embeds.
   type FilaDetalle = Fila &
-    Omit<HistoricoDetalle, keyof HistoricoLista | 'sede' | 'vinculado_por_nombre' | 'escaneo_url' | 'repuestos'> & {
-      escaneo_ruta: string;
+    Omit<HistoricoDetalle, keyof HistoricoLista | 'sede' | 'vinculado_por_nombre' | 'repuestos'> & {
       sede?: { nombre?: string; direccion?: string } | null;
       vinculador?: { nombre_completo?: string } | null;
       repuestos?: RepuestoHistorico[] | null;
     };
   const f = data as unknown as FilaDetalle;
-  const { data: firmada } = await sb.storage.from('historicos').createSignedUrl(String(f.escaneo_ruta), 3600);
   const { cliente: _c, equipo: _e, tecnico: _t, sede: _s, vinculador: _v, repuestos: _r, ...planas } = f;
   void [_c, _e, _t, _s, _v, _r];
   return {
@@ -205,11 +204,37 @@ export async function historico_detalle(id: string): Promise<HistoricoDetalle | 
     horas: f.horas === null ? null : Number(f.horas),
     hora_llegada: f.hora_llegada ? String(f.hora_llegada).slice(0, 5) : null,
     hora_salida: f.hora_salida ? String(f.hora_salida).slice(0, 5) : null,
-    escaneo_url: firmada?.signedUrl ?? null,
+    escaneo_ruta: String(f.escaneo_ruta),
     repuestos: (f.repuestos ?? [])
       .map((r) => ({ ...r, cantidad: Number(r.cantidad) }))
       .sort((a, b) => a.orden - b.orden),
   };
+}
+
+// Enlace firmado del escaneo, solo cuando el usuario lo pide (no al abrir el
+// detalle). Se reutiliza mientras no vence: el navegador vuelve a usar el PDF
+// que ya descargó y no se gasta transferencia de Supabase (egress) de nuevo.
+const VIGENCIA_S = 3600;
+const MARGEN_MS = 10 * 60 * 1000;
+const claveEnlace = (ruta: string) => `rptech_escaneo:${ruta}`;
+
+export async function firmar_escaneo(ruta: string): Promise<string | null> {
+  try {
+    const guardado = JSON.parse(sessionStorage.getItem(claveEnlace(ruta)) ?? 'null') as { url: string; vence: number } | null;
+    if (guardado && guardado.vence - MARGEN_MS > Date.now()) return guardado.url;
+  } catch {
+    /* sin almacenamiento: se firma de nuevo */
+  }
+  const { data } = await supabase().storage.from('historicos').createSignedUrl(ruta, VIGENCIA_S);
+  const url = data?.signedUrl ?? null;
+  if (url) {
+    try {
+      sessionStorage.setItem(claveEnlace(ruta), JSON.stringify({ url, vence: Date.now() + VIGENCIA_S * 1000 }));
+    } catch {
+      /* sin almacenamiento: no pasa nada */
+    }
+  }
+  return url;
 }
 
 export async function sugerir_vinculo(tipo: TipoVinculo, texto: string): Promise<SugerenciaVinculo[]> {
