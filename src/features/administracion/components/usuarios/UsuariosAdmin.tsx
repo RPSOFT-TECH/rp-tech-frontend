@@ -37,7 +37,13 @@ export function UsuariosAdmin() {
     ? filas.filter((fila) => `${fila.nombre_completo} ${fila.email}`.toLowerCase().includes(texto))
     : filas;
   const vigencia = (rol: UsuarioAdmin['roles'][number]) =>
-    rol.estado === 'vigente' ? (rol.hasta ? `hasta ${rol.hasta}` : `desde ${rol.desde}`) : NOMBRE_ESTADO[rol.estado].toLowerCase();
+    rol.estado === 'vigente'
+      ? rol.hasta
+        ? `hasta ${rol.hasta.split('-').reverse().join('/')}`
+        : 'sin fecha de fin'
+      : rol.estado === 'futuro'
+        ? `desde ${rol.desde.split('-').reverse().join('/')}`
+        : NOMBRE_ESTADO[rol.estado].toLowerCase();
 
   return (
     <div className="space-y-4">
@@ -82,10 +88,14 @@ export function UsuariosAdmin() {
             clave: 'roles',
             encabezado: 'Roles y vigencia',
             render: (fila) => {
-              const roles = rolesDe(fila);
-              if (roles.length === 0) return <span className="text-muted-foreground">Sin roles</span>;
+              const todos = rolesDe(fila);
+              // Los vencidos ya no dan acceso: se resumen en una etiqueta (el detalle está al abrir el usuario).
+              const roles = todos.filter((rol) => rol.estado !== 'vencido');
+              const vencidos = todos.length - roles.length;
+              if (todos.length === 0) return <span className="text-muted-foreground">Sin roles</span>;
               return (
                 <div className="flex flex-wrap gap-1.5">
+                  {roles.length === 0 ? <span className="text-xs font-semibold text-destructive">Sin rol vigente</span> : null}
                   {roles.map((rol) => (
                     <span
                       key={rol.id}
@@ -98,6 +108,11 @@ export function UsuariosAdmin() {
                       <span className="font-normal opacity-80">{vigencia(rol)}</span>
                     </span>
                   ))}
+                  {vencidos > 0 ? (
+                    <span className="inline-flex items-center rounded-md border border-dashed border-border px-2 py-0.5 text-xs text-muted-foreground">
+                      {vencidos} vencido{vencidos === 1 ? '' : 's'}
+                    </span>
+                  ) : null}
                 </div>
               );
             },

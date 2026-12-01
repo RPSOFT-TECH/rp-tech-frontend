@@ -135,19 +135,43 @@ export async function asignar_rol(perfilId: string, codigo: RolCodigo, desde: st
 }
 
 
-export async function quitar_rol(asignacionId: string): Promise<Resultado<true>> {
+// Quitar un rol desde hoy: si aún no empezó (o empieza hoy) se borra; si ya
+// estaba en uso se cierra con fecha de ayer, para conservar el historial.
+// Un rol ya vencido no se quita: ya no da acceso.
+export async function quitar_rol(asignacionId: string): Promise<Resultado<'borrado' | 'cerrado'>> {
   const sesion = obtenerUsuarioActual();
   if (!sesion) return fallo('Inicia sesión para continuar.');
   const sb = supabase();
-  const { data: asignacion, error: e1 } = await sb.from('usuario_roles').select('id, desde').eq('id', asignacionId).maybeSingle();
+  const { data: asignacion, error: e1 } = await sb.from('usuario_roles').select('id, desde, hasta').eq('id', asignacionId).maybeSingle();
   if (e1) return fallo(mensaje(e1));
   if (!asignacion) return fallo('La asignación no existe.');
   const hoy = hoyLima();
-  const { error } =
-    asignacion.desde >= hoy
-      ? await sb.from('usuario_roles').delete().eq('id', asignacionId)
-      : await sb.from('usuario_roles').update({ hasta: sumarDias(hoy, -1), modificado_por: sesion.usuario.id }).eq('id', asignacionId);
-  return error ? fallo(mensaje(error)) : ok(true);
+  if (asignacion.hasta && asignacion.hasta < hoy) return fallo('Ese rol ya está vencido: no da acceso. Usa «Renovar» si debe volver a tenerlo.');
+  const borrar = asignacion.desde >= hoy;
+  const { data, error } = borrar
+    ? await sb.from('usuario_roles').delete().eq('id', asignacionId).select('id')
+    : await sb.from('usuario_roles').update({ hasta: sumarDias(hoy, -1), modificado_por: sesion.usuario.id }).eq('id', asignacionId).select('id');
+  if (error) return fallo(mensaje(error));
+  if (!data || data.length === 0) return fallo('No tienes permiso para hacer esto con tu rol actual.');
+  return ok(borrar ? 'borrado' : 'cerrado');
+}
+
+// Cambia las fechas de una asignación: ampliar o acortar, renovar una vencida
+// o dejarla sin fecha de fin (hasta = null).
+export async function cambiar_vigencia(asignacionId: string, desde: string, hasta: string | null): Promise<Resultado<true>> {
+  const sesion = obtenerUsuarioActual();
+  if (!sesion) return fallo('Inicia sesión para continuar.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(desde)) return fallo('Indica desde qué fecha aplica el rol.');
+  if (hasta && hasta < desde) return fallo('La fecha de fin no puede ser anterior a la de inicio.');
+  if (hasta && hasta < hoyLima()) return fallo('La nueva fecha de fin ya pasó: elige hoy o una fecha posterior, o «Sin fecha de fin».');
+  const { data, error } = await supabase()
+    .from('usuario_roles')
+    .update({ desde, hasta, modificado_por: sesion.usuario.id })
+    .eq('id', asignacionId)
+    .select('id');
+  if (error) return fallo(mensaje(error));
+  if (!data || data.length === 0) return fallo('No tienes permiso para hacer esto con tu rol actual.');
+  return ok(true);
 }
 
 
