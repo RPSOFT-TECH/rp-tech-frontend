@@ -40,7 +40,7 @@ export function ListaClientes({
   }, [consulta, alta, marca]);
 
   return (
-    <section className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+    <section className="flex max-h-[70dvh] min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm lg:max-h-[calc(100dvh-11rem)]">
       <div className="flex gap-2 border-b border-border p-3">
         <SearchInput
           value={texto}
@@ -53,10 +53,13 @@ export function ListaClientes({
           <Plus className="size-5" />
         </Button>
       </div>
+      <p className="border-b border-border px-4 py-1.5 text-xs text-muted-foreground">
+        {filas.length} {filas.length === 1 ? 'cliente' : 'clientes'}
+      </p>
       {filas.length === 0 ? (
         <p className="p-6 text-center text-sm text-muted-foreground">No hay clientes con esa búsqueda.</p>
       ) : (
-        <ul className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
+        <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {filas.map((fila) => (
             <li key={fila.id}>
               <button

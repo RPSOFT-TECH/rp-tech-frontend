@@ -10,7 +10,8 @@ import { Suspense, useCallback, useEffect, useState, useSyncExternalStore, type 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Archive, ArrowLeft, ChevronDown, ExternalLink, FileText, TriangleAlert } from 'lucide-react';
-import { historico_detalle, leerSesionEstable, type HistoricoDetalle } from '@/lib/datos/actions';
+import { firmar_escaneo, historico_detalle, leerSesionEstable, type HistoricoDetalle } from '@/lib/datos/actions';
+import { leerVolver, type Volver } from '@/lib/navegacion/volver';
 import { useRegistrarTitulo } from '@/components/layout/header/PageTitleContext';
 import { Badge } from '@/components/ui';
 import { cn } from '@/lib/utils';
@@ -44,9 +45,9 @@ function Tarjeta({ titulo, accion, children, className }: { titulo?: string; acc
   );
 }
 
-function Plegable({ titulo, detalle, children }: { titulo: string; detalle?: string; children: ReactNode }) {
+function Plegable({ titulo, detalle, children, onAbrir }: { titulo: string; detalle?: string; children: ReactNode; onAbrir?: () => void }) {
   return (
-    <details className="group rounded-xl border border-border bg-card shadow-sm">
+    <details className="group rounded-xl border border-border bg-card shadow-sm" onToggle={(e) => (e.currentTarget.open ? onAbrir?.() : undefined)}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 [&::-webkit-details-marker]:hidden">
         <span className="text-sm font-semibold text-foreground">
           {titulo}
@@ -63,6 +64,12 @@ function DetalleHistoricoContenido() {
   const { id } = useParams<{ id: string }>();
   const [reporte, setReporte] = useState<HistoricoDetalle | null>(null);
   const [cargando, setCargando] = useState(true);
+  // A dónde vuelve el botón de arriba (lista con sus filtros o ficha del cliente).
+  const [volver] = useState<Volver>(() => (typeof window === 'undefined' ? { url: '/historico', etiqueta: 'Histórico' } : leerVolver()));
+  // El escaneo se firma y se carga solo cuando se pide (ahorra transferencia).
+  const [escaneo, setEscaneo] = useState<string | null>(null);
+  const [verEscaneo, setVerEscaneo] = useState(false);
+  const [errorEscaneo, setErrorEscaneo] = useState(false);
   const sesion = useSyncExternalStore(() => () => {}, leerSesionEstable, () => null);
   const roles = sesion?.rolesVigentes ?? [];
   // Vinculan el Gerente y el Coordinador (la base vuelve a comprobarlo).
@@ -80,13 +87,30 @@ function DetalleHistoricoContenido() {
     cargar();
   }, [cargar]);
 
+  const pedirEscaneo = async (): Promise<string | null> => {
+    if (escaneo) return escaneo;
+    if (!reporte) return null;
+    const url = await firmar_escaneo(reporte.escaneo_ruta);
+    setEscaneo(url);
+    setErrorEscaneo(!url);
+    return url;
+  };
+
+  // Se abre la pestaña al instante (si no, el navegador la bloquea) y luego se le da el enlace.
+  const abrirEscaneo = async () => {
+    const ventana = window.open('', '_blank');
+    const url = await pedirEscaneo();
+    if (ventana && url) ventana.location.href = url;
+    else ventana?.close();
+  };
+
   if (cargando) return <p className="text-sm text-muted-foreground">Cargando…</p>;
   if (!reporte) {
     return (
       <div className="space-y-3">
         <p className="text-sm text-muted-foreground">No se encontró el reporte o no tienes acceso.</p>
-        <Link href="/historico" className="text-sm font-semibold text-primary hover:underline">
-          Volver al histórico
+        <Link href={volver.url} className="text-sm font-semibold text-primary hover:underline">
+          Volver
         </Link>
       </div>
     );
@@ -166,10 +190,10 @@ function DetalleHistoricoContenido() {
   ];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 pb-8">
-      <Link href="/historico" className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground">
+    <div className="space-y-4 pb-8">
+      <Link href={volver.url} className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" />
-        Histórico
+        {volver.etiqueta}
       </Link>
 
       {/* Cabecera: qué reporte es y de quién */}
@@ -189,18 +213,15 @@ function DetalleHistoricoContenido() {
               </Badge>
             ) : null}
             <Badge variant="outline">{r.vinculado ? 'Vinculado' : 'Sin vincular'}</Badge>
-            {r.escaneo_url ? (
-              <a
-                href={r.escaneo_url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-semibold text-primary hover:bg-muted"
-              >
-                <FileText className="size-4" />
-                Ver escaneo
-                <ExternalLink className="size-3.5" />
-              </a>
-            ) : null}
+            <button
+              type="button"
+              onClick={() => void abrirEscaneo()}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-semibold text-primary hover:bg-muted"
+            >
+              <FileText className="size-4" />
+              Ver escaneo
+              <ExternalLink className="size-3.5" />
+            </button>
           </div>
         </div>
         <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-border pt-4 text-sm lg:grid-cols-4">
@@ -225,7 +246,7 @@ function DetalleHistoricoContenido() {
         </dl>
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start 2xl:grid-cols-[minmax(0,1fr)_26rem]">
         {/* Informe del técnico */}
         <div className="space-y-4">
           <Tarjeta titulo="Informe del técnico">
@@ -301,21 +322,30 @@ function DetalleHistoricoContenido() {
           </Tarjeta>
           <p className="px-1 text-xs text-muted-foreground">
             Revisado en SIREP{r.revisado_por ? ` por ${r.revisado_por}` : ''}.
-            {r.vinculado_en ? ` Vinculado por ${r.vinculado_por_nombre ?? '—'}.` : ''}
+            {r.vinculado_en && r.vinculado_por_nombre ? ` Vinculado por ${r.vinculado_por_nombre}.` : ''}
           </p>
         </div>
       </div>
 
       {puedeVincular ? <VinculoHistorico reporte={r} onGuardado={cargar} /> : null}
 
-      <Plegable titulo="Escaneo del papel" detalle="El enlace vence en una hora.">
-        {!r.escaneo_url ? (
+      <Plegable
+        titulo="Escaneo del papel"
+        detalle="Se carga al abrirlo."
+        onAbrir={() => {
+          setVerEscaneo(true);
+          void pedirEscaneo();
+        }}
+      >
+        {errorEscaneo ? (
           <p className="text-sm text-muted-foreground">No se pudo abrir el escaneo.</p>
+        ) : !verEscaneo || !escaneo ? (
+          <p className="text-sm text-muted-foreground">Cargando escaneo…</p>
         ) : esImagen ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={r.escaneo_url} alt={`Escaneo del talonario ${r.numero_talonario ?? ''}`} className="max-h-[80vh] w-full rounded-lg border border-border object-contain" />
+          <img src={escaneo} alt={`Escaneo del talonario ${r.numero_talonario ?? ''}`} className="max-h-[80vh] w-full rounded-lg border border-border object-contain" />
         ) : (
-          <iframe src={r.escaneo_url} title="Escaneo del reporte" className="h-[80vh] w-full rounded-lg border border-border" />
+          <iframe src={escaneo} title="Escaneo del reporte" className="h-[80vh] w-full rounded-lg border border-border" />
         )}
       </Plegable>
 
