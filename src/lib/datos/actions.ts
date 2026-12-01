@@ -29,7 +29,7 @@ export type { CasoDetalle } from '../datos-simulados/tipos-vista';
 
 export { hoyLima, sumarDias } from '../datos-simulados/fecha';
 export type { SesionUsuario } from './sesion';
-export { guardarSesion, leerSesionEstable, login, logout, obtenerUsuarioActual, refrescarSesion, limpiarSesion, suscribirSesion } from './sesion';
+export { guardarSesion, leerSesionEstable, login, logout, obtenerUsuarioActual, refrescarSesion, limpiarSesion, suscribirSesion, cambiarClave, LARGO_MINIMO_CLAVE } from './sesion';
 export {
   buscar_clientes,
   casos_lista,

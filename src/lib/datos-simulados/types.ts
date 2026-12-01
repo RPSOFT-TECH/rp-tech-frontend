@@ -102,6 +102,8 @@ export interface Perfil {
   email: string;
   telefono: string | null;
   activo: boolean;
+  /** RPT-S3-T09: debe cambiar su contraseña antes de usar el sistema. */
+  debe_cambiar_clave?: boolean;
 }
 
 export interface UsuarioRol {

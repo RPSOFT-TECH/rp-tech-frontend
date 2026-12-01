@@ -10,6 +10,7 @@ export function FormProgramarVisita({ caso, onEjecutar, onCerrar }: FormAccionPr
   const [hora, setHora] = useState('');
   const [tecnico, setTecnico] = useState('');
   const [adjunto, setAdjunto] = useState('');
+  const [acompanante, setAcompanante] = useState('');
   const [listaTecnicos, setListaTecnicos] = useState<TecnicoLista[]>([]);
   const [cargando, setCargando] = useState(false);
   const [mensaje, setMensaje] = useState<string | null>(null);
@@ -25,6 +26,8 @@ export function FormProgramarVisita({ caso, onEjecutar, onCerrar }: FormAccionPr
   }, []);
 
   const adjuntosDisponibles = listaTecnicos.filter((t) => t.id !== tecnico);
+  // El acompañante no puede ser el técnico ni el adjunto.
+  const acompanantesDisponibles = listaTecnicos.filter((t) => t.id !== tecnico && t.id !== adjunto);
 
   const ejecutarProgramacion = () => {
     if (!fecha || !hora || !tecnico) {
@@ -33,7 +36,7 @@ export function FormProgramarVisita({ caso, onEjecutar, onCerrar }: FormAccionPr
     }
     setCargando(true);
     setMensaje(null);
-    programar_visita(caso.id, tecnico, fecha, hora, adjunto || null).then((r) => {
+    programar_visita(caso.id, tecnico, fecha, hora, adjunto || null, undefined, acompanante || null).then((r) => {
       setCargando(false);
       if (r.ok) {
         onEjecutar(() => Promise.resolve({ ok: true }));
@@ -67,6 +70,7 @@ export function FormProgramarVisita({ caso, onEjecutar, onCerrar }: FormAccionPr
             onChange={(val) => {
               setTecnico(val);
               if (adjunto === val) setAdjunto('');
+              if (acompanante === val) setAcompanante('');
             }}
             placeholder="Selecciona un técnico..."
             options={listaTecnicos.map((t) => ({ value: t.id, label: t.nombre_completo }))}
@@ -77,11 +81,27 @@ export function FormProgramarVisita({ caso, onEjecutar, onCerrar }: FormAccionPr
             id="adjunto_visita"
             label="Técnico adjunto (opcional)"
             value={adjunto}
-            onChange={setAdjunto}
+            onChange={(val) => {
+              setAdjunto(val);
+              if (acompanante === val) setAcompanante('');
+            }}
             placeholder="Sin adjunto"
             options={[
               { value: '', label: 'Sin adjunto' },
               ...adjuntosDisponibles.map((t) => ({ value: t.id, label: t.nombre_completo })),
+            ]}
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <CustomSelect
+            id="acompanante_visita"
+            label="Acompañante en capacitación (opcional)"
+            value={acompanante}
+            onChange={setAcompanante}
+            placeholder="Sin acompañante"
+            options={[
+              { value: '', label: 'Sin acompañante' },
+              ...acompanantesDisponibles.map((t) => ({ value: t.id, label: t.nombre_completo })),
             ]}
           />
         </div>

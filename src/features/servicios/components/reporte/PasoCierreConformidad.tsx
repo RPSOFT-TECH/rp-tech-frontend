@@ -13,6 +13,7 @@ import { BloqueAdjuntos } from './PasoFotos';
 import { ResumenCliente } from './ResumenCliente';
 import { CampoReporte, SeccionReporte } from './SeccionReporte';
 import type { FormularioReporte } from './tipo';
+import { ConformidadDistancia } from './ConformidadDistancia';
 
 export function PasoCierreConformidad({ form }: { form: FormularioReporte }) {
   const {
@@ -99,7 +100,7 @@ export function PasoCierreConformidad({ form }: { form: FormularioReporte }) {
                 value={horaSalida}
                 onChange={(e) => setHoraSalida(e.target.value)}
                 disabled={bloqueado}
-                className="h-9 min-w-0 flex-1 font-mono text-xs font-semibold px-2 text-center"
+                className="h-11 sm:h-9 min-w-0 flex-1 font-mono text-xs font-semibold px-2 text-center"
               />
               <Button
                 type="button"
@@ -107,7 +108,7 @@ export function PasoCierreConformidad({ form }: { form: FormularioReporte }) {
                 size="sm"
                 onClick={() => setHoraSalida(horaLimaStr())}
                 disabled={bloqueado}
-                className="shrink-0 h-9 text-xs gap-1 px-2 font-medium"
+                className="shrink-0 h-11 sm:h-9 text-xs gap-1 px-2 font-medium"
                 title="Hora actual"
               >
                 <Clock className="size-3.5" /> Ahora
@@ -120,7 +121,7 @@ export function PasoCierreConformidad({ form }: { form: FormularioReporte }) {
             <span className="text-xs font-semibold text-foreground block">
               Tiempo total
             </span>
-            <div className="flex h-9 items-center justify-center rounded-md border border-input bg-muted/40 font-mono text-sm font-bold text-foreground">
+            <div className="flex h-11 sm:h-9 items-center justify-center rounded-md border border-input bg-muted/40 font-mono text-sm font-bold text-foreground">
               {horasCalculadas || '—'}
             </div>
           </div>
@@ -137,7 +138,7 @@ export function PasoCierreConformidad({ form }: { form: FormularioReporte }) {
               onChange={(e) => setRequerimiento(e.target.value)}
               disabled={bloqueado}
               placeholder="Repuesto, cotización, segunda visita..."
-              className="h-8 text-sm mt-0.5"
+              className="h-11 sm:h-8 text-sm mt-0.5"
             />
           </div>
         )}
@@ -205,6 +206,17 @@ export function PasoCierreConformidad({ form }: { form: FormularioReporte }) {
         </div>
       </SeccionReporte>
 
+      {/* RPT-S4-T11: en servicios remotos, el cliente puede firmar desde un enlace. */}
+      {remota && !reporteCerrado && reporte && (
+        <ConformidadDistancia
+          reporteId={reporte.id}
+          resultado={resultado ?? ''}
+          requerimiento={requerimiento}
+          faltas={faltas}
+          bloqueado={bloqueado}
+        />
+      )}
+
       {/* ── 4. Para cerrar falta + Botón Cerrar ── */}
       <div className="rounded-xl border border-border bg-card p-3 space-y-3 shadow-sm">
         {faltas.length > 0 ? (
@@ -219,7 +231,7 @@ export function PasoCierreConformidad({ form }: { form: FormularioReporte }) {
                   <button
                     type="button"
                     onClick={() => irAlPaso(pasoDeFalta(falta))}
-                    className="font-semibold text-amber-800 underline hover:text-amber-950 dark:text-amber-300 dark:hover:text-amber-100"
+                    className="inline-flex min-h-11 items-center font-semibold text-amber-800 underline hover:text-amber-950 sm:min-h-0 dark:text-amber-300 dark:hover:text-amber-100"
                   >
                     {falta}
                   </button>
@@ -238,7 +250,7 @@ export function PasoCierreConformidad({ form }: { form: FormularioReporte }) {
           type="button"
           onClick={() => void cerrarReporte()}
           disabled={bloqueado || faltas.length > 0 || reporteCerrado}
-          className="h-10 w-full gap-2 bg-primary font-bold text-sm shadow-md cursor-pointer"
+          className="h-11 sm:h-10 w-full gap-2 bg-primary font-bold text-sm shadow-md cursor-pointer"
         >
           <Send className="size-4" />
           Cerrar reporte y generar PDF

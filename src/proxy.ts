@@ -1,13 +1,10 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { puedeAcceder, pantallaInicio } from '@/lib/permisos';
-import type { PermisosConsulta, RolCodigo } from '@/lib/datos-simulados/types';
+import type { PermisosConsulta } from '@/lib/datos-simulados/types';
+import { COOKIE_SESION, verificarSesion, type SesionFirmada } from '@/lib/servidor/sesion-firmada';
 
-interface SesionPayload {
-  usuario: { id: string; email: string; activo: boolean };
-  empresa: { id: string; nombre: string; permisos_consulta?: PermisosConsulta };
-  rolesVigentes: RolCodigo[];
-}
+type SesionPayload = SesionFirmada;
 
 const RUTAS_PRIVADAS = ['/casos', '/mis-servicios', '/administracion', '/agenda', '/historico'];
 
@@ -25,24 +22,17 @@ export function proxy(request: NextRequest) {
 
   if (pathname === '/login' && request.nextUrl.searchParams.get('salida') === '1') {
     const respuesta = NextResponse.next();
-    respuesta.cookies.set('rptech_session', '', {
+    respuesta.cookies.set(COOKIE_SESION, '', {
       path: '/',
       maxAge: 0,
       sameSite: 'lax',
-      httpOnly: false,
+      httpOnly: true,
     });
     return respuesta;
   }
 
-  let sesion: SesionPayload | null = null;
-  const cookie = request.cookies.get('rptech_session');
-  if (cookie?.value) {
-    try {
-      sesion = JSON.parse(decodeURIComponent(cookie.value)) as SesionPayload;
-    } catch {
-      sesion = null;
-    }
-  }
+  // Solo vale una cookie firmada por /api/sesion (ver lib/servidor/sesion-firmada.ts).
+  const sesion: SesionPayload | null = verificarSesion(request.cookies.get(COOKIE_SESION)?.value);
 
   if (pathname === '/login' && sesion && sesion.rolesVigentes.length > 0) {
     const destino = request.nextUrl.clone();
@@ -51,12 +41,20 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(destino);
   }
 
+  if (pathname === '/cambiar-clave' && !sesion) {
+    return NextResponse.redirect(new URL('/login', request.url));
+  }
+
   if (esRutaPrivada(pathname)) {
     if (!sesion || !sesion.usuario.activo) {
       return NextResponse.redirect(new URL('/login', request.url));
     }
     if (sesion.rolesVigentes.length === 0) {
       return NextResponse.redirect(new URL('/sin-acceso', request.url));
+    }
+    // RPT-S3-T09: con la clave temporal no se entra al sistema.
+    if (sesion.usuario.debe_cambiar_clave) {
+      return NextResponse.redirect(new URL('/cambiar-clave', request.url));
     }
     if (!puedeAcceder(sesion.rolesVigentes, pathname, permisosDe(sesion))) {
       return NextResponse.redirect(new URL(pantallaInicio(sesion.rolesVigentes, permisosDe(sesion)), request.url));

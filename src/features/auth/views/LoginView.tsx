@@ -32,6 +32,11 @@ export function LoginView() {
       }
 
       guardarSesion(sesion);
+      // RPT-S3-T09: primero cambia la contraseña temporal.
+      if (sesion.usuario.debe_cambiar_clave) {
+        router.replace('/cambiar-clave');
+        return;
+      }
       const nombre = sesion.usuario.nombre_completo.split(' ')[0] || 'Usuario';
       guardarAviso(
         {

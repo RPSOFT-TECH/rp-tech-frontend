@@ -178,6 +178,40 @@ Un componente local solo se crea cuando la interacción es de ese dominio y no s
 
 ---
 
+## Sesión y protección de rutas
+
+`proxy.ts` decide qué pantallas ve cada rol leyendo la cookie `rptech_session`. Esa cookie la **firma el servidor**:
+
+1. Al iniciar sesión (y al abrir la app con una sesión viva), el navegador manda su token de Supabase a `POST /api/sesion`.
+2. El servidor valida el token con Supabase, lee perfil, roles vigentes y empresa con el token del propio usuario (las políticas RLS aplican) y devuelve la cookie firmada con HMAC-SHA256 (`lib/servidor/sesion-firmada.ts`), `httpOnly` y con vencimiento de 12 horas.
+3. `proxy.ts` rechaza cualquier cookie sin firma válida o vencida. `DELETE /api/sesion` la borra.
+
+Antes el navegador escribía esa cookie con los roles en JSON y el proxy la creía, así que cualquiera podía darse otro rol editándola. Los datos ya estaban protegidos por RLS en la base; ahora también las pantallas.
+
+Variable de servidor obligatoria: `SESION_SECRETO`, de 32 caracteres o más (`openssl rand -hex 32`). Sin ella nadie puede iniciar sesión. No lleva el prefijo `NEXT_PUBLIC_` porque nunca debe llegar al navegador. Al desplegar este cambio todos los usuarios deben volver a iniciar sesión.
+
+Prueba de punta a punta: `scripts/pruebas/sesion-firmada.e2e.cjs`.
+
+## Cambio de contraseña (RPT-S3-T09)
+
+Un usuario nuevo entra con una clave temporal y el backend lo marca con `perfiles.debe_cambiar_clave`. Al iniciar sesión, `LoginView` lo lleva a `/cambiar-clave`, y `proxy.ts` no lo deja entrar a ninguna ruta privada hasta que la cambie. La pantalla pide al menos 8 caracteres, igual que el backend, llama a `supabase.auth.updateUser` y luego a la función `marcar_clave_cambiada`.
+
+Prueba de punta a punta: `scripts/pruebas/cambiar-clave.e2e.cjs` (instrucciones al inicio del archivo).
+
+## Conformidad a distancia (RPT-S4-T11)
+
+En un servicio **remoto**, el paso de cierre del reporte muestra "Conformidad a distancia". El técnico elige el resultado y pulsa "Pedir conformidad a distancia": se crea un enlace `/conformidad/<token>` que vence a las 48 horas, y lo copia para WhatsApp o lo envía por correo. El cliente abre la página pública `src/app/conformidad/[token]` sin cuenta, lee el reporte con letra grande, escribe su nombre, firma y pulsa "Firmar y dar conformidad". El reporte se cierra en el sistema y el PDF le llega al correo. La página llama a la función `conformidad` del backend con la clave publicable; el acceso lo protege el token.
+
+Prueba de punta a punta: `scripts/pruebas/conformidad.e2e.cjs`.
+
+## Dictado con glosario (RPT-S4-T12 a T14)
+
+El botón "Dictar" usa el reconocimiento de voz del navegador o del teclado, que es gratis. El texto pasa por el glosario técnico (`lib/dictado/glosario.ts`, con los datos de la vista `vocabulario_dictado` del backend), que cambia cada variante por su término ("guaiper" -> "wiper", "dumper" -> "damper"). Se muestra en "Revisa el dictado" para corregirlo antes de insertarlo. Lo que el técnico cambia a mano se registra con `registrar_dictado` para que el Gerente lo apruebe como variante del glosario.
+
+Pendiente: transcripción con Gemini (`gemini-3.5-transcribe-live`, con el glosario como vocabulario personalizado). Necesita una clave de Google AI Studio y una función del servidor que entregue tokens temporales; el botón no cambia para quien lo usa.
+
+Pruebas: `npx tsx scripts/pruebas/glosario.prueba.ts` (funciones del glosario) y `scripts/pruebas/dictado.e2e.cjs` (punta a punta con reconocimiento de voz simulado).
+
 ## Librerías
 
 | Librería | Uso |
@@ -188,13 +222,13 @@ Un componente local solo se crea cuando la interacción es de ese dominio y no s
 | `class-variance-authority` y `cn` | Variantes y fusión de clases |
 | `lucide-react` | Iconos |
 | `sonner` y `next-themes` | Avisos y tema claro/oscuro |
-| `react-hook-form` y `zod` ^3.25 | Formularios. Zod se queda en la versión 3 |
-| `recharts` | `GraficoBarras` |
+| `react-hook-form`, `zod` 4 y `@hookform/resolvers` 5 | Formularios. Zod pasó a la versión 4 por una vulnerabilidad alta de la 3 (RPT-S3-T16) |
 | `framer-motion` | Filas de la tabla |
 | `date-fns`, `dayjs`, `react-day-picker` | Fechas del kit |
-| `@react-pdf/renderer`, `jspdf`, `html2canvas` | PDF |
-| `xlsx` | Exportación Excel del listado |
-| `primereact` 10.9.7 y `antd` | Dependencias ya instaladas del kit. La pantalla nueva no copia su tema |
+| `@react-pdf/renderer` | PDF. La vista previa usa la impresión del navegador (`lib/pdf/exportar-elemento.ts`) |
+| (sin librería) | Exportación para Excel en CSV con BOM (`lib/exportar/excel.ts`) |
+
+Se quitaron `xlsx` (falla de seguridad sin corrección), `antd`, `@ant-design/icons`, `primereact`, `jspdf`, `html2canvas` y `recharts` (RPT-S3-T16 y T17). `@supabase/supabase-js` va con versión fija. `bash scripts/verificar-dependencias.sh` comprueba que no vuelvan y que `npm audit --audit-level=high` no encuentre fallas. El código que descarga la app bajó de 3,1 MB a 2,1 MB (`.next/static`).
 
 No se agregan Poppins, un verde de PrimeReact ni variables `--success`, `--warning`, `--danger` o `--info`. Esos papeles los cubren `primary`, `destructive` y `chart-1` … `chart-5`.
 

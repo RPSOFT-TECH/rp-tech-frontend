@@ -162,7 +162,7 @@ export function PasoTrabajoRealizado({ form }: { form: FormularioReporte }) {
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
                 disabled={bloqueado}
-                className="h-8 text-xs"
+                className="h-11 sm:h-8 text-xs"
               />
               {repuestosFiltrados.length > 0 && (
                 <div className="absolute top-full left-0 z-20 mt-0.5 max-h-40 w-full overflow-y-auto rounded-lg border border-border bg-popover shadow-lg">
@@ -192,7 +192,7 @@ export function PasoTrabajoRealizado({ form }: { form: FormularioReporte }) {
                   value={repuestoCantidad}
                   onChange={(e) => setRepuestoCantidad(Math.max(1, Number(e.target.value) || 1))}
                   disabled={bloqueado}
-                  className="h-8 text-center text-sm font-bold mt-0.5"
+                  className="h-11 sm:h-8 text-center text-sm font-bold mt-0.5"
                 />
               </div>
               <div className="min-w-0 flex-1">
@@ -203,7 +203,7 @@ export function PasoTrabajoRealizado({ form }: { form: FormularioReporte }) {
                   value={repuestoDescripcion}
                   onChange={(e) => setRepuestoDescripcion(e.target.value)}
                   disabled={bloqueado}
-                  className="h-8 text-xs mt-0.5"
+                  className="h-11 sm:h-8 text-xs mt-0.5"
                 />
               </div>
               <div className="w-48">
@@ -224,7 +224,7 @@ export function PasoTrabajoRealizado({ form }: { form: FormularioReporte }) {
                 type="button"
                 onClick={() => void agregarRepuestoItem()}
                 disabled={bloqueado || !repuestoDescripcion.trim()}
-                className="h-8 gap-1 text-xs font-semibold px-3"
+                className="h-11 sm:h-8 gap-1 text-xs font-semibold px-3"
               >
                 <Plus className="size-3.5" />
                 Agregar
@@ -315,7 +315,7 @@ export function PasoTrabajoRealizado({ form }: { form: FormularioReporte }) {
               />
               <label
                 htmlFor="btn-camara"
-                className="flex h-8 cursor-pointer items-center gap-1 rounded-md border border-input bg-card px-2.5 text-xs font-medium shadow-sm hover:bg-muted select-none active:scale-95"
+                className="flex h-11 sm:h-8 cursor-pointer items-center gap-1 rounded-md border border-input bg-card px-2.5 text-xs font-medium shadow-sm hover:bg-muted select-none active:scale-95"
               >
                 <Camera className="size-3.5 text-primary" />
                 Cámara
@@ -336,7 +336,7 @@ export function PasoTrabajoRealizado({ form }: { form: FormularioReporte }) {
               />
               <label
                 htmlFor="btn-galeria"
-                className="flex h-8 cursor-pointer items-center gap-1 rounded-md border border-input bg-card px-2.5 text-xs font-medium shadow-sm hover:bg-muted select-none active:scale-95"
+                className="flex h-11 sm:h-8 cursor-pointer items-center gap-1 rounded-md border border-input bg-card px-2.5 text-xs font-medium shadow-sm hover:bg-muted select-none active:scale-95"
               >
                 <ImageIcon className="size-3.5 text-emerald-600 dark:text-emerald-400" />
                 Galería
@@ -356,7 +356,7 @@ export function PasoTrabajoRealizado({ form }: { form: FormularioReporte }) {
               />
               <label
                 htmlFor="btn-archivo"
-                className="flex h-8 cursor-pointer items-center gap-1 rounded-md border border-input bg-card px-2.5 text-xs font-medium shadow-sm hover:bg-muted select-none active:scale-95"
+                className="flex h-11 sm:h-8 cursor-pointer items-center gap-1 rounded-md border border-input bg-card px-2.5 text-xs font-medium shadow-sm hover:bg-muted select-none active:scale-95"
               >
                 <FileText className="size-3.5 text-amber-600 dark:text-amber-400" />
                 Archivo

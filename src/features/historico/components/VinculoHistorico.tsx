@@ -23,11 +23,14 @@ interface Eleccion {
 function CampoVinculo({
   tipo,
   leido,
+  delArchivo,
   valor,
   onElegir,
 }: {
   tipo: TipoVinculo;
   leido: string | null;
+  /** Cliente según el nombre del PDF ("CREARTE"): lo escribió una persona, así que es una buena pista. */
+  delArchivo?: string | null;
   valor: Eleccion;
   onElegir: (e: Eleccion) => void;
 }) {
@@ -37,19 +40,33 @@ function CampoVinculo({
   useEffect(() => {
     let vigente = true;
     const t = setTimeout(() => {
-      sugerir_vinculo(tipo, texto).then((s) => vigente && setSugerencias(s));
+      // Se busca por lo escrito y, si hay, también por el nombre del archivo;
+      // si un cliente sale en las dos, queda con su mejor puntaje.
+      const textos = [texto, delArchivo ?? ''].filter((x, i, a) => x.trim() && a.indexOf(x) === i);
+      Promise.all(textos.map((x) => sugerir_vinculo(tipo, x))).then((listas) => {
+        if (!vigente) return;
+        const mejor = new Map<string, SugerenciaVinculo>();
+        for (const s of listas.flat()) {
+          const previa = mejor.get(s.id);
+          if (!previa || s.puntaje > previa.puntaje) mejor.set(s.id, s);
+        }
+        setSugerencias([...mejor.values()].sort((a, b) => b.puntaje - a.puntaje).slice(0, 5));
+      });
     }, 300);
     return () => {
       vigente = false;
       clearTimeout(t);
     };
-  }, [tipo, texto]);
+  }, [tipo, texto, delArchivo]);
 
   return (
     <div className="space-y-2">
       <div className="flex items-baseline justify-between gap-2">
         <p className="text-sm font-semibold text-foreground">{ETIQUETA[tipo]}</p>
-        {leido ? <p className="truncate text-xs text-muted-foreground">En el papel: «{leido}»</p> : null}
+        <div className="min-w-0 text-right">
+          {leido ? <p className="truncate text-xs text-muted-foreground">En el papel: «{leido}»</p> : null}
+          {delArchivo ? <p className="truncate text-xs text-muted-foreground">En el archivo: «{delArchivo}»</p> : null}
+        </div>
       </div>
       <p className="text-sm">
         {valor.id ? (
@@ -123,7 +140,7 @@ export function VinculoHistorico({ reporte, onGuardado }: { reporte: HistoricoDe
         Elige el registro que corresponde a lo escrito en el papel. Así el reporte aparece en el historial del cliente y del equipo.
       </p>
       <div className="grid gap-5 md:grid-cols-2">
-        <CampoVinculo tipo="cliente" leido={reporte.cliente_texto} valor={cliente} onElegir={setCliente} />
+        <CampoVinculo tipo="cliente" leido={reporte.cliente_texto} delArchivo={reporte.cliente_archivo} valor={cliente} onElegir={setCliente} />
         <CampoVinculo tipo="equipo" leido={reporte.equipo_texto} valor={equipo} onElegir={setEquipo} />
         <CampoVinculo tipo="tecnico" leido={reporte.tecnico_texto} valor={tecnico} onElegir={setTecnico} />
         <CampoVinculo tipo="sede" leido={reporte.direccion_texto} valor={sede} onElegir={setSede} />
