@@ -16,8 +16,20 @@ const comprobar = (cond, texto) => { console.log((cond ? 'OK   ' : 'FALLA') + ' 
   await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 30000 });
   await page.goto(BASE + '/administracion?seccion=catalogos');
 
-  // Modelos de equipo: completar Subli 1804.
-  await page.getByText('Modelos de equipo', { exact: true }).waitFor({ timeout: 30000 });
+  // Una sola lista: al elegir un catálogo no se ven Modelos de equipo ni Glosario.
+  const menu = page.getByRole('navigation', { name: 'Catálogos' });
+  await menu.getByRole('button', { name: 'Tipos de servicio' }).waitFor({ timeout: 30000 });
+  await menu.getByRole('button', { name: 'Modos de servicio' }).click();
+  await page.getByRole('heading', { name: 'Modos de servicio' }).waitFor({ timeout: 15000 });
+  comprobar(
+    (await page.getByLabel('Marca de Subli 1804').count()) === 0 && (await page.getByLabel('Término nuevo', { exact: true }).count()) === 0,
+    'Al elegir un catálogo solo se ve ese catálogo',
+  );
+
+  // Modelos de equipo: se elige en la lista y se ve solo.
+  await menu.getByRole('button', { name: 'Modelos de equipo' }).click();
+  await page.getByLabel('Marca de Subli 1804').waitFor({ timeout: 30000 });
+  comprobar((await page.getByLabel('Término nuevo', { exact: true }).count()) === 0, 'Modelos de equipo se ve solo, sin el glosario');
   await page.getByLabel('Marca de Subli 1804').fill('RP Tech');
   await page.getByLabel('Cabezal de Subli 1804').selectOption({ label: 'Epson i3200' });
   await page.getByLabel('N° de cabezales de Subli 1804').selectOption('4');
@@ -26,7 +38,10 @@ const comprobar = (cond, texto) => { console.log((cond ? 'OK   ' : 'FALLA') + ' 
   await page.getByText('Modelo guardado').first().waitFor({ timeout: 15000 });
   comprobar(true, 'Se guardan marca, cabezal y N° de cabezales de un modelo');
 
-  // Glosario: descartar la corrección pendiente y agregar un término.
+  // Glosario: se elige en la lista; descartar la corrección pendiente y agregar un término.
+  await menu.getByRole('button', { name: 'Glosario del dictado' }).click();
+  await page.getByLabel('Término nuevo', { exact: true }).waitFor({ timeout: 30000 });
+  comprobar((await page.getByLabel('Marca de Subli 1804').count()) === 0, 'El glosario se ve solo, sin los modelos de equipo');
   const pendiente = page.getByText('Correcciones de los técnicos por revisar');
   if (await pendiente.isVisible()) {
     await page.getByRole('button', { name: 'Descartar' }).first().click();
