@@ -6,6 +6,7 @@ import { AvatarIniciales, Button } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { EstadoBadge, etiquetaEstado } from '../EstadoCaso';
 import { diaLegible } from '../lista/bandejas';
+import { BotonPdfVisita } from './BotonPdfVisita';
 import { fechaHoraLima, horaLima } from './formato';
 
 // Línea de tiempo: visitas (la más reciente arriba) y el registro del caso al final.
@@ -43,10 +44,14 @@ export function VisitasDetalle({
                   {visita.numero && <span className="font-mono text-xs text-muted-foreground">{visita.numero}</span>}
                   <EstadoBadge estado={visita.cerrado ? 'atendido' : enCurso ? 'en_atencion' : 'programado'} />
                   {visita.numero && (
-                    <Button onClick={() => onAbrir(`ver-${visita.id}`)} variant="outline" className="ml-auto h-8 gap-1.5 px-3 shadow-xs">
-                      <FileText className="size-3.5" />
-                      Ver reporte
-                    </Button>
+                    <div className="ml-auto flex gap-2">
+                      <Button onClick={() => onAbrir(`ver-${visita.id}`)} variant="outline" className="h-8 gap-1.5 px-3 shadow-xs">
+                        <FileText className="size-3.5" />
+                        Ver reporte
+                      </Button>
+                      {/* El PDF existe solo con la visita cerrada: un PDF por visita. */}
+                      {visita.cerrado && <BotonPdfVisita reporteId={visita.id} pdf={visita.pdf} />}
+                    </div>
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
