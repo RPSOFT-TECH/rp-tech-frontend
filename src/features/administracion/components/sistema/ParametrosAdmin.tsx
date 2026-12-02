@@ -7,6 +7,8 @@ import { actualizar_parametros, leerSesionEstable, parametros_actuales } from '@
 import { Button } from '@/components/ui';
 import { Switch } from '@/components/ui/switch';
 import { claseCampo } from '../comun/clases';
+import { MenuLateral, type OpcionMenu } from '../comun/MenuLateral';
+import { CorreoAdmin } from './CorreoAdmin';
 
 function unir(valores: string[]): string {
   return valores.join(', ');
@@ -19,8 +21,32 @@ function partir(texto: string): string[] {
     .filter(Boolean);
 }
 
+type Parametros = NonNullable<Awaited<ReturnType<typeof parametros_actuales>>>;
+
+// Los valores del formulario como texto, para saber si hay cambios sin guardar.
+function foto(d: Parametros): string {
+  return JSON.stringify([
+    d.formato_caso, d.formato_reporte, String(d.garantia_meses), String(d.plazo_misma_falla_horas), d.tarifa_no_cubierta,
+    d.texto_conformidad, d.texto_legal, d.envio_correo, d.envio_whatsapp, d.pdf.logo, d.pdf.direccion,
+    unir(d.pdf.telefonos), unir(d.pdf.correos), unir(d.pdf.redes), [d.pdf.marcas?.[0] ?? null, d.pdf.marcas?.[1] ?? null], d.pdf.color || '#8a3d8f',
+  ]);
+}
+
+type SeccionParametros = 'reporte' | 'textos' | 'correo' | 'garantia' | 'numeracion';
+
+// Lo que más se usa arriba; la numeración casi nunca se toca.
+const SECCIONES: (OpcionMenu<SeccionParametros> & { ayuda: string })[] = [
+  { id: 'reporte', label: 'PDF del reporte', ayuda: 'Logo, marcas, color y datos de contacto del reporte que recibe el cliente.' },
+  { id: 'textos', label: 'Textos y envío', ayuda: 'Textos al pie del reporte que firma el cliente y por dónde se le envía.' },
+  { id: 'correo', label: 'Cuenta de correo', ayuda: '' },
+  { id: 'garantia', label: 'Garantía y plazos', ayuda: 'Se usan para detectar visitas en garantía y la misma falla.' },
+  { id: 'numeracion', label: 'Numeración', ayuda: 'Formato del número de caso y del número de reporte.', separar: true },
+];
+
 export function ParametrosAdmin() {
+  const [seccion, setSeccion] = useState<SeccionParametros>('reporte');
   const [listo, setListo] = useState(false);
+  const [guardadoComo, setGuardadoComo] = useState('');
   const [formatoCaso, setFormatoCaso] = useState('');
   const [formatoReporte, setFormatoReporte] = useState('');
   const [garantia, setGarantia] = useState('');
@@ -61,6 +87,7 @@ export function ParametrosAdmin() {
       setRedes(unir(datos.pdf.redes));
       setMarcas([datos.pdf.marcas?.[0] ?? null, datos.pdf.marcas?.[1] ?? null]);
       if (datos.pdf.color) setColorPdf(datos.pdf.color);
+      setGuardadoComo(foto(datos));
       setListo(true);
     });
     return () => {
@@ -117,197 +144,208 @@ export function ParametrosAdmin() {
       return;
     }
     toast.success('Parámetros guardados');
+    setGuardadoComo(actual);
   };
+
+  const actual = JSON.stringify([
+    formatoCaso, formatoReporte, garantia, plazo, tarifa, conformidad, legal, correo, whatsapp, logo, direccion,
+    telefonos, correos, redes, marcas, colorPdf,
+  ]);
+  const cambios = listo && actual !== guardadoComo;
 
   if (!listo) return <p className="text-sm text-muted-foreground">Cargando parámetros...</p>;
 
   const colorValido = /^#[0-9a-f]{6}$/i.test(colorPdf) ? colorPdf : '#2563eb';
+  const elegida = SECCIONES.find((x) => x.id === seccion) ?? SECCIONES[0];
   return (
-    <form
-      id="form-parametros"
-      className="space-y-5"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void guardar();
-      }}
-    >
-      <Seccion titulo="Numeración" ayuda="Formato del número de caso y del número de reporte.">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Campo id="formato-caso" label="Formato de caso" value={formatoCaso} onChange={setFormatoCaso} />
-          <Campo id="formato-reporte" label="Formato de reporte" value={formatoReporte} onChange={setFormatoReporte} />
-        </div>
-      </Seccion>
-      <Seccion titulo="Garantía y plazos" ayuda="Se usan para detectar visitas en garantía y la misma falla.">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <Campo id="garantia" label="Meses de garantía" value={garantia} onChange={setGarantia} tipo="number" />
-          <Campo id="plazo" label="Plazo de misma falla (horas)" value={plazo} onChange={setPlazo} tipo="number" />
-          <Campo id="tarifa" label="Tarifa no cubierta" value={tarifa} onChange={setTarifa} />
-        </div>
-      </Seccion>
-      <Seccion titulo="Textos del reporte" ayuda="Aparecen al pie del reporte que firma el cliente.">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <Area id="conformidad" label="Texto de conformidad" value={conformidad} onChange={setConformidad} />
-          <Area id="legal" label="Texto legal" value={legal} onChange={setLegal} />
-        </div>
-        <div className="flex flex-wrap gap-x-6 gap-y-1 border-t border-border pt-3">
-          <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
-            <Switch checked={correo} onCheckedChange={setCorreo} />
-            Enviar el reporte por correo
-          </label>
-          <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
-            <Switch checked={whatsapp} onCheckedChange={setWhatsapp} />
-            Enviar el reporte por WhatsApp
-          </label>
-        </div>
-      </Seccion>
-      <Seccion titulo="PDF del reporte" ayuda="Así se ve el encabezado y pie del reporte que recibe el cliente.">
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_15rem]">
-          <div className="space-y-4">
-            <div className="space-y-1.5 text-sm">
-              <span className="font-medium text-foreground">Logo</span>
-              <div className="flex items-center gap-3 rounded-lg border border-dashed border-input p-3">
-                <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted">
-                  {logo ? <Image src={logo} alt="Logo" width={56} height={56} className="size-14 object-contain" /> : <span className="text-xs text-muted-foreground">Sin logo</span>}
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start">
+      <MenuLateral titulo="Parámetros" opciones={SECCIONES} valor={seccion} onCambio={setSeccion} />
+      {seccion === 'correo' ? (
+        <CorreoAdmin />
+      ) : (
+        <form
+          id="form-parametros"
+          className="overflow-hidden rounded-xl border border-border bg-card shadow-sm"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void guardar();
+          }}
+        >
+          <header className="border-b border-border px-4 py-3 sm:px-5">
+            <h3 className="text-base font-semibold">{elegida.label}</h3>
+            <p className="text-sm text-muted-foreground">{elegida.ayuda}</p>
+          </header>
+
+          <div className="divide-y divide-border">
+            {seccion === 'reporte' && (
+              <div className="grid grid-cols-1 gap-6 p-4 sm:p-5 xl:grid-cols-[minmax(0,1fr)_14rem]">
+                <div className="divide-y divide-border">
+                  <Fila etiqueta="Logo" ayuda="Va al centro del encabezado.">
+                    <div className="flex items-center gap-3">
+                      <div className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg border border-border bg-muted">
+                        {logo ? <Image src={logo} alt="Logo" width={48} height={48} className="size-12 object-contain" /> : <span className="text-[10px] text-muted-foreground">Sin logo</span>}
+                      </div>
+                      <label htmlFor="logo" className="cursor-pointer rounded-md px-2 py-1 text-sm font-semibold text-primary hover:bg-accent">
+                        {logo ? 'Cambiar' : 'Elegir imagen'}
+                        <input id="logo" type="file" accept="image/*" onChange={(e) => leerLogo(e.target.files?.[0])} className="sr-only" />
+                      </label>
+                      {logo && (
+                        <button type="button" onClick={() => setLogo(null)} className="rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-muted">
+                          Quitar
+                        </button>
+                      )}
+                    </div>
+                  </Fila>
+                  {[0, 1].map((indice) => (
+                    <Fila key={indice} etiqueta={`Marcas a la ${indice === 0 ? 'izquierda' : 'derecha'}`} ayuda="PNG o JPG, horizontal.">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-12 w-36 shrink-0 items-center overflow-hidden rounded-lg border border-border bg-muted px-2">
+                          {marcas[indice] ? (
+                            <Image src={marcas[indice] as string} alt="Marcas" width={128} height={40} className="h-9 w-auto object-contain object-left" />
+                          ) : (
+                            <span className="text-[10px] text-muted-foreground">Sin imagen</span>
+                          )}
+                        </div>
+                        <label htmlFor={`marcas-${indice}`} className="cursor-pointer rounded-md px-2 py-1 text-sm font-semibold text-primary hover:bg-accent">
+                          {marcas[indice] ? 'Cambiar' : 'Elegir'}
+                          <input
+                            id={`marcas-${indice}`}
+                            type="file"
+                            accept="image/png,image/jpeg"
+                            onChange={(e) => leerImagen(e.target.files?.[0], (valor) => cambiarMarca(indice, valor))}
+                            className="sr-only"
+                          />
+                        </label>
+                        {marcas[indice] && (
+                          <button type="button" onClick={() => cambiarMarca(indice, null)} className="rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-muted">
+                            Quitar
+                          </button>
+                        )}
+                      </div>
+                    </Fila>
+                  ))}
+                  <Fila etiqueta="Color" ayuda="Franjas de arriba y abajo." htmlFor="color-pdf">
+                    <span className="flex items-center gap-2">
+                      <input id="color-pdf" type="color" value={colorValido} onChange={(e) => setColorPdf(e.target.value)} className="h-10 w-12 cursor-pointer rounded-md border border-input bg-card" />
+                      <span className="font-mono text-xs text-muted-foreground">{colorPdf}</span>
+                    </span>
+                  </Fila>
+                  <Fila etiqueta="Teléfonos" ayuda="Separados por coma." htmlFor="telefonos">
+                    <input id="telefonos" value={telefonos} onChange={(e) => setTelefonos(e.target.value)} className={claseCampo} />
+                  </Fila>
+                  <Fila etiqueta="Correos" ayuda="Separados por coma." htmlFor="correos">
+                    <input id="correos" value={correos} onChange={(e) => setCorreos(e.target.value)} className={claseCampo} />
+                  </Fila>
+                  <Fila etiqueta="Redes" ayuda="Separadas por coma." htmlFor="redes">
+                    <input id="redes" value={redes} onChange={(e) => setRedes(e.target.value)} className={claseCampo} />
+                  </Fila>
+                  <Fila etiqueta="Dirección" htmlFor="direccion">
+                    <input id="direccion" value={direccion} onChange={(e) => setDireccion(e.target.value)} className={claseCampo} />
+                  </Fila>
                 </div>
-                <label htmlFor="logo" className="flex-1 cursor-pointer text-muted-foreground">
-                  <span className="font-semibold text-primary">Elegir imagen</span> · PNG o JPG
-                  <input id="logo" type="file" accept="image/*" onChange={(e) => leerLogo(e.target.files?.[0])} className="sr-only" />
-                </label>
-                {logo && (
-                  <Button type="button" variant="ghost" className="h-9" onClick={() => setLogo(null)}>
-                    Quitar
-                  </Button>
-                )}
+                <VistaPrevia logo={logo} marcas={marcas} color={colorValido} numero={formatoReporte} direccion={direccion} />
               </div>
-            </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {[0, 1].map((indice) => (
-                <div key={indice} className="space-y-1.5 text-sm">
-                  <span className="font-medium text-foreground">Marcas a la {indice === 0 ? 'izquierda' : 'derecha'}</span>
-                  <div className="flex min-h-14 items-center gap-2 rounded-lg border border-dashed border-input p-2">
-                    {marcas[indice] ? (
-                      <Image src={marcas[indice] as string} alt="Marcas" width={160} height={40} className="h-10 w-auto flex-1 object-contain object-left" />
-                    ) : (
-                      <span className="flex-1 px-1 text-muted-foreground">Sin imagen</span>
-                    )}
-                    <label htmlFor={`marcas-${indice}`} className="cursor-pointer rounded-md px-2 py-1 font-semibold text-primary hover:bg-accent">
-                      {marcas[indice] ? 'Cambiar' : 'Elegir'}
-                      <input
-                        id={`marcas-${indice}`}
-                        type="file"
-                        accept="image/png,image/jpeg"
-                        onChange={(e) => leerImagen(e.target.files?.[0], (valor) => cambiarMarca(indice, valor))}
-                        className="sr-only"
-                      />
-                    </label>
-                    {marcas[indice] && (
-                      <button type="button" onClick={() => cambiarMarca(indice, null)} className="rounded-md px-2 py-1 text-muted-foreground hover:bg-muted">
-                        Quitar
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-[10rem_1fr]">
-              <label className="block space-y-1.5 text-sm" htmlFor="color-pdf">
-                <span className="font-medium text-foreground">Color</span>
-                <span className="flex items-center gap-2">
-                  <input id="color-pdf" type="color" value={colorValido} onChange={(e) => setColorPdf(e.target.value)} className="h-10 w-12 cursor-pointer rounded-md border border-input bg-card" />
-                  <span className="font-mono text-xs text-muted-foreground">{colorPdf}</span>
-                </span>
-              </label>
-              <Campo id="telefonos" label="Teléfonos" value={telefonos} onChange={setTelefonos} placeholder="Separados por coma" />
-            </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Campo id="correos" label="Correos" value={correos} onChange={setCorreos} placeholder="Separados por coma" />
-              <Campo id="redes" label="Redes" value={redes} onChange={setRedes} placeholder="Separadas por coma" />
-            </div>
-            <Campo id="direccion" label="Dirección" value={direccion} onChange={setDireccion} />
+            )}
+
+            {seccion === 'textos' && (
+              <div className="divide-y divide-border px-4 sm:px-5">
+                <Fila etiqueta="Texto de conformidad" ayuda="Lo firma el cliente." htmlFor="conformidad">
+                  <textarea id="conformidad" rows={2} value={conformidad} onChange={(e) => setConformidad(e.target.value)} className={`${claseCampo} h-auto py-2 md:h-auto`} />
+                </Fila>
+                <Fila etiqueta="Texto legal" ayuda="Opcional. Va al final del PDF." htmlFor="legal">
+                  <textarea id="legal" rows={2} value={legal} onChange={(e) => setLegal(e.target.value)} className={`${claseCampo} h-auto py-2 md:h-auto`} />
+                </Fila>
+                <Fila etiqueta="Enviar por correo" ayuda="Al cerrar el reporte.">
+                  <Switch checked={correo} onCheckedChange={setCorreo} aria-label="Enviar el reporte por correo" />
+                </Fila>
+                <Fila etiqueta="Enviar por WhatsApp" ayuda="Al cerrar el reporte.">
+                  <Switch checked={whatsapp} onCheckedChange={setWhatsapp} aria-label="Enviar el reporte por WhatsApp" />
+                </Fila>
+              </div>
+            )}
+
+            {seccion === 'garantia' && (
+              <div className="divide-y divide-border px-4 sm:px-5">
+                <Fila etiqueta="Meses de garantía" htmlFor="garantia">
+                  <input id="garantia" type="number" min={0} value={garantia} onChange={(e) => setGarantia(e.target.value)} className={`${claseCampo} max-w-32`} />
+                </Fila>
+                <Fila etiqueta="Plazo de misma falla" ayuda="Horas para considerar que volvió la misma falla." htmlFor="plazo">
+                  <span className="flex items-center gap-2">
+                    <input id="plazo" type="number" min={0} value={plazo} onChange={(e) => setPlazo(e.target.value)} className={`${claseCampo} max-w-32`} />
+                    <span className="text-sm text-muted-foreground">horas</span>
+                  </span>
+                </Fila>
+                <Fila etiqueta="Tarifa no cubierta" ayuda="Se muestra cuando la visita no está en garantía." htmlFor="tarifa">
+                  <input id="tarifa" value={tarifa} onChange={(e) => setTarifa(e.target.value)} className={claseCampo} />
+                </Fila>
+              </div>
+            )}
+
+            {seccion === 'numeracion' && (
+              <div className="divide-y divide-border px-4 sm:px-5">
+                <Fila etiqueta="Formato de caso" ayuda="{AAAA}: año · {NNNNN}: correlativo." htmlFor="formato-caso">
+                  <input id="formato-caso" value={formatoCaso} onChange={(e) => setFormatoCaso(e.target.value)} className={`${claseCampo} max-w-72 font-mono`} />
+                </Fila>
+                <Fila etiqueta="Formato de reporte" ayuda="{AAAA}: año · {NNNNN}: correlativo." htmlFor="formato-reporte">
+                  <input id="formato-reporte" value={formatoReporte} onChange={(e) => setFormatoReporte(e.target.value)} className={`${claseCampo} max-w-72 font-mono`} />
+                </Fila>
+              </div>
+            )}
           </div>
-          <div className="space-y-2">
-            <span className="text-sm text-muted-foreground">Vista previa</span>
-            <div className="flex aspect-[8.5/11] flex-col overflow-hidden rounded-lg border border-border bg-white text-neutral-800 shadow-md">
-              <div className="h-2" style={{ background: '#3a3a47', borderBottom: `3px solid ${colorValido}` }} />
-              <div className="flex items-center justify-between gap-1 px-2 py-2">
-                <div className="h-6 w-14">{marcas[0] && <Image src={marcas[0]} alt="" width={56} height={24} className="h-6 w-14 object-contain" />}</div>
-                <div className="grid size-10 place-items-center overflow-hidden rounded-full bg-neutral-100">
-                  {logo && <Image src={logo} alt="" width={40} height={40} className="size-10 object-contain" />}
-                </div>
-                <div className="h-6 w-14">{marcas[1] && <Image src={marcas[1]} alt="" width={56} height={24} className="h-6 w-14 object-contain" />}</div>
-              </div>
-              <p className="text-center text-[8px] font-bold">
-                REPORTE TÉCNICO <span className="text-red-600">N° {formatoReporte || 'RT-0001'}</span>
-              </p>
-              <div className="flex flex-col gap-1 px-2.5 py-1.5">
-                {[0, 1, 2, 3, 4].map((i) => (
-                  <div key={i} className="h-2 rounded-sm border border-neutral-300" />
-                ))}
-                <div className="h-8 rounded border border-neutral-300" />
-                <div className="h-3 rounded border border-neutral-300" />
-              </div>
-              <div className="mt-auto px-2 pb-1 text-center text-[6px] text-neutral-500">{direccion}</div>
-              <div className="h-4" style={{ background: '#3a3a47', borderTop: `2px solid ${colorValido}` }} />
-            </div>
-          </div>
-        </div>
-      </Seccion>
-      <div className="sticky bottom-0 z-10 -mx-1 flex justify-end rounded-xl border border-border bg-card/95 p-3 shadow-md backdrop-blur">
-        <Button type="submit" className="h-11 px-5 md:h-10">
-          Guardar parámetros
-        </Button>
+
+          <footer className="sticky bottom-0 flex items-center justify-end gap-3 border-t border-border bg-card/95 px-4 py-3 backdrop-blur sm:px-5">
+            {cambios && <span className="text-sm text-estado-esp-fg">Hay cambios sin guardar</span>}
+            <Button type="submit" className="h-11 px-5 md:h-10" disabled={!cambios}>
+              Guardar
+            </Button>
+          </footer>
+        </form>
+      )}
+    </div>
+  );
+}
+
+// Una fila de ajuste: nombre y ayuda a la izquierda, el campo a la derecha.
+function Fila({ etiqueta, ayuda, htmlFor, children }: { etiqueta: string; ayuda?: string; htmlFor?: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[13rem_minmax(0,1fr)] sm:items-center sm:gap-4">
+      <div>
+        <label htmlFor={htmlFor} className="text-sm font-medium text-foreground">
+          {etiqueta}
+        </label>
+        {ayuda && <p className="text-xs text-muted-foreground">{ayuda}</p>}
       </div>
-    </form>
+      <div className="min-w-0">{children}</div>
+    </div>
   );
 }
 
-function Seccion({ titulo, ayuda, children }: { titulo: string; ayuda: string; children: ReactNode }) {
+function VistaPrevia({ logo, marcas, color, numero, direccion }: { logo: string | null; marcas: (string | null)[]; color: string; numero: string; direccion: string }) {
   return (
-    <section className="space-y-4 rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
-      <header>
-        <h3 className="text-base font-semibold">{titulo}</h3>
-        <p className="text-sm text-muted-foreground">{ayuda}</p>
-      </header>
-      {children}
-    </section>
-  );
-}
-
-function Campo({
-  id,
-  label,
-  value,
-  onChange,
-  tipo = 'text',
-  placeholder,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (valor: string) => void;
-  tipo?: string;
-  placeholder?: string;
-}) {
-  return (
-    <label className="block space-y-1.5 text-sm" htmlFor={id}>
-      <span className="font-medium text-foreground">{label}</span>
-      <input
-        id={id}
-        type={tipo}
-        value={value}
-        placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
-        className={claseCampo}
-      />
-    </label>
-  );
-}
-
-function Area({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (valor: string) => void }) {
-  return (
-    <label className="block space-y-1.5 text-sm" htmlFor={id}>
-      <span className="font-medium text-foreground">{label}</span>
-      <textarea id={id} rows={4} value={value} onChange={(e) => onChange(e.target.value)} className={`${claseCampo} h-auto py-2 md:h-auto`} />
-    </label>
+    <div className="space-y-2 xl:sticky xl:top-4 xl:self-start">
+      <span className="text-sm text-muted-foreground">Vista previa</span>
+      <div className="mx-auto flex aspect-[8.5/11] max-w-56 flex-col overflow-hidden rounded-lg border border-border bg-white text-neutral-800 shadow-md">
+        <div className="h-2" style={{ background: '#3a3a47', borderBottom: `3px solid ${color}` }} />
+        <div className="flex items-center justify-between gap-1 px-2 py-2">
+          <div className="h-6 w-14">{marcas[0] && <Image src={marcas[0]} alt="" width={56} height={24} className="h-6 w-14 object-contain" />}</div>
+          <div className="grid size-10 place-items-center overflow-hidden rounded-full bg-neutral-100">
+            {logo && <Image src={logo} alt="" width={40} height={40} className="size-10 object-contain" />}
+          </div>
+          <div className="h-6 w-14">{marcas[1] && <Image src={marcas[1]} alt="" width={56} height={24} className="h-6 w-14 object-contain" />}</div>
+        </div>
+        <p className="text-center text-[8px] font-bold">
+          REPORTE TÉCNICO <span className="text-red-600">N° {numero || 'RT-0001'}</span>
+        </p>
+        <div className="flex flex-col gap-1 px-2.5 py-1.5">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-2 rounded-sm border border-neutral-300" />
+          ))}
+          <div className="h-8 rounded border border-neutral-300" />
+          <div className="h-3 rounded border border-neutral-300" />
+        </div>
+        <div className="mt-auto px-2 pb-1 text-center text-[6px] text-neutral-500">{direccion}</div>
+        <div className="h-4" style={{ background: '#3a3a47', borderTop: `2px solid ${color}` }} />
+      </div>
+    </div>
   );
 }

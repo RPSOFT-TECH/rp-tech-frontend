@@ -13,10 +13,11 @@ import {
   type ItemCatalogo,
 } from '@/lib/datos/actions';
 import { ChevronDown, ChevronUp, Plus } from 'lucide-react';
-import { Button, CustomSelect } from '@/components/ui';
+import { Button } from '@/components/ui';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import { claseCampo } from '../comun/clases';
+import { MenuLateral } from '../comun/MenuLateral';
 import { GlosarioAdmin } from './GlosarioAdmin';
 import { ModelosEquipoAdmin } from './ModelosEquipoAdmin';
 
@@ -40,8 +41,6 @@ const OTRAS = {
 type Otra = keyof typeof OTRAS;
 type Seccion = CodigoCatalogo | Otra;
 const CLAVES_OTRAS = Object.keys(OTRAS) as Otra[];
-const esOtra = (valor: Seccion): valor is Otra => valor in OTRAS;
-const nombreDe = (valor: Seccion) => (esOtra(valor) ? OTRAS[valor] : NOMBRES[valor]);
 
 // Una sola lista a la izquierda: al elegir algo, a la derecha se ve solo eso.
 export function CatalogosAdmin() {
@@ -53,40 +52,17 @@ export function CatalogosAdmin() {
     setSeccion(valor);
   };
 
-  const boton = (item: Seccion) => (
-    <li key={item}>
-      <button
-        type="button"
-        onClick={() => elegir(item)}
-        aria-current={seccion === item}
-        className={cn(
-          'flex h-9 w-full items-center justify-between rounded-md px-3 text-left text-sm',
-          seccion === item ? 'bg-accent font-semibold text-accent-foreground' : 'font-medium text-muted-foreground hover:bg-muted hover:text-foreground',
-        )}
-      >
-        {nombreDe(item)}
-        {seccion === item && total !== null && <span className="text-xs tabular-nums">{total}</span>}
-      </button>
-    </li>
-  );
-
   return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[16rem_1fr] lg:items-start">
-      <nav aria-label="Catálogos" className="rounded-xl border border-border bg-card p-1.5 shadow-sm">
-        <div className="lg:hidden">
-          <CustomSelect
-            id="catalogo"
-            value={seccion}
-            onChange={(valor) => elegir(valor as Seccion)}
-            options={[...CODIGOS_CATALOGO, ...CLAVES_OTRAS].map((item) => ({ value: item, label: nombreDe(item) }))}
-          />
-        </div>
-        <ul className="hidden flex-col gap-0.5 lg:flex">
-          {CODIGOS_CATALOGO.map(boton)}
-          <li aria-hidden="true" className="mx-3 my-1.5 border-t border-border" />
-          {CLAVES_OTRAS.map(boton)}
-        </ul>
-      </nav>
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start">
+      <MenuLateral
+        titulo="Catálogos"
+        valor={seccion}
+        onCambio={elegir}
+        opciones={[
+          ...CODIGOS_CATALOGO.map((id) => ({ id: id as Seccion, label: NOMBRES[id], total: seccion === id ? total : null })),
+          ...CLAVES_OTRAS.map((id, i) => ({ id: id as Seccion, label: OTRAS[id], separar: i === 0 })),
+        ]}
+      />
       {seccion === 'modelos_equipo' ? (
         <ModelosEquipoAdmin />
       ) : seccion === 'glosario' ? (
