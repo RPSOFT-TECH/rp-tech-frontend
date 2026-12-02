@@ -1,9 +1,10 @@
 'use client';
 
-// RPT-S4-T13 y T14: glosario del dictado. El Gerente agrega términos técnicos
-// con sus variantes (cómo se oye o se escribe mal) y revisa las correcciones
-// que hacen los técnicos al dictar: al aprobarlas, la palabra dictada pasa a
-// ser una variante y el dictado la corrige solo de ahí en adelante.
+// RPT-S4-T13 y T14: glosario del dictado. Aprende solo: cuando una corrección
+// de los técnicos se repite en 3 dictados o la hacen 2 técnicos, la palabra
+// dictada pasa a ser variante (y si el término no existía, se crea). Aquí el
+// Gerente revisa lo aprendido, aprueba antes lo que aún no llega al umbral y
+// descarta lo que no sirve (lo descartado no se vuelve a aprender).
 
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -30,6 +31,13 @@ const NOMBRE_CATEGORIA: Record<CategoriaGlosario, string> = {
   software: 'Software',
   falla: 'Falla',
   accion: 'Acción',
+  otro: 'Sin clasificar',
+};
+
+// dd/mm en hora de Lima (el navegador a veces ignora '2-digit' en es-PE).
+const fechaCorta = (iso: string) => {
+  const [anio, mes, dia] = new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Lima' }).split('-');
+  return anio ? `${dia}/${mes}` : '';
 };
 
 function SelectorCategoria({ valor, onCambio, etiqueta }: { valor: CategoriaGlosario; onCambio: (c: CategoriaGlosario) => void; etiqueta: string }) {
@@ -76,13 +84,17 @@ export function GlosarioAdmin() {
       <div>
         <h3 className="text-base font-semibold text-foreground">Glosario del dictado</h3>
         <p className="text-sm text-muted-foreground">
-          Términos técnicos y cómo se oyen o se escriben mal. El dictado los corrige solos. Las variantes van separadas por coma.
+          Términos técnicos y cómo se oyen o se escriben mal; el dictado los corrige solos. Aprende solo: cuando una corrección de
+          los técnicos se repite 3 veces o la hacen 2 técnicos, se agrega aquí. Las variantes van separadas por coma.
         </p>
       </div>
 
       {correcciones.length > 0 && (
         <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/30">
           <p className="text-sm font-semibold text-foreground">Correcciones de los técnicos por revisar</p>
+          <p className="text-xs text-muted-foreground">
+            Aún no se repiten lo suficiente para aprenderse solas, o la misma palabra se corrigió de formas distintas. Puedes aprobarlas ya o descartarlas.
+          </p>
           {correcciones.map((c, i) => (
             <div key={`${c.dictado}-${c.corregido}`} className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_9rem_auto_auto] sm:items-center">
               <p className="col-span-2 text-sm text-foreground sm:col-span-1">
@@ -109,7 +121,17 @@ export function GlosarioAdmin() {
       <div className="space-y-2">
         {terminos.map((t, i) => (
           <div key={t.id} className="grid grid-cols-2 gap-2 border-b border-border pb-2 sm:grid-cols-[10rem_1fr_9rem_auto] sm:items-center">
-            <p className="col-span-2 text-sm font-semibold text-foreground sm:col-span-1">{t.termino}</p>
+            <p className="col-span-2 text-sm font-semibold text-foreground sm:col-span-1">
+              {t.termino}
+              {t.aprendido_en && (
+                <span
+                  title="Lo aprendió solo de las correcciones de los técnicos"
+                  className="ml-1.5 inline-flex h-5 items-center rounded-full bg-estado-prog px-2 align-middle text-[11px] font-semibold text-estado-prog-fg"
+                >
+                  Aprendido {fechaCorta(t.aprendido_en)}
+                </span>
+              )}
+            </p>
             <input
               aria-label={`Variantes de ${t.termino}`}
               className={`${claseCampo} col-span-2 sm:col-span-1`}
