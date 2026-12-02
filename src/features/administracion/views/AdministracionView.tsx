@@ -12,8 +12,6 @@ import { UsuariosAdmin } from '../components/usuarios/UsuariosAdmin';
 import { ParametrosAdmin } from '../components/sistema/ParametrosAdmin';
 import { CorreoAdmin } from '../components/sistema/CorreoAdmin';
 import { CatalogosAdmin } from '../components/sistema/CatalogosAdmin';
-import { GlosarioAdmin } from '../components/sistema/GlosarioAdmin';
-import { ModelosEquipoAdmin } from '../components/sistema/ModelosEquipoAdmin';
 import { PermisosAdmin } from '../components/sistema/PermisosAdmin';
 import { pestanasVisibles } from '../components/comun/pestanas';
 
@@ -83,11 +81,7 @@ function Contenido() {
           </div>
         )}
         {seccion === 'catalogos' && (
-          <div className="space-y-6">
-            <CatalogosAdmin />
-            <ModelosEquipoAdmin />
-            <GlosarioAdmin />
-          </div>
+          <CatalogosAdmin />
         )}
         {seccion === 'parametros' && (
           <div className="space-y-6">
