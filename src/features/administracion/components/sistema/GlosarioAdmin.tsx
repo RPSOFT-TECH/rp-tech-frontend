@@ -8,7 +8,7 @@
 
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Check, Plus, Save, X } from 'lucide-react';
+import { Check, Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui';
 import {
   aprobarCorreccion,
@@ -23,6 +23,7 @@ import {
   type TerminoGlosario,
 } from '@/lib/datos/catalogos-s4';
 import { claseCampo } from '../comun/clases';
+import { Buscador, IndicadorGuardado, plano, salirConEnter, useGuardadoFila } from '../comun/guardado';
 
 const NOMBRE_CATEGORIA: Record<CategoriaGlosario, string> = {
   repuesto: 'Repuesto',
@@ -51,7 +52,8 @@ function SelectorCategoria({ valor, onCambio, etiqueta }: { valor: CategoriaGlos
 }
 
 export function GlosarioAdmin() {
-  const [terminos, setTerminos] = useState<(TerminoGlosario & { texto: string })[]>([]);
+  const [terminos, setTerminos] = useState<TerminoGlosario[]>([]);
+  const [busqueda, setBusqueda] = useState('');
   const [correcciones, setCorrecciones] = useState<(CorreccionFrecuente & { categoria: CategoriaGlosario })[]>([]);
   const [nuevo, setNuevo] = useState({ termino: '', texto: '', categoria: 'repuesto' as CategoriaGlosario });
   const [marca, setMarca] = useState(0);
@@ -60,7 +62,7 @@ export function GlosarioAdmin() {
     let vigente = true;
     Promise.all([listarGlosario(), correccionesFrecuentes()]).then(([t, c]) => {
       if (!vigente) return;
-      setTerminos(t.map((x) => ({ ...x, texto: x.variantes.join(', ') })));
+      setTerminos(t);
       setCorrecciones(c.map((x) => ({ ...x, categoria: 'repuesto' as CategoriaGlosario })));
     });
     return () => {
@@ -79,13 +81,16 @@ export function GlosarioAdmin() {
     return true;
   };
 
+  const texto = plano(busqueda.trim());
+  const visibles = texto ? terminos.filter((t) => plano(`${t.termino} ${t.variantes.join(' ')}`).includes(texto)) : terminos;
+
   return (
-    <section className="space-y-5 rounded-xl border border-border bg-card p-4">
+    <section className="space-y-4 rounded-xl border border-border bg-card p-4">
       <div>
         <h3 className="text-base font-semibold text-foreground">Glosario del dictado</h3>
         <p className="text-sm text-muted-foreground">
           Términos técnicos y cómo se oyen o se escriben mal; el dictado los corrige solos. Aprende solo: cuando una corrección de
-          los técnicos se repite 3 veces o la hacen 2 técnicos, se agrega aquí. Las variantes van separadas por coma.
+          los técnicos se repite 3 veces o la hacen 2 técnicos, se agrega aquí. Las variantes van separadas por coma y los cambios se guardan solos.
         </p>
       </div>
 
@@ -118,45 +123,15 @@ export function GlosarioAdmin() {
         </div>
       )}
 
-      <div className="space-y-2">
-        {terminos.map((t, i) => (
-          <div key={t.id} className="grid grid-cols-2 gap-2 border-b border-border pb-2 sm:grid-cols-[10rem_1fr_9rem_auto] sm:items-center">
-            <p className="col-span-2 text-sm font-semibold text-foreground sm:col-span-1">
-              {t.termino}
-              {t.aprendido_en && (
-                <span
-                  title="Lo aprendió solo de las correcciones de los técnicos"
-                  className="ml-1.5 inline-flex h-5 items-center rounded-full bg-estado-prog px-2 align-middle text-[11px] font-semibold text-estado-prog-fg"
-                >
-                  Aprendido {fechaCorta(t.aprendido_en)}
-                </span>
-              )}
-            </p>
-            <input
-              aria-label={`Variantes de ${t.termino}`}
-              className={`${claseCampo} col-span-2 sm:col-span-1`}
-              value={t.texto}
-              onChange={(e) => setTerminos((l) => l.map((x, j) => (j === i ? { ...x, texto: e.target.value } : x)))}
-            />
-            <SelectorCategoria
-              valor={t.categoria}
-              etiqueta={`Categoría de ${t.termino}`}
-              onCambio={(categoria) => setTerminos((l) => l.map((x, j) => (j === i ? { ...x, categoria } : x)))}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => void ejecutar(guardarTermino({ ...t, variantes: variantesDesdeTexto(t.texto) }), 'Término guardado')}
-              className="min-h-11 gap-1.5"
-            >
-              <Save className="size-4" />
-              Guardar
-            </Button>
-          </div>
+      {terminos.length > 8 && <Buscador valor={busqueda} onCambio={setBusqueda} placeholder="Buscar término o variante" />}
+      <div>
+        {visibles.map((t) => (
+          <FilaTermino key={t.id} termino={t} />
         ))}
+        {visibles.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">Nada coincide con la búsqueda.</p>}
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-[10rem_1fr_9rem_auto] sm:items-center">
+      <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-[11rem_1fr_9rem_6rem] sm:items-center">
         <input aria-label="Término nuevo" placeholder="Término" className={`${claseCampo} col-span-2 sm:col-span-1`} value={nuevo.termino} onChange={(e) => setNuevo({ ...nuevo, termino: e.target.value })} />
         <input aria-label="Variantes del término nuevo" placeholder="Variantes, separadas por coma" className={`${claseCampo} col-span-2 sm:col-span-1`} value={nuevo.texto} onChange={(e) => setNuevo({ ...nuevo, texto: e.target.value })} />
         <SelectorCategoria valor={nuevo.categoria} etiqueta="Categoría del término nuevo" onCambio={(categoria) => setNuevo({ ...nuevo, categoria })} />
@@ -175,5 +150,57 @@ export function GlosarioAdmin() {
         </Button>
       </div>
     </section>
+  );
+}
+
+// Un término: variantes y categoría se guardan solas al salir del campo o al elegir.
+function FilaTermino({ termino }: { termino: TerminoGlosario }) {
+  const [texto, setTexto] = useState(termino.variantes.join(', '));
+  const [guardadas, setGuardadas] = useState(termino.variantes);
+  const [categoria, setCategoria] = useState(termino.categoria);
+  const { estado, guardar } = useGuardadoFila();
+
+  const guardarCon = async (variantes: string[], nuevaCategoria: CategoriaGlosario) =>
+    guardar(() => guardarTermino({ ...termino, variantes, categoria: nuevaCategoria }));
+
+  const guardarVariantes = async () => {
+    const variantes = variantesDesdeTexto(texto);
+    if (variantes.join(',') === guardadas.join(',')) return;
+    if (await guardarCon(variantes, categoria)) {
+      setGuardadas(variantes);
+      setTexto(variantes.join(', '));
+    }
+  };
+
+  const cambiarCategoria = async (nueva: CategoriaGlosario) => {
+    const anterior = categoria;
+    setCategoria(nueva);
+    if (!(await guardarCon(guardadas, nueva))) setCategoria(anterior);
+  };
+
+  return (
+    <div className="grid grid-cols-2 gap-2 border-b border-border py-2 sm:grid-cols-[11rem_1fr_9rem_6rem] sm:items-center">
+      <p className="col-span-2 text-sm font-semibold text-foreground sm:col-span-1">
+        {termino.termino}
+        {termino.aprendido_en && (
+          <span
+            title="Lo aprendió solo de las correcciones de los técnicos"
+            className="ml-1.5 inline-flex h-5 items-center rounded-full bg-estado-prog px-2 align-middle text-[11px] font-semibold text-estado-prog-fg"
+          >
+            Aprendido {fechaCorta(termino.aprendido_en)}
+          </span>
+        )}
+      </p>
+      <input
+        aria-label={`Variantes de ${termino.termino}`}
+        className={`${claseCampo} col-span-2 sm:col-span-1`}
+        value={texto}
+        onChange={(e) => setTexto(e.target.value)}
+        onBlur={() => void guardarVariantes()}
+        onKeyDown={salirConEnter}
+      />
+      <SelectorCategoria valor={categoria} etiqueta={`Categoría de ${termino.termino}`} onCambio={(c) => void cambiarCategoria(c)} />
+      <IndicadorGuardado estado={estado} />
+    </div>
   );
 }

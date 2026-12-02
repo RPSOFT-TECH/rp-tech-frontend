@@ -26,17 +26,40 @@ const comprobar = (cond, texto) => { console.log((cond ? 'OK   ' : 'FALLA') + ' 
     'Al elegir un catálogo solo se ve ese catálogo',
   );
 
+  // Renombrar un valor: se guarda al salir del campo; luego se deja como estaba.
+  const campo = page.getByLabel(/^Nombre de /).first();
+  const original = await campo.inputValue();
+  await campo.fill(original + ' X');
+  await campo.press('Enter');
+  await page.getByText('Guardado').first().waitFor({ timeout: 15000 });
+  await page.reload();
+  await menu.getByRole('button', { name: 'Modos de servicio' }).click();
+  await page.getByLabel(`Nombre de ${original} X`).waitFor({ timeout: 30000 });
+  comprobar(true, 'Renombrar un valor de catálogo se guarda solo');
+  await page.getByLabel(`Nombre de ${original} X`).fill(original);
+  await page.getByLabel(`Nombre de ${original} X`).press('Enter');
+  await page.getByText('Guardado').first().waitFor({ timeout: 15000 });
+
   // Modelos de equipo: se elige en la lista y se ve solo.
   await menu.getByRole('button', { name: 'Modelos de equipo' }).click();
   await page.getByLabel('Marca de Subli 1804').waitFor({ timeout: 30000 });
   comprobar((await page.getByLabel('Término nuevo', { exact: true }).count()) === 0, 'Modelos de equipo se ve solo, sin el glosario');
-  await page.getByLabel('Marca de Subli 1804').fill('RP Tech');
+  // Se guarda solo: la marca al salir del campo, cabezal y N° al elegirlos.
+  const marcaNueva = 'RP Tech ' + Date.now().toString(36).slice(-3);
+  await page.getByLabel('Marca de Subli 1804').fill(marcaNueva);
+  await page.getByLabel('Marca de Subli 1804').press('Enter');
   await page.getByLabel('Cabezal de Subli 1804').selectOption({ label: 'Epson i3200' });
   await page.getByLabel('N° de cabezales de Subli 1804').selectOption('4');
-  const fila = page.getByLabel('Marca de Subli 1804').locator('xpath=..');
-  await fila.getByRole('button', { name: 'Guardar' }).click();
-  await page.getByText('Modelo guardado').first().waitFor({ timeout: 15000 });
-  comprobar(true, 'Se guardan marca, cabezal y N° de cabezales de un modelo');
+  await page.getByText('Guardado').first().waitFor({ timeout: 15000 });
+  await page.waitForTimeout(800);
+  await page.reload();
+  await menu.getByRole('button', { name: 'Modelos de equipo' }).click();
+  await page.getByLabel('Marca de Subli 1804').waitFor({ timeout: 30000 });
+  comprobar(
+    (await page.getByLabel('Marca de Subli 1804').inputValue()) === marcaNueva &&
+      (await page.getByLabel('N° de cabezales de Subli 1804').inputValue()) === '4',
+    'Marca, cabezal y N° se guardan solos (siguen tras recargar)',
+  );
 
   // Glosario: se elige en la lista; descartar la corrección pendiente y agregar un término.
   await menu.getByRole('button', { name: 'Glosario del dictado' }).click();
@@ -56,6 +79,20 @@ const comprobar = (cond, texto) => { console.log((cond ? 'OK   ' : 'FALLA') + ' 
   await page.getByRole('button', { name: 'Agregar' }).last().click();
   await page.getByText('Término agregado').first().waitFor({ timeout: 15000 });
   comprobar(await page.getByLabel('Variantes de flushing').inputValue() === 'flashing, flusing', 'Se agrega un término con sus variantes');
+
+
+  // Editar variantes: se guardan solas al salir del campo.
+  await page.getByLabel('Variantes de flushing').fill('flashing, flusing, flushin');
+  await page.getByLabel('Variantes de flushing').press('Enter');
+  await page.getByText('Guardado').first().waitFor({ timeout: 15000 });
+  await page.reload();
+  await menu.getByRole('button', { name: 'Glosario del dictado' }).click();
+  await page.getByLabel('Variantes de flushing').waitFor({ timeout: 30000 });
+  comprobar((await page.getByLabel('Variantes de flushing').inputValue()) === 'flashing, flusing, flushin', 'Las variantes se guardan solas');
+
+  // Buscar en el glosario.
+  await page.getByLabel('Buscar término o variante').fill('guaiper');
+  comprobar((await page.getByLabel(/^Variantes de /).count()) === 1, 'El buscador del glosario encuentra por variante');
 
   await page.screenshot({ path: (process.env.CAPTURAS || '/tmp') + '/catalogos.png', fullPage: true });
   await browser.close();
