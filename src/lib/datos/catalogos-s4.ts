@@ -9,7 +9,7 @@ import { empresa_actual } from './admin';
 import type { Resultado } from '../datos-simulados/types';
 
 export const CANTIDADES_CABEZAL = [1, 2, 3, 4, 6, 8] as const;
-export const CATEGORIAS_GLOSARIO = ['repuesto', 'parte', 'cabezal', 'software', 'falla', 'accion'] as const;
+export const CATEGORIAS_GLOSARIO = ['repuesto', 'parte', 'cabezal', 'software', 'falla', 'accion', 'otro'] as const;
 export type CategoriaGlosario = (typeof CATEGORIAS_GLOSARIO)[number];
 
 export interface ModeloEquipo {
@@ -28,6 +28,8 @@ export interface TerminoGlosario {
   variantes: string[];
   categoria: CategoriaGlosario;
   activo: boolean;
+  /** Cuándo lo aprendió solo de las correcciones de los técnicos (null: cargado o escrito a mano). */
+  aprendido_en: string | null;
 }
 
 export interface CorreccionFrecuente {
@@ -80,7 +82,7 @@ export async function guardarModeloEquipo(
 export async function listarGlosario(): Promise<TerminoGlosario[]> {
   const { data } = await supabase()
     .from('glosario')
-    .select('id, termino, variantes, categoria, activo')
+    .select('id, termino, variantes, categoria, activo, aprendido_en')
     .eq('empresa_id', empresa_actual() ?? '')
     .order('termino');
   return (data ?? []) as TerminoGlosario[];
