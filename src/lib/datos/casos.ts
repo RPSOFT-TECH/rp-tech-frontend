@@ -93,6 +93,8 @@ export async function programar_visita(
   },
   /** RPT-S4-T05: acompañante en capacitación (opcional, de la lista de técnicos). */
   p_acompanante?: string | null,
+  /** Motivo de esta visita. Sin enviarlo, la base propone lo pendiente de la visita anterior. */
+  p_motivo?: string,
 ): Promise<Resultado<Reporte>> {
   const { data, error } = await supabase().rpc('programar_visita', {
     p_caso,
@@ -107,8 +109,18 @@ export async function programar_visita(
     const r = await supabase().rpc('asignar_acompanante', { p_reporte: String(data), p_acompanante });
     if (r.error) return fallo(`La visita se programó, pero no se pudo asignar el acompañante: ${mensaje(r.error)}`);
   }
+  if (p_motivo !== undefined) {
+    const r = await asignar_motivo(String(data), p_motivo);
+    if (!r.ok) return fallo(`La visita se programó, pero no se pudo guardar el motivo: ${r.error}`);
+  }
   const reporte = await leerReporte(String(data));
   return reporte ? ok(reporte) : fallo('La visita se programó, pero no se pudo leer. Recarga la página.');
+}
+
+/** Coordinador: escribe o corrige el motivo de una visita no cerrada (vacío lo quita). */
+export async function asignar_motivo(p_reporte: string, p_motivo: string): Promise<Resultado<true>> {
+  const { error } = await supabase().rpc('asignar_motivo', { p_reporte, p_motivo: p_motivo.trim() });
+  return error ? fallo(mensaje(error)) : ok(true);
 }
 
 export async function reprogramar_visita(

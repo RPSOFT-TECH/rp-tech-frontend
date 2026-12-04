@@ -202,6 +202,8 @@ export interface Reporte {
   id: string;
   caso_id: string;
   numero_visita: number;
+  /** Motivo de esta visita (null en la visita 1: se muestra la incidencia). */
+  motivo?: string | null;
   numero: string | null;
   numero_fisico: string | null;
   tecnico_id: string;

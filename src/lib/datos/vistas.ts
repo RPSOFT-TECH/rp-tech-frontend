@@ -261,6 +261,7 @@ export function aVisitaBase(r: Record<string, unknown>): Omit<VisitaDetalle, 'te
     id: String(r.id),
     caso_id: String(r.caso_id),
     numero_visita: Number(r.numero_visita),
+    motivo: (r.motivo as string | null) ?? null,
     numero: (r.numero as string | null) ?? null,
     numero_fisico: (r.numero_fisico as string | null) ?? null,
     tecnico_id: String(r.tecnico_id),
@@ -373,10 +374,10 @@ export async function mis_servicios(): Promise<MiServicio[]> {
   const { data } = await supabase()
     .from('reportes')
     .select(
-      `id, caso_id, numero, numero_visita, tecnico_id, tecnico_adjunto_id, fecha_programada, hora_programada, cerrado,
+      `id, caso_id, numero, numero_visita, motivo, tecnico_id, tecnico_adjunto_id, fecha_programada, hora_programada, cerrado,
         tecnico:perfiles!reportes_tecnico_id_fkey(nombre_completo),
         adjunto:perfiles!reportes_tecnico_adjunto_id_fkey(nombre_completo),
-        caso:casos!reportes_caso_id_fkey(numero, estado,
+        caso:casos!reportes_caso_id_fkey(numero, estado, incidencia,
           cliente:clientes!casos_cliente_id_fkey(razon_social),
           sede:sedes!casos_sede_id_fkey(nombre, direccion, distrito, referencia),
           equipo:equipos!casos_equipo_id_fkey(numero_serie),
@@ -393,6 +394,7 @@ export async function mis_servicios(): Promise<MiServicio[]> {
     return {
       id: String(r.id),
       caso_id: String(r.caso_id),
+      motivo: String((r.motivo as string | null) || c.incidencia || ''),
       numero: (r.numero as string | null) ?? null,
       numero_caso: String(c.numero ?? ''),
       numero_visita: Number(r.numero_visita),

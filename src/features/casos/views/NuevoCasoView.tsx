@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { actualizar_desarrollo, crear_caso, programar_visita, tecnicos } from '@/lib/datos/actions';
+import { crear_caso, programar_visita, tecnicos } from '@/lib/datos/actions';
 import { nuevoCasoSchema, NuevoCasoFormValues } from '@/lib/validaciones/caso';
 import { useNuevoCasoForm } from '../hooks/useNuevoCasoForm';
 import {
@@ -28,13 +28,6 @@ const programacionVacia: ProgramacionVisita = {
   adjuntoId: '',
   fecha: '',
   hora: '',
-  numeroReporte: '',
-  desarrolloServicio: '',
-  adjuntoNombre: '',
-  horaIngreso: '',
-  horaSalida: '',
-  numeroHoras: '',
-  estado: 'por_programar',
 };
 
 export function NuevoCasoView() {
@@ -161,26 +154,12 @@ function FormularioNuevoCaso({
 
     let errorProgramacion: string | null = null;
     if (tieneTecnico && programacion.fecha && programacion.hora) {
-      const horasNum =
-        programacion.numeroHoras && !isNaN(Number(programacion.numeroHoras))
-          ? Number(programacion.numeroHoras)
-          : null;
-
       const visita = await programar_visita(
         resultado.datos.id,
         programacion.tecnicoId,
         programacion.fecha,
         programacion.hora,
         programacion.adjuntoId || null,
-        {
-          numero_fisico: programacion.numeroReporte?.trim() || null,
-          procedimiento: programacion.desarrolloServicio?.trim() || null,
-          hora_llegada: programacion.horaIngreso?.trim() || null,
-          hora_salida: programacion.horaSalida?.trim() || null,
-          horas: horasNum,
-          nombre_adjunto: programacion.adjuntoNombre?.trim() || null,
-          estado: programacion.estado || 'programado',
-        },
       );
       if (!visita.ok) {
         errorProgramacion = visita.error;
