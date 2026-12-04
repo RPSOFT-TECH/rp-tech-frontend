@@ -57,6 +57,11 @@ function ReporteServicioContenido() {
             <p className="truncate text-xs text-sidebar-foreground/80 sm:text-muted-foreground">
               Equipo: <span className="font-mono font-semibold">{caso.numero_serie}</span> · Caso #{caso.numero_caso} · {reporte.numero ? `Reporte: ${reporte.numero}` : 'Reporte: Se asigna al cerrar'}
             </p>
+            {caso.motivo && (
+              <p className="line-clamp-2 text-xs text-sidebar-foreground sm:text-foreground">
+                <span className="font-semibold">Motivo:</span> {caso.motivo}
+              </p>
+            )}
           </div>
           {reporte.numero && (
             <Button

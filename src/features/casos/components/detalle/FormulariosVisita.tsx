@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { programar_visita, reprogramar_visita, tecnicos, type TecnicoLista } from '@/lib/datos/actions';
+import { asignar_motivo, programar_visita, reprogramar_visita, tecnicos, type TecnicoLista } from '@/lib/datos/actions';
 import { Button, CustomSelect, SelectorFecha } from '@/components/ui';
 import type { FormAccionProps } from './tipos';
 
@@ -11,6 +11,9 @@ export function FormProgramarVisita({ caso, onEjecutar, onCerrar }: FormAccionPr
   const [tecnico, setTecnico] = useState('');
   const [adjunto, setAdjunto] = useState('');
   const [acompanante, setAcompanante] = useState('');
+  // El motivo propone lo que quedó pendiente en la visita anterior.
+  const anterior = caso.visitas[caso.visitas.length - 1];
+  const [motivo, setMotivo] = useState(anterior?.requerimiento ? `Se requiere: ${anterior.requerimiento}` : '');
   const [listaTecnicos, setListaTecnicos] = useState<TecnicoLista[]>([]);
   const [cargando, setCargando] = useState(false);
   const [mensaje, setMensaje] = useState<string | null>(null);
@@ -36,7 +39,7 @@ export function FormProgramarVisita({ caso, onEjecutar, onCerrar }: FormAccionPr
     }
     setCargando(true);
     setMensaje(null);
-    programar_visita(caso.id, tecnico, fecha, hora, adjunto || null, undefined, acompanante || null).then((r) => {
+    programar_visita(caso.id, tecnico, fecha, hora, adjunto || null, undefined, acompanante || null, anterior ? motivo : undefined).then((r) => {
       setCargando(false);
       if (r.ok) {
         onEjecutar(() => Promise.resolve({ ok: true }));
@@ -52,6 +55,26 @@ export function FormProgramarVisita({ caso, onEjecutar, onCerrar }: FormAccionPr
       {mensaje && (
         <div className="mb-3 text-xs border border-destructive/40 bg-destructive/10 text-destructive rounded p-2">{mensaje}</div>
       )}
+      {/* La visita 1 va por la incidencia del caso; desde la 2 se dice a qué va. */}
+      {anterior ? (
+        <div className="mb-4 flex flex-col gap-1">
+          <label htmlFor="motivo_visita" className="text-sm font-medium text-foreground">Motivo de esta visita</label>
+          <textarea
+            id="motivo_visita"
+            rows={2}
+            maxLength={500}
+            value={motivo}
+            onChange={(e) => setMotivo(e.target.value)}
+            placeholder="Ej.: Cambiar el cabezal que quedó pendiente"
+            className="rounded-lg border border-input bg-card px-3 py-2 text-sm"
+          />
+          <p className="text-xs text-muted-foreground">
+            {anterior.requerimiento
+              ? `Propuesto con lo que quedó pendiente en la visita ${anterior.numero_visita}. Puedes cambiarlo.`
+              : 'Si lo dejas vacío, se muestra la incidencia del caso.'}
+          </p>
+        </div>
+      ) : null}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
         <div className="flex flex-col gap-1">
           <SelectorFecha label="Fecha" value={fecha} onChange={setFecha} />
@@ -128,6 +151,7 @@ export function FormReprogramarVisita({ caso, onEjecutar, onCerrar }: FormAccion
   const [hora, setHora] = useState(ultima?.hora_programada || '');
   const [tecnico, setTecnico] = useState(ultima?.tecnico_id || '');
   const [adjunto, setAdjunto] = useState(ultima?.tecnico_adjunto_id || '');
+  const [motivo, setMotivo] = useState(ultima?.motivo ?? '');
   const [listaTecnicos, setListaTecnicos] = useState<TecnicoLista[]>([]);
   const [cargando, setCargando] = useState(false);
   const [mensaje, setMensaje] = useState<string | null>(null);
@@ -143,6 +167,7 @@ export function FormReprogramarVisita({ caso, onEjecutar, onCerrar }: FormAccion
   }, []);
 
   const adjuntosDisponibles = listaTecnicos.filter((t) => t.id !== tecnico);
+  const esPrimera = (ultima?.numero_visita ?? 1) === 1;
 
   const ejecutarReprogramacion = () => {
     if (!fecha || !hora || !tecnico) {
@@ -151,7 +176,16 @@ export function FormReprogramarVisita({ caso, onEjecutar, onCerrar }: FormAccion
     }
     setCargando(true);
     setMensaje(null);
-    reprogramar_visita(ultima!.id, tecnico, fecha, hora, adjunto || null).then((r) => {
+    reprogramar_visita(ultima!.id, tecnico, fecha, hora, adjunto || null).then(async (r) => {
+      // El motivo solo se guarda si cambió (y nunca en la visita 1: va por la incidencia).
+      if (r.ok && !esPrimera && motivo.trim() !== (ultima?.motivo ?? '')) {
+        const m = await asignar_motivo(ultima!.id, motivo);
+        if (!m.ok) {
+          setCargando(false);
+          setMensaje(`Se reprogramó, pero no se pudo guardar el motivo: ${m.error}`);
+          return;
+        }
+      }
       setCargando(false);
       if (r.ok) {
         onEjecutar(() => Promise.resolve({ ok: true }));
@@ -166,6 +200,20 @@ export function FormReprogramarVisita({ caso, onEjecutar, onCerrar }: FormAccion
       <h3 className="mb-4 text-lg font-semibold text-foreground">Reprogramar visita</h3>
       {mensaje && (
         <div className="mb-3 text-xs border border-destructive/40 bg-destructive/10 text-destructive rounded p-2">{mensaje}</div>
+      )}
+      {!esPrimera && (
+        <div className="mb-4 flex flex-col gap-1">
+          <label htmlFor="motivo_reprogramar" className="text-sm font-medium text-foreground">Motivo de esta visita</label>
+          <textarea
+            id="motivo_reprogramar"
+            rows={2}
+            maxLength={500}
+            value={motivo}
+            onChange={(e) => setMotivo(e.target.value)}
+            placeholder="Ej.: Cambiar el cabezal que quedó pendiente"
+            className="rounded-lg border border-input bg-card px-3 py-2 text-sm"
+          />
+        </div>
       )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
         <div className="flex flex-col gap-1">

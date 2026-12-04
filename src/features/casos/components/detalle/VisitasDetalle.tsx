@@ -49,11 +49,14 @@ export function VisitasDetalle({
                         <FileText className="size-3.5" />
                         Ver reporte
                       </Button>
-                      {/* El PDF existe solo con la visita cerrada: un PDF por visita. */}
                       {visita.cerrado && <BotonPdfVisita reporteId={visita.id} pdf={visita.pdf} />}
                     </div>
                   )}
                 </div>
+                <p className="text-sm">
+                  <span className="font-medium text-muted-foreground">Motivo: </span>
+                  {visita.motivo ?? caso.incidencia}
+                </p>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
                   {visita.tecnico_nombre ? (
                     <span className="flex items-center gap-1.5 text-foreground">

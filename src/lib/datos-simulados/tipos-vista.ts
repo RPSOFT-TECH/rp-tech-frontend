@@ -60,6 +60,8 @@ export interface ReporteLista {
 export interface MiServicio {
   id: string;
   caso_id: string;
+  /** A qué va el técnico: el motivo de la visita o, si no tiene, la incidencia del caso. */
+  motivo: string;
   numero: string | null;
   numero_caso: string;
   numero_visita: number;
@@ -101,6 +103,8 @@ export interface VisitaDetalle {
   id: string;
   caso_id: string;
   numero_visita: number;
+  /** Motivo de esta visita; null en la visita 1 (se muestra la incidencia del caso). */
+  motivo: string | null;
   numero: string | null;
   numero_fisico: string | null;
   tecnico_id: string;

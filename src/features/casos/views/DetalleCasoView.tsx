@@ -39,10 +39,15 @@ function DetalleCasoContenido() {
     ClipboardList,
   );
 
+  // Cambia tras cada acción para volver a leer el caso (router.refresh no
+  // vuelve a pedir los datos que se leen aquí en el navegador).
+  const [recarga, setRecarga] = useState(0);
+
   useEffect(() => {
     let activo = true;
     const cargar = async () => {
-      setLoading(true);
+      // Solo la primera carga muestra "Cargando"; al recargar se queda lo anterior.
+      if (recarga === 0) setLoading(true);
       const sesion = obtenerUsuarioActual();
       if (!sesion?.rolesVigentes) {
         setLoading(false);
@@ -57,7 +62,7 @@ function DetalleCasoContenido() {
     return () => {
       activo = false;
     };
-  }, [id]);
+  }, [id, recarga]);
 
   const ejecutarAccion = useCallback(
     async (fn: () => Promise<{ ok: boolean; error?: string }>) => {
@@ -66,6 +71,7 @@ function DetalleCasoContenido() {
       if (resultado.ok) {
         setAccionMensaje('Acción realizada correctamente.');
         setAccionAbierta(null);
+        setRecarga((valor) => valor + 1);
         startTransition(() => router.refresh());
       } else {
         setAccionMensaje(resultado.error || 'Error al ejecutar la acción.');

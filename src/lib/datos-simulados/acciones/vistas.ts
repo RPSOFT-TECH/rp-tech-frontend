@@ -119,6 +119,7 @@ export async function mis_servicios(): Promise<MiServicio[]> {
       const fila: MiServicio = {
         id: reporte.id,
         caso_id: reporte.caso_id,
+        motivo: reporte.motivo || caso?.incidencia || '',
         numero: reporte.numero,
         numero_caso: caso?.numero ?? '',
         numero_visita: reporte.numero_visita,
@@ -293,6 +294,7 @@ export async function obtener_caso_detalle(casoId: string): Promise<CasoDetalle 
       );
       return {
         ...reporte,
+        motivo: reporte.motivo ?? null,
         tecnico_nombre: tecnico?.nombre_completo ?? null,
         tecnico_adjunto_nombre: adjunto?.nombre_completo ?? null,
         repuestos,

@@ -47,6 +47,7 @@ export {
   crear_caso,
   sugerir_modo_servicio,
   agenda_tecnico,
+  asignar_motivo,
   programar_visita,
   reprogramar_visita,
   anular_caso,

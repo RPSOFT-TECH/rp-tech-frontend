@@ -133,6 +133,12 @@ function TarjetaServicio({ servicio, hoy }: { servicio: MiServicio; hoy: string 
           {servicio.sede_referencia ? ` · ${servicio.sede_referencia}` : ''}
         </p>
       </div>
+      {servicio.motivo && (
+        <p className="line-clamp-2 text-sm text-foreground">
+          <span className="font-medium text-muted-foreground">Motivo: </span>
+          {servicio.motivo}
+        </p>
+      )}
       <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
         <span className="font-mono">{servicio.numero_serie}</span>
         <span>{servicio.tipo_servicio_nombre}</span>
