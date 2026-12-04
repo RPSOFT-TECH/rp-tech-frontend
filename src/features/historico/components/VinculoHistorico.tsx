@@ -41,6 +41,7 @@ function CampoVinculo({
   const [texto, setTexto] = useState(leido ?? '');
   const [sugerencias, setSugerencias] = useState<SugerenciaVinculo[]>([]);
   const [buscado, setBuscado] = useState(false);
+  const [abierto, setAbierto] = useState(false);
   const dependeDelCliente = tipo === 'equipo' || tipo === 'sede';
   const sinCliente = dependeDelCliente && !clienteId;
 
@@ -72,56 +73,79 @@ function CampoVinculo({
 
   const nombre = tipo === 'equipo' ? 'equipos' : 'sedes';
 
+  const papel = [leido ? `En el papel: «${leido}»` : null, delArchivo ? `En el archivo: «${delArchivo}»` : null].filter(Boolean).join(' · ');
+  const mejor = sugerencias[0];
+
+  // Una fila compacta: qué dice el papel, qué está vinculado y, si hace falta, buscar otro.
   return (
-    <div className="space-y-2">
-      <div className="flex items-baseline justify-between gap-2">
+    <div data-vinculo={tipo} className="grid grid-cols-1 gap-x-4 gap-y-1.5 py-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:items-start">
+      <div className="min-w-0">
         <p className="text-sm font-semibold text-foreground">{ETIQUETA[tipo]}</p>
-        <div className="min-w-0 text-right">
-          {leido ? <p className="truncate text-xs text-muted-foreground">En el papel: «{leido}»</p> : null}
-          {delArchivo ? <p className="truncate text-xs text-muted-foreground">En el archivo: «{delArchivo}»</p> : null}
-        </div>
+        {papel ? <p className="truncate text-xs text-muted-foreground" title={papel}>{papel}</p> : null}
       </div>
-      <p className="text-sm">
-        {valor.id ? (
-          <span className="font-medium text-foreground">{valor.etiqueta}</span>
-        ) : (
-          <span className="text-muted-foreground">Sin vincular</span>
-        )}
-        {valor.id ? (
-          <button type="button" className="ml-2 text-xs font-semibold text-muted-foreground hover:underline" onClick={() => onElegir({ id: null, etiqueta: '' })}>
-            Quitar
-          </button>
-        ) : null}
-      </p>
-      <Input
-        value={texto}
-        onChange={(e) => setTexto(e.target.value)}
-        placeholder={`Buscar ${ETIQUETA[tipo].toLowerCase()} en RP-TECH`}
-        className="h-10"
-        disabled={sinCliente}
-      />
-      {sinCliente ? (
-        <p className="text-xs text-muted-foreground">Elige primero el cliente: se mostrarán solo sus {nombre}.</p>
-      ) : sugerencias.length > 0 ? (
-        <ul className="divide-y divide-border rounded-lg border border-border">
-          {sugerencias.map((s) => (
-            <li key={s.id}>
+      <div className="min-w-0 space-y-1.5">
+        <div className="flex min-h-9 flex-wrap items-center gap-2 text-sm">
+          {valor.id ? (
+            <>
+              <span className="inline-flex max-w-full items-center rounded-md bg-estado-ok px-2 py-1 font-medium text-estado-ok-fg">
+                <span className="truncate">{valor.etiqueta}</span>
+              </span>
+              <button type="button" className="text-xs font-semibold text-muted-foreground hover:underline" onClick={() => onElegir({ id: null, etiqueta: '' })}>
+                Quitar
+              </button>
+            </>
+          ) : sinCliente ? (
+            <span className="text-xs text-muted-foreground">Elige primero el cliente: se mostrarán solo sus {nombre}.</span>
+          ) : mejor ? (
+            <>
+              <span className="text-muted-foreground">Sin vincular ·</span>
               <button
                 type="button"
-                onClick={() => onElegir({ id: s.id, etiqueta: s.etiqueta })}
-                className="flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-muted"
+                onClick={() => onElegir({ id: mejor.id, etiqueta: mejor.etiqueta })}
+                className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-primary/40 px-2 py-1 text-left text-primary hover:bg-accent"
               >
-                <span className="min-w-0 break-words">{s.etiqueta}</span>
-                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{Math.round(s.puntaje * 100)}%</span>
+                <span className="truncate">Usar {mejor.etiqueta}</span>
+                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{Math.round(mejor.puntaje * 100)}%</span>
               </button>
-            </li>
-          ))}
-        </ul>
-      ) : dependeDelCliente && buscado ? (
-        <p className="text-xs text-muted-foreground">Este cliente no tiene {nombre} registrados. Agrégalos en Administración → Clientes.</p>
-      ) : texto.trim() ? (
-        <p className="text-xs text-muted-foreground">Sin coincidencias.</p>
-      ) : null}
+            </>
+          ) : dependeDelCliente && buscado ? (
+            <span className="text-xs text-muted-foreground">Este cliente no tiene {nombre} registrados. Agrégalos en Administración → Clientes.</span>
+          ) : (
+            <span className="text-muted-foreground">Sin vincular</span>
+          )}
+          {!sinCliente ? (
+            <button type="button" onClick={() => setAbierto((v) => !v)} className="ml-auto text-xs font-semibold text-primary hover:underline">
+              {abierto ? 'Cerrar búsqueda' : 'Buscar otro'}
+            </button>
+          ) : null}
+        </div>
+        {abierto && !sinCliente ? (
+          <div className="space-y-1.5">
+            <Input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={`Buscar ${ETIQUETA[tipo].toLowerCase()} en RP-TECH`} className="h-9" />
+            {sugerencias.length > 0 ? (
+              <ul className="divide-y divide-border rounded-lg border border-border">
+                {sugerencias.map((s) => (
+                  <li key={s.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onElegir({ id: s.id, etiqueta: s.etiqueta });
+                        setAbierto(false);
+                      }}
+                      className="flex min-h-10 w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-sm hover:bg-muted"
+                    >
+                      <span className="min-w-0 break-words">{s.etiqueta}</span>
+                      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{Math.round(s.puntaje * 100)}%</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : texto.trim() ? (
+              <p className="text-xs text-muted-foreground">Sin coincidencias.</p>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -168,10 +192,10 @@ export function VinculoHistorico({ reporte, onGuardado }: { reporte: HistoricoDe
         <Link2 className="size-4" />
         Vincular con RP-TECH
       </h3>
-      <p className="mb-4 text-xs text-muted-foreground">
+      <p className="mb-1 text-xs text-muted-foreground">
         Elige el registro que corresponde a lo escrito en el papel. Así el reporte aparece en el historial del cliente y del equipo.
       </p>
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="divide-y divide-border">
         <CampoVinculo tipo="cliente" leido={reporte.cliente_texto} delArchivo={reporte.cliente_archivo} valor={cliente} onElegir={elegirCliente} />
         <CampoVinculo tipo="equipo" leido={reporte.equipo_texto} valor={equipo} onElegir={setEquipo} clienteId={cliente.id} />
         <CampoVinculo tipo="tecnico" leido={reporte.tecnico_texto} valor={tecnico} onElegir={setTecnico} />

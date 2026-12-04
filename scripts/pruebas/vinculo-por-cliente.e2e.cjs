@@ -22,15 +22,18 @@ const comprobar = (c, t) => { console.log((c ? 'OK   ' : 'FALLA') + ' ' + t); if
 
   await p.goto(`${BASE}/historico/${ID}`);
   await p.getByText('Vincular con RP-TECH').waitFor({ timeout: 60000 });
-  const equipo = p.locator('div.space-y-2').filter({ has: p.getByText('Equipo', { exact: true }) }).first();
-  await equipo.getByRole('button', { name: /S\/N/ }).first().waitFor({ timeout: 30000 });
-  const opciones = await equipo.getByRole('button', { name: /S\/N/ }).allTextContents();
+  const equipo = p.locator('[data-vinculo="equipo"]');
+  await equipo.getByRole('button', { name: /^Usar / }).waitFor({ timeout: 30000 });
+  comprobar(/EJ-000[45]/.test(await equipo.getByRole('button', { name: /^Usar / }).innerText()), 'Propone con un clic un equipo del cliente');
+  await equipo.getByRole('button', { name: 'Buscar otro' }).click();
+  await equipo.locator('ul button').first().waitFor({ timeout: 30000 });
+  const opciones = await equipo.locator('ul button').allTextContents();
   comprobar(opciones.length === 2 && opciones.every((t) => /EJ-0004|EJ-0005/.test(t)), 'Solo sugiere los equipos del cliente elegido');
   comprobar(opciones.every((t) => !/SN-1005/.test(t)), 'No sugiere el "DTF 400" de otro cliente aunque el papel diga eso');
   if (CAPTURAS) await p.screenshot({ path: CAPTURAS + '/vinculo_por_cliente.png' });
 
   // Al quitar el cliente, equipo y sede piden elegirlo primero.
-  const cliente = p.locator('div.space-y-2').filter({ has: p.getByText('Cliente', { exact: true }) }).first();
+  const cliente = p.locator('[data-vinculo="cliente"]');
   await cliente.getByRole('button', { name: 'Quitar' }).click();
   await p.getByText('Elige primero el cliente: se mostrarán solo sus equipos.').waitFor({ timeout: 10000 });
   comprobar(true, 'Sin cliente, el equipo pide elegirlo primero');
