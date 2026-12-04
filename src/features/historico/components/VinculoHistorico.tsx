@@ -20,12 +20,14 @@ interface Eleccion {
 
 // Un campo de vínculo: busca por parecido en RP-TECH y deja elegir. No crea clientes nuevos:
 // solo apunta a registros que ya existen (regla del sprint).
+// Equipo y sede dependen del cliente: solo se proponen los de ese cliente.
 function CampoVinculo({
   tipo,
   leido,
   delArchivo,
   valor,
   onElegir,
+  clienteId,
 }: {
   tipo: TipoVinculo;
   leido: string | null;
@@ -33,17 +35,25 @@ function CampoVinculo({
   delArchivo?: string | null;
   valor: Eleccion;
   onElegir: (e: Eleccion) => void;
+  /** Para equipo y sede: el cliente elegido (null si aún no hay). */
+  clienteId?: string | null;
 }) {
   const [texto, setTexto] = useState(leido ?? '');
   const [sugerencias, setSugerencias] = useState<SugerenciaVinculo[]>([]);
+  const [buscado, setBuscado] = useState(false);
+  const dependeDelCliente = tipo === 'equipo' || tipo === 'sede';
+  const sinCliente = dependeDelCliente && !clienteId;
 
   useEffect(() => {
     let vigente = true;
+    if (sinCliente) return;
     const t = setTimeout(() => {
       // Se busca por lo escrito y, si hay, también por el nombre del archivo;
       // si un cliente sale en las dos, queda con su mejor puntaje.
       const textos = [texto, delArchivo ?? ''].filter((x, i, a) => x.trim() && a.indexOf(x) === i);
-      Promise.all(textos.map((x) => sugerir_vinculo(tipo, x))).then((listas) => {
+      // Con cliente se consulta aunque no haya texto: se listan sus equipos o sedes.
+      if (dependeDelCliente && textos.length === 0) textos.push('');
+      Promise.all(textos.map((x) => sugerir_vinculo(tipo, x, clienteId))).then((listas) => {
         if (!vigente) return;
         const mejor = new Map<string, SugerenciaVinculo>();
         for (const s of listas.flat()) {
@@ -51,13 +61,16 @@ function CampoVinculo({
           if (!previa || s.puntaje > previa.puntaje) mejor.set(s.id, s);
         }
         setSugerencias([...mejor.values()].sort((a, b) => b.puntaje - a.puntaje).slice(0, 5));
+        setBuscado(true);
       });
     }, 300);
     return () => {
       vigente = false;
       clearTimeout(t);
     };
-  }, [tipo, texto, delArchivo]);
+  }, [tipo, texto, delArchivo, clienteId, dependeDelCliente, sinCliente]);
+
+  const nombre = tipo === 'equipo' ? 'equipos' : 'sedes';
 
   return (
     <div className="space-y-2">
@@ -80,8 +93,16 @@ function CampoVinculo({
           </button>
         ) : null}
       </p>
-      <Input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={`Buscar ${ETIQUETA[tipo].toLowerCase()} en RP-TECH`} className="h-10" />
-      {sugerencias.length > 0 ? (
+      <Input
+        value={texto}
+        onChange={(e) => setTexto(e.target.value)}
+        placeholder={`Buscar ${ETIQUETA[tipo].toLowerCase()} en RP-TECH`}
+        className="h-10"
+        disabled={sinCliente}
+      />
+      {sinCliente ? (
+        <p className="text-xs text-muted-foreground">Elige primero el cliente: se mostrarán solo sus {nombre}.</p>
+      ) : sugerencias.length > 0 ? (
         <ul className="divide-y divide-border rounded-lg border border-border">
           {sugerencias.map((s) => (
             <li key={s.id}>
@@ -96,6 +117,8 @@ function CampoVinculo({
             </li>
           ))}
         </ul>
+      ) : dependeDelCliente && buscado ? (
+        <p className="text-xs text-muted-foreground">Este cliente no tiene {nombre} registrados. Agrégalos en Administración → Clientes.</p>
       ) : texto.trim() ? (
         <p className="text-xs text-muted-foreground">Sin coincidencias.</p>
       ) : null}
@@ -111,6 +134,15 @@ export function VinculoHistorico({ reporte, onGuardado }: { reporte: HistoricoDe
   const [sede, setSede] = useState(inicial(reporte.sede_id, reporte.sede));
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
+
+  // Equipo y sede son del cliente: si cambia el cliente, se quitan.
+  const elegirCliente = (e: Eleccion) => {
+    if (e.id !== cliente.id) {
+      setEquipo({ id: null, etiqueta: '' });
+      setSede({ id: null, etiqueta: '' });
+    }
+    setCliente(e);
+  };
 
   const guardar = async () => {
     setGuardando(true);
@@ -140,10 +172,10 @@ export function VinculoHistorico({ reporte, onGuardado }: { reporte: HistoricoDe
         Elige el registro que corresponde a lo escrito en el papel. Así el reporte aparece en el historial del cliente y del equipo.
       </p>
       <div className="grid gap-5 md:grid-cols-2">
-        <CampoVinculo tipo="cliente" leido={reporte.cliente_texto} delArchivo={reporte.cliente_archivo} valor={cliente} onElegir={setCliente} />
-        <CampoVinculo tipo="equipo" leido={reporte.equipo_texto} valor={equipo} onElegir={setEquipo} />
+        <CampoVinculo tipo="cliente" leido={reporte.cliente_texto} delArchivo={reporte.cliente_archivo} valor={cliente} onElegir={elegirCliente} />
+        <CampoVinculo tipo="equipo" leido={reporte.equipo_texto} valor={equipo} onElegir={setEquipo} clienteId={cliente.id} />
         <CampoVinculo tipo="tecnico" leido={reporte.tecnico_texto} valor={tecnico} onElegir={setTecnico} />
-        <CampoVinculo tipo="sede" leido={reporte.direccion_texto} valor={sede} onElegir={setSede} />
+        <CampoVinculo tipo="sede" leido={reporte.direccion_texto} valor={sede} onElegir={setSede} clienteId={cliente.id} />
       </div>
       {mensaje ? (
         <p className={`mt-4 text-sm ${mensaje.tipo === 'ok' ? 'text-emerald-700 dark:text-emerald-400' : 'text-destructive'}`}>{mensaje.texto}</p>
