@@ -237,9 +237,19 @@ export async function firmar_escaneo(ruta: string): Promise<string | null> {
   return url;
 }
 
-export async function sugerir_vinculo(tipo: TipoVinculo, texto: string): Promise<SugerenciaVinculo[]> {
-  if (!texto.trim()) return [];
-  const { data, error } = await supabase().rpc('sugerir_vinculo', { p_tipo: tipo, p_texto: texto, p_limite: 8 });
+/**
+ * Sugerencias para vincular un reporte histórico. Con `clienteId`, el equipo y la sede
+ * salen solo de ese cliente (todos, ordenados por parecido), aunque no haya texto.
+ */
+export async function sugerir_vinculo(tipo: TipoVinculo, texto: string, clienteId?: string | null): Promise<SugerenciaVinculo[]> {
+  const delCliente = !!clienteId && (tipo === 'equipo' || tipo === 'sede');
+  if (!texto.trim() && !delCliente) return [];
+  const { data, error } = await supabase().rpc('sugerir_vinculo', {
+    p_tipo: tipo,
+    p_texto: texto,
+    p_limite: 8,
+    p_cliente: delCliente ? clienteId : null,
+  });
   if (error || !data) return [];
   return (data as SugerenciaVinculo[]).map((s) => ({ ...s, puntaje: Number(s.puntaje) }));
 }
