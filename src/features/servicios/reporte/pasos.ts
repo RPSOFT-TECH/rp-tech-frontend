@@ -19,6 +19,8 @@ export function horaLimaStr(): string {
     timeZone: 'America/Lima',
     hour: '2-digit',
     minute: '2-digit',
+    // 24 horas ("14:05"): el campo de hora solo acepta HH:mm, no "02:05 p. m.".
+    hourCycle: 'h23',
   });
 }
 
