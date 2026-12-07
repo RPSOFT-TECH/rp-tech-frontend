@@ -130,7 +130,17 @@ export function CustomSelect({
               />
             </div>
           ) : null}
-          <div className="max-h-60 space-y-0.5 overflow-y-auto">
+          <div
+            className="max-h-60 space-y-0.5 overflow-y-auto"
+            onWheel={(evento) => {
+              // Dentro de un Dialog, Radix bloquea la rueda en todo lo que está
+              // fuera de la ventana, y este menú se dibuja en el body. Solo en
+              // ese caso se desplaza a mano; fuera de un Dialog lo hace el navegador.
+              if (anclaRef.current?.closest('[role="dialog"]')) {
+                evento.currentTarget.scrollTop += evento.deltaY;
+              }
+            }}
+          >
             {visible.length === 0 ? (
               <p className="px-2.5 py-3 text-xs text-muted-foreground">Sin resultados</p>
             ) : (
