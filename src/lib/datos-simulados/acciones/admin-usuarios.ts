@@ -21,6 +21,8 @@ export interface UsuarioAdmin {
   telefono: string | null;
   activo: boolean;
   roles: RolUsuario[];
+  /** TV de SIMON a la que está vinculado (solo usuarios con rol pantalla). */
+  tv?: string | null;
 }
 
 function estadoDe(activo: boolean, desde: string, hasta: string | null, hoy: string): EstadoRol {

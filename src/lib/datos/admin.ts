@@ -79,12 +79,20 @@ function estadoDe(activo: boolean, desde: string, hasta: string | null, hoy: str
   return 'vigente';
 }
 
+// usuario_id es único en simon_pantallas: PostgREST devuelve un objeto, no una lista.
+function codigoDeTv(valor: unknown): string | null {
+  const fila = Array.isArray(valor) ? valor[0] : valor;
+  return (fila as { codigo?: string } | null)?.codigo ?? null;
+}
+
 export async function usuarios_admin(): Promise<UsuarioAdmin[]> {
   const sesion = obtenerUsuarioActual();
   if (!sesion) return [];
   const { data } = await supabase()
     .from('perfiles')
-    .select('id, nombre_completo, email, telefono, activo, usuario_roles!usuario_roles_perfil_id_fkey(id, desde, hasta, roles(codigo, activo))')
+    .select(
+      'id, nombre_completo, email, telefono, activo, usuario_roles!usuario_roles_perfil_id_fkey(id, desde, hasta, roles(codigo, activo)), simon_pantallas!simon_pantallas_usuario_id_fkey(codigo)',
+    )
     .eq('empresa_id', sesion.empresa.id)
     .order('nombre_completo');
   const hoy = hoyLima();
@@ -94,6 +102,7 @@ export async function usuarios_admin(): Promise<UsuarioAdmin[]> {
     email: String(p.email ?? ''),
     telefono: (p.telefono as string | null) ?? null,
     activo: !!p.activo,
+    tv: codigoDeTv(p.simon_pantallas),
     roles: ((p.usuario_roles as Record<string, unknown>[] | null) ?? []).map((a) => {
       const rol = a.roles as { codigo: RolCodigo; activo: boolean } | null;
       return {
@@ -105,6 +114,33 @@ export async function usuarios_admin(): Promise<UsuarioAdmin[]> {
       };
     }),
   }));
+}
+
+/** Códigos de las TV de SIMON de la empresa (para sugerir al vincular). */
+export async function tvs_simon(): Promise<string[]> {
+  const { data } = await supabase().from('simon_pantallas').select('codigo').order('codigo');
+  return ((data ?? []) as { codigo: string }[]).map((fila) => fila.codigo);
+}
+
+/** Normaliza lo que se escribe: "tv sala 2" -> "TV-SALA-2". */
+export function codigoTv(texto: string): string {
+  return texto.trim().toUpperCase().replace(/\s+/g, '-');
+}
+
+/**
+ * Vincula el usuario (rol pantalla) a una TV de SIMON; si la TV no existe, la
+ * crea. Con perfilId null, la TV queda sin usuario.
+ */
+export async function vincular_tv(
+  codigo: string,
+  perfilId: string | null,
+): Promise<Resultado<{ codigo: string; creada: boolean; antes_en: string | null }>> {
+  const tv = codigoTv(codigo);
+  if (!/^[A-Z0-9-]{3,30}$/.test(tv)) return fallo('Escribe la TV con letras, números y guiones (por ejemplo TV-SALA-02).');
+  const { data, error } = await supabase().rpc('simon_vincular_pantalla', { p_codigo: tv, p_usuario: perfilId });
+  if (error) return fallo(mensaje(error));
+  const r = data as { codigo: string; creada: boolean; antes_en: string | null };
+  return ok({ codigo: r.codigo, creada: r.creada, antes_en: r.antes_en });
 }
 
 const ROLES: RolCodigo[] = ['superadmin', 'gerente', 'coordinador', 'tecnico', 'consulta', 'ventas', 'pantalla'];

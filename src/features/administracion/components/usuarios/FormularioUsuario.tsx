@@ -2,10 +2,11 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { hoyLima, roles_asignables, usuarios, type RolCodigo } from '@/lib/datos/actions';
+import { hoyLima, roles_asignables, usuarios, vincular_tv, type RolCodigo } from '@/lib/datos/actions';
 import { Button, CustomSelect, SelectorFecha } from '@/components/ui';
 import { claseCampo } from '../comun/clases';
 import { NOMBRE_ROL } from '../comun/etiquetas';
+import { CampoTv } from './CampoTv';
 
 interface FilaRol {
   codigo: RolCodigo | '';
@@ -26,7 +27,9 @@ export function FormularioUsuario({
   const [telefono, setTelefono] = useState('');
   const [password, setPassword] = useState('');
   const [filas, setFilas] = useState<FilaRol[]>([{ codigo: '', desde: hoyLima(), hasta: '' }]);
+  const [tv, setTv] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const esPantalla = filas.some((fila) => fila.codigo === 'pantalla');
 
   const cambiar = (indice: number, cambio: Partial<FilaRol>) => {
     setFilas((actuales) => actuales.map((fila, i) => (i === indice ? { ...fila, ...cambio } : fila)));
@@ -36,6 +39,10 @@ export function FormularioUsuario({
     const elegidos = filas.filter((fila) => fila.codigo && fila.desde);
     if (elegidos.length === 0) {
       setError('Asigna al menos un rol.');
+      return;
+    }
+    if (esPantalla && !tv.trim()) {
+      setError('Escribe la TV de SIMON de este usuario.');
       return;
     }
     const resultado = await usuarios({
@@ -53,7 +60,17 @@ export function FormularioUsuario({
       setError(resultado.error);
       return;
     }
-    toast.success('Usuario creado');
+    if (esPantalla) {
+      const vinculo = await vincular_tv(tv, resultado.datos.id);
+      if (vinculo.ok) {
+        toast.success(`Usuario creado y vinculado a ${vinculo.datos.codigo}`);
+      } else {
+        // El usuario ya existe: no se puede volver a guardar este formulario.
+        toast.error(`Usuario creado, pero no se vinculó la TV: ${vinculo.error} Vincúlala desde el detalle del usuario.`);
+      }
+    } else {
+      toast.success('Usuario creado');
+    }
     onCreado(resultado.datos.password_temporal);
     onCerrar();
   };
@@ -93,6 +110,15 @@ export function FormularioUsuario({
           Agregar otro rol
         </Button>
       </div>
+      {esPantalla ? (
+        <CampoTv
+          value={tv}
+          onChange={(valor) => {
+            setTv(valor);
+            setError(null);
+          }}
+        />
+      ) : null}
       {error && <p className="text-xs text-destructive">{error}</p>}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" className="min-h-11" onClick={onCerrar}>
