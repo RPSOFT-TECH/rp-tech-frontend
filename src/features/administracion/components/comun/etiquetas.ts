@@ -7,6 +7,7 @@ export const NOMBRE_ROL: Record<RolCodigo, string> = {
   tecnico: 'Técnico',
   consulta: 'Consulta',
   ventas: 'Ventas',
+  pantalla: 'Pantalla (TV de SIMON)',
 };
 
 export const NOMBRE_ESTADO: Record<EstadoRol, string> = {

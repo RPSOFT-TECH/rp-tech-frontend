@@ -4,7 +4,9 @@ export type RolCodigo =
   | 'coordinador'
   | 'tecnico'
   | 'consulta'
-  | 'ventas';
+  | 'ventas'
+  // TV de SIMON: solo ve su pantalla; en RP-TECH no tiene acceso a nada.
+  | 'pantalla';
 
 export type EstadoCaso =
   | 'por_programar'

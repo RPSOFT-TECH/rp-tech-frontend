@@ -107,7 +107,7 @@ export async function usuarios_admin(): Promise<UsuarioAdmin[]> {
   }));
 }
 
-const ROLES: RolCodigo[] = ['superadmin', 'gerente', 'coordinador', 'tecnico', 'consulta', 'ventas'];
+const ROLES: RolCodigo[] = ['superadmin', 'gerente', 'coordinador', 'tecnico', 'consulta', 'ventas', 'pantalla'];
 
 export function roles_asignables(): RolCodigo[] {
   const sesion = obtenerUsuarioActual();
