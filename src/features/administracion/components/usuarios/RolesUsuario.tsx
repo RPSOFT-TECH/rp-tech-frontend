@@ -14,12 +14,14 @@ import {
   hoyLima,
   quitar_rol,
   roles_asignables,
+  vincular_tv,
   type RolCodigo,
   type UsuarioAdmin,
 } from '@/lib/datos/actions';
 import { AvatarIniciales, Button, CustomSelect, SelectorFecha } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { NOMBRE_ESTADO, NOMBRE_ROL } from '../comun/etiquetas';
+import { CampoTv } from './CampoTv';
 
 type Asignacion = UsuarioAdmin['roles'][number];
 const fecha = (f: string) => f.split('-').reverse().join('/');
@@ -187,6 +189,68 @@ function FilaRol({ rol, onCambio }: { rol: Asignacion; onCambio: () => void }) {
   );
 }
 
+// TV de SIMON de un usuario con rol Pantalla: cambiarla o quitarla.
+function TvDeUsuario({ usuario, onCambio }: { usuario: UsuarioAdmin; onCambio: () => void }) {
+  const [tv, setTv] = useState(usuario.tv ?? '');
+  const [trabajando, setTrabajando] = useState(false);
+
+  const vincular = async () => {
+    if (!tv.trim()) {
+      toast.error('Escribe la TV de SIMON.');
+      return;
+    }
+    setTrabajando(true);
+    const resultado = await vincular_tv(tv, usuario.id);
+    setTrabajando(false);
+    if (!resultado.ok) {
+      toast.error(resultado.error);
+      return;
+    }
+    const { codigo, antes_en } = resultado.datos;
+    toast.success(antes_en ? `Movido de ${antes_en} a ${codigo}` : `Vinculado a ${codigo}`);
+    onCambio();
+  };
+
+  const desvincular = async () => {
+    if (!usuario.tv) return;
+    setTrabajando(true);
+    const resultado = await vincular_tv(usuario.tv, null);
+    setTrabajando(false);
+    if (!resultado.ok) {
+      toast.error(resultado.error);
+      return;
+    }
+    toast.success(`${usuario.tv} quedó sin usuario: esa TV deja de mostrar datos`);
+    setTv('');
+    onCambio();
+  };
+
+  return (
+    <div className="space-y-2 rounded-lg border border-border p-3">
+      <p className="text-sm text-foreground">
+        {usuario.tv ? (
+          <>
+            Vinculado a <span className="font-semibold">{usuario.tv}</span>
+          </>
+        ) : (
+          <span className="font-semibold text-destructive">Sin TV: no muestra nada hasta vincularlo</span>
+        )}
+      </p>
+      <CampoTv value={tv} onChange={setTv} />
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" className="min-h-10" onClick={() => void vincular()} disabled={trabajando}>
+          {usuario.tv ? 'Cambiar de TV' : 'Vincular TV'}
+        </Button>
+        {usuario.tv ? (
+          <Button type="button" variant="outline" className="min-h-10" onClick={() => void desvincular()} disabled={trabajando}>
+            Desvincular
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 export function RolesUsuario({ usuario, onCambio }: { usuario: UsuarioAdmin; onCambio: () => void }) {
   const [opciones] = useState(() => roles_asignables());
   const [codigo, setCodigo] = useState<RolCodigo | ''>('');
@@ -198,6 +262,7 @@ export function RolesUsuario({ usuario, onCambio }: { usuario: UsuarioAdmin; onC
   // Primero lo que da acceso hoy, luego lo que viene, al final lo vencido.
   const orden: Record<Asignacion['estado'], number> = { vigente: 0, futuro: 1, inactivo: 2, vencido: 3 };
   const ordenados = [...roles].sort((a, b) => orden[a.estado] - orden[b.estado] || b.desde.localeCompare(a.desde));
+  const esPantalla = usuario.roles.some((rol) => rol.codigo === 'pantalla' && (rol.estado === 'vigente' || rol.estado === 'futuro'));
 
   const asignar = async () => {
     if (!codigo) {
@@ -236,6 +301,7 @@ export function RolesUsuario({ usuario, onCambio }: { usuario: UsuarioAdmin; onC
           <FilaRol key={`${rol.id}-${rol.desde}-${rol.hasta}`} rol={rol} onCambio={onCambio} />
         ))}
       </ul>
+      {esPantalla ? <TvDeUsuario key={usuario.tv ?? 'sin-tv'} usuario={usuario} onCambio={onCambio} /> : null}
       <form
         className="space-y-3 border-t border-border pt-3"
         onSubmit={(e) => {

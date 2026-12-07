@@ -117,6 +117,9 @@ export {
   tiene_rol,
   usuarios,
   usuarios_admin,
+  tvs_simon,
+  vincular_tv,
+  codigoTv,
 } from './admin';
 export type { AltaUsuario, CodigoCatalogo, EmpresaPermisos, EstadoRol, ItemCatalogo, RolUsuario, UsuarioAdmin } from './admin';
 

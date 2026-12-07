@@ -105,6 +105,9 @@ export function UsuariosAdmin() {
                       )}
                     >
                       {NOMBRE_ROL[rol.codigo]}
+                      {rol.codigo === 'pantalla' ? (
+                        <span className={cn('font-semibold', !fila.tv && 'text-destructive')}>· {fila.tv ?? 'sin TV'}</span>
+                      ) : null}
                       <span className="font-normal opacity-80">{vigencia(rol)}</span>
                     </span>
                   ))}
