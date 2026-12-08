@@ -83,10 +83,12 @@ export function FormularioUsuario({
         void guardar();
       }}
     >
-      <Campo id="nombre" label="Nombre" value={nombre} onChange={setNombre} />
-      <Campo id="correo" label="Correo" value={email} onChange={setEmail} />
-      <Campo id="tel" label="Teléfono" value={telefono} onChange={setTelefono} />
-      <Campo id="clave" label="Contraseña" value={password} onChange={setPassword} tipo="password" placeholder="Opcional" />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Campo id="nombre" label="Nombre" value={nombre} onChange={setNombre} />
+        <Campo id="correo" label="Correo" value={email} onChange={setEmail} />
+        <Campo id="tel" label="Teléfono" value={telefono} onChange={setTelefono} placeholder="Opcional" />
+        <Campo id="clave" label="Contraseña" value={password} onChange={setPassword} tipo="password" placeholder="Opcional" />
+      </div>
       <div className="space-y-2">
         <p className="text-sm font-medium text-foreground">Roles y vigencia</p>
         {filas.map((fila, indice) => (
@@ -103,11 +105,12 @@ export function FormularioUsuario({
         ))}
         <Button
           type="button"
-          variant="outline"
-          className="min-h-11"
+          variant="ghost"
+          size="sm"
+          className="text-primary"
           onClick={() => setFilas((actuales) => [...actuales, { codigo: '', desde: hoyLima(), hasta: '' }])}
         >
-          Agregar otro rol
+          + Agregar otro rol
         </Button>
       </div>
       {esPantalla ? (
