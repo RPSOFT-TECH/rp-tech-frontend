@@ -1,4 +1,9 @@
-import { CATALOGOS_MOCK, EMPRESA_MOCK_ID, USUARIOS_MOCK, crearEstadoMockInicial } from '@/mocks/sinotMocks';
+import {
+  CATALOGOS_MOCK,
+  EMPRESA_MOCK_ID,
+  USUARIOS_MOCK,
+  crearEstadoMockInicial,
+} from '@/mocks/sinotMocks';
 import type {
   AsistenciaNovedad,
   AsistenciaPersona,
@@ -16,22 +21,12 @@ import type {
   TipoNovedad,
   UsuarioSesion,
 } from '@/types/sinot';
-import {
-  ahoraLimaISO,
-  hoyLimaISO,
-  periodoMesLima,
-  siguienteDiaLaboralISO,
-} from '@/utils/fechaLima';
+import { ahoraLimaISO, periodoMesLima, siguienteDiaLaboralISO } from '@/utils/fechaLima';
 import { obtenerSupabase } from './supabaseClient';
 
 const BUCKET_DOCUMENTOS = 'sinot-documentos';
 const MAX_BYTES_ARCHIVO = 5 * 1024 * 1024;
-const TIPOS_MIME_PERMITIDOS = new Set([
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'application/pdf',
-]);
+const TIPOS_MIME_PERMITIDOS = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
 
 let estadoMock = crearEstadoMockInicial();
 let sesionActualMock: UsuarioSesion = USUARIOS_MOCK[0];
@@ -144,9 +139,8 @@ export async function obtenerBandejaDia(fecha: string): Promise<BandejaDiaRespue
       configuracion: estadoMock.configuracion,
       tardanzas,
       novedades,
-      total_tardanzas: tardanzas.filter(
-        (t) => t.tramo !== 'a_tiempo' && t.estado !== 'anulada',
-      ).length,
+      total_tardanzas: tardanzas.filter((t) => t.tramo !== 'a_tiempo' && t.estado !== 'anulada')
+        .length,
       total_por_decidir: tardanzas.filter((t) => t.estado === 'por_decidir').length,
     };
   }
@@ -283,7 +277,9 @@ export async function registrarNovedad(input: {
   return data as AsistenciaNovedad;
 }
 
-export async function listarMemorandums(filtro: FiltroMemorandum = 'todos'): Promise<SinotMemorandum[]> {
+export async function listarMemorandums(
+  filtro: FiltroMemorandum = 'todos',
+): Promise<SinotMemorandum[]> {
   if (usarMocks()) {
     exigirRol(['superadmin', 'gerente', 'coordinador'], 'ver memorándums');
     const lista = [...estadoMock.memorandums];
@@ -312,7 +308,10 @@ export async function listarMemorandums(filtro: FiltroMemorandum = 'todos'): Pro
   }
   // TODO(backend): consultar sinot_memorandums con filtro por estado/plazo y empresa_id.
   const sb = obtenerSupabase();
-  const { data, error } = await sb.from('sinot_memorandums').select('*').order('creado_en', { ascending: false });
+  const { data, error } = await sb
+    .from('sinot_memorandums')
+    .select('*')
+    .order('creado_en', { ascending: false });
   if (error) throw new Error(error.message);
   return (data ?? []) as SinotMemorandum[];
 }
@@ -351,7 +350,8 @@ export async function validarMemorandum(id: string): Promise<SinotMemorandum> {
     exigirRol(['superadmin', 'gerente'], 'validar memorándums');
     const mem = estadoMock.memorandums.find((m) => m.id === id);
     if (!mem) throw new Error('Memorándum no encontrado.');
-    if (mem.estado !== 'por_validar') throw new Error('Solo se pueden validar memorándums Por validar.');
+    if (mem.estado !== 'por_validar')
+      throw new Error('Solo se pueden validar memorándums Por validar.');
     const antes = { estado: mem.estado };
     mem.estado = 'por_imprimir';
     mem.validado_por = sesionActualMock.nombre_completo;
@@ -403,7 +403,10 @@ export async function anularMemorandum(id: string, motivo: string): Promise<Sino
   throw new Error('TODO(backend): RPC anular memorándum.');
 }
 
-export async function marcarImpresoMemorandum(id: string, fechaHora: string): Promise<SinotMemorandum> {
+export async function marcarImpresoMemorandum(
+  id: string,
+  fechaHora: string,
+): Promise<SinotMemorandum> {
   if (usarMocks()) {
     exigirRol(['superadmin', 'gerente', 'coordinador'], 'marcar memorándums como impresos');
     const mem = estadoMock.memorandums.find((m) => m.id === id);
@@ -550,7 +553,9 @@ export async function cerrarMemorandum(
   throw new Error('TODO(backend): cerrar memorándum.');
 }
 
-export async function obtenerHistorialPersona(personaId: string): Promise<HistorialPersonaRespuesta> {
+export async function obtenerHistorialPersona(
+  personaId: string,
+): Promise<HistorialPersonaRespuesta> {
   if (usarMocks()) {
     exigirRol(['superadmin', 'gerente', 'coordinador'], 'ver historial por persona');
     const persona = estadoMock.personas.find((p) => p.id === personaId);
@@ -632,4 +637,3 @@ export async function guardarConfiguracionSinot(input: {
   // TODO(backend): actualizar sinot_configuracion y sinot_reglas en Supabase.
   throw new Error('TODO(backend): guardar configuración SINOT.');
 }
-

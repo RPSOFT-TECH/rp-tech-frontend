@@ -72,4 +72,3 @@ export function anioActualLima(): string {
 export function periodoMesLima(fechaISO = hoyLimaISO()): string {
   return fechaISO.slice(0, 7);
 }
-

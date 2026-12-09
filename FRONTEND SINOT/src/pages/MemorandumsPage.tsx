@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ConfirmarDialog } from '@/components/ui/ConfirmarDialog';
-import { EstadoMemorandumBadge, EstadoTardanzaBadge, TramoBadge } from '@/components/ui/EstadoBadge';
+import {
+  EstadoMemorandumBadge,
+  EstadoTardanzaBadge,
+  TramoBadge,
+} from '@/components/ui/EstadoBadge';
 import { VistaCargando, VistaError, VistaVacia } from '@/components/ui/EstadoVista';
 import { ROLES_GERENCIA } from '@/components/layout/permisos';
 import { useSesion } from '@/contexts/useSesion';
@@ -17,7 +21,13 @@ import {
   validarMemorandum,
 } from '@/services/sinotService';
 import type { CatalogosSinot, FiltroMemorandum, SinotMemorandumDetalle } from '@/types/sinot';
-import { ahoraLimaISO, formatearFechaCortaLima, formatearFechaHoraLima, horaActualLimaInput, fechaHoraLimaInputAISO } from '@/utils/fechaLima';
+import {
+  ahoraLimaISO,
+  formatearFechaCortaLima,
+  formatearFechaHoraLima,
+  horaActualLimaInput,
+  fechaHoraLimaInputAISO,
+} from '@/utils/fechaLima';
 
 const filtros: { id: FiltroMemorandum; label: string }[] = [
   { id: 'por_validar', label: 'Por validar' },
@@ -47,7 +57,9 @@ export function MemorandumsPage() {
   const [cargando, setCargando] = useState(true);
   const [procesando, setProcesando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [confirmacion, setConfirmacion] = useState<'validar' | 'anular' | 'imprimir' | 'firme' | 'sin_efecto' | null>(null);
+  const [confirmacion, setConfirmacion] = useState<
+    'validar' | 'anular' | 'imprimir' | 'firme' | 'sin_efecto' | null
+  >(null);
   const [motivoAnulacion, setMotivoAnulacion] = useState('');
   const [entregaAbierta, setEntregaAbierta] = useState(false);
   const [entregadoEn, setEntregadoEn] = useState(horaActualLimaInput());
@@ -59,23 +71,29 @@ export function MemorandumsPage() {
   const [explicacionAbierta, setExplicacionAbierta] = useState(false);
   const [mensaje, setMensaje] = useState<string | null>(null);
 
-  const cargarLista = useCallback(async (valor = filtro) => {
-    setCargando(true);
-    setError(null);
-    try {
-      const [memos, opciones] = await Promise.all([listarMemorandums(valor), obtenerCatalogosSinot()]);
-      setLista(memos);
-      setCatalogos(opciones);
-      setMotivoAnulacion(opciones.motivos_anulacion[0]?.id ?? '');
-      setSeleccionado((actual) =>
-        !actual || !memos.some((memo) => memo.id === actual) ? memos[0]?.id ?? null : actual,
-      );
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudieron cargar los memorándums.');
-    } finally {
-      setCargando(false);
-    }
-  }, [filtro]);
+  const cargarLista = useCallback(
+    async (valor = filtro) => {
+      setCargando(true);
+      setError(null);
+      try {
+        const [memos, opciones] = await Promise.all([
+          listarMemorandums(valor),
+          obtenerCatalogosSinot(),
+        ]);
+        setLista(memos);
+        setCatalogos(opciones);
+        setMotivoAnulacion(opciones.motivos_anulacion[0]?.id ?? '');
+        setSeleccionado((actual) =>
+          !actual || !memos.some((memo) => memo.id === actual) ? (memos[0]?.id ?? null) : actual,
+        );
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'No se pudieron cargar los memorándums.');
+      } finally {
+        setCargando(false);
+      }
+    },
+    [filtro],
+  );
 
   const cargarDetalle = useCallback(async (id: string) => {
     try {
@@ -101,9 +119,12 @@ export function MemorandumsPage() {
     return URL.createObjectURL(fotoCargo);
   }, [fotoCargo]);
 
-  useEffect(() => () => {
-    if (archivoSeleccionado) URL.revokeObjectURL(archivoSeleccionado);
-  }, [archivoSeleccionado]);
+  useEffect(
+    () => () => {
+      if (archivoSeleccionado) URL.revokeObjectURL(archivoSeleccionado);
+    },
+    [archivoSeleccionado],
+  );
 
   const actualizar = async (accion: () => Promise<unknown>, texto: string) => {
     if (procesando) return;
@@ -170,7 +191,12 @@ export function MemorandumsPage() {
       }
     }
     await actualizar(
-      () => registrarExplicacionMemorandum({ id: memo.id, explicacion: explicacion.trim() || null, explicacion_foto: fotoExplicacion }),
+      () =>
+        registrarExplicacionMemorandum({
+          id: memo.id,
+          explicacion: explicacion.trim() || null,
+          explicacion_foto: fotoExplicacion,
+        }),
       'Explicación registrada.',
     );
   };
@@ -181,11 +207,17 @@ export function MemorandumsPage() {
       catalogos?.motivos_anulacion.find((opcion) => opcion.id === motivoAnulacion)?.etiqueta ??
       motivoAnulacion;
     if (confirmacion === 'validar') {
-      await actualizar(() => validarMemorandum(memo.id), 'Memorándum validado. Ya puede imprimirse.');
+      await actualizar(
+        () => validarMemorandum(memo.id),
+        'Memorándum validado. Ya puede imprimirse.',
+      );
     } else if (confirmacion === 'anular') {
       await actualizar(() => anularMemorandum(memo.id, motivo), 'Memorándum anulado.');
     } else if (confirmacion === 'imprimir') {
-      await actualizar(() => marcarImpresoMemorandum(memo.id, ahoraLimaISO()), 'Impresión registrada.');
+      await actualizar(
+        () => marcarImpresoMemorandum(memo.id, ahoraLimaISO()),
+        'Impresión registrada.',
+      );
     } else if ((confirmacion === 'firme' || confirmacion === 'sin_efecto') && memo) {
       const tieneDescargo = Boolean(memo.explicacion?.trim() || memo.explicacion_foto_ruta);
       if (!tieneDescargo && !memo.plazo_explicacion_vencido) {
@@ -193,22 +225,39 @@ export function MemorandumsPage() {
         setConfirmacion(null);
         return;
       }
-      await actualizar(() => cerrarMemorandum(memo.id, confirmacion), `Memorándum marcado ${confirmacion === 'firme' ? 'Firme' : 'Sin efecto'}.`);
+      await actualizar(
+        () => cerrarMemorandum(memo.id, confirmacion),
+        `Memorándum marcado ${confirmacion === 'firme' ? 'Firme' : 'Sin efecto'}.`,
+      );
     }
   };
 
   if (cargando && !lista.length) return <VistaCargando mensaje="Cargando memorándums..." />;
-  if (error && !lista.length && !memo) return <VistaError mensaje={error} onReintentar={() => void cargarLista()} />;
+  if (error && !lista.length && !memo)
+    return <VistaError mensaje={error} onReintentar={() => void cargarLista()} />;
 
   return (
     <div className="space-y-3">
       <header>
         <h1 className="text-xl font-bold tracking-tight text-slate-950">Memorándums</h1>
-        <p className="text-xs text-slate-600">Revisa el estado, los documentos y el registro de eventos.</p>
+        <p className="text-xs text-slate-600">
+          Revisa el estado, los documentos y el registro de eventos.
+        </p>
       </header>
       {error && <VistaError mensaje={error} onReintentar={() => void cargarLista()} />}
-      {mensaje && <p className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900" role="status">{mensaje}</p>}
-      <div className="flex gap-1 overflow-x-auto pb-1" role="tablist" aria-label="Filtrar memorándums">
+      {mensaje && (
+        <p
+          className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900"
+          role="status"
+        >
+          {mensaje}
+        </p>
+      )}
+      <div
+        className="flex gap-1 overflow-x-auto pb-1"
+        role="tablist"
+        aria-label="Filtrar memorándums"
+      >
         {filtros.map((opcion) => (
           <button
             key={opcion.id}
@@ -224,21 +273,30 @@ export function MemorandumsPage() {
       </div>
 
       <div className="grid gap-3 lg:grid-cols-[minmax(220px,0.32fr)_minmax(0,1fr)]">
-        <section className="space-y-1 rounded-xl border border-slate-200 bg-white p-2" aria-label="Lista de memorándums">
+        <section
+          className="space-y-1 rounded-xl border border-slate-200 bg-white p-2"
+          aria-label="Lista de memorándums"
+        >
           {lista.length === 0 ? (
             <VistaVacia titulo="No hay memorándums en este estado." />
-          ) : lista.map((item) => (
-            <button
-              type="button"
-              key={item.id}
-              onClick={() => setSeleccionado(item.id)}
-              className={`w-full rounded-lg border p-2.5 text-left ${seleccionado === item.id ? 'border-blue-500 bg-blue-50' : 'border-transparent hover:bg-slate-50'}`}
-            >
-              <span className="block text-sm font-bold text-slate-900">{item.numero}</span>
-              <span className="mt-0.5 block truncate text-xs text-slate-700">{item.persona_nombre}</span>
-              <span className="mt-1 block"><EstadoMemorandumBadge estado={item.estado} /></span>
-            </button>
-          ))}
+          ) : (
+            lista.map((item) => (
+              <button
+                type="button"
+                key={item.id}
+                onClick={() => setSeleccionado(item.id)}
+                className={`w-full rounded-lg border p-2.5 text-left ${seleccionado === item.id ? 'border-blue-500 bg-blue-50' : 'border-transparent hover:bg-slate-50'}`}
+              >
+                <span className="block text-sm font-bold text-slate-900">{item.numero}</span>
+                <span className="mt-0.5 block truncate text-xs text-slate-700">
+                  {item.persona_nombre}
+                </span>
+                <span className="mt-1 block">
+                  <EstadoMemorandumBadge estado={item.estado} />
+                </span>
+              </button>
+            ))
+          )}
         </section>
 
         {!detalle ? (
@@ -247,86 +305,207 @@ export function MemorandumsPage() {
           <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
             {memo?.estado === 'por_validar' && esGerencia && (
               <div className="sticky top-2 z-10 flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-2">
-                <button type="button" className={`${boton} flex-1 border-emerald-700 bg-emerald-700 text-white`} onClick={() => setConfirmacion('validar')} disabled={procesando}>Validar</button>
-                <button type="button" className={`${boton} flex-1 border-rose-700 bg-rose-700 text-white`} onClick={() => setConfirmacion('anular')} disabled={procesando}>Anular</button>
+                <button
+                  type="button"
+                  className={`${boton} flex-1 border-emerald-700 bg-emerald-700 text-white`}
+                  onClick={() => setConfirmacion('validar')}
+                  disabled={procesando}
+                >
+                  Validar
+                </button>
+                <button
+                  type="button"
+                  className={`${boton} flex-1 border-rose-700 bg-rose-700 text-white`}
+                  onClick={() => setConfirmacion('anular')}
+                  disabled={procesando}
+                >
+                  Anular
+                </button>
               </div>
             )}
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <h2 className="text-lg font-bold text-slate-950">{memo?.numero}</h2>
                 <p className="text-sm font-semibold text-slate-800">{memo?.persona_nombre}</p>
-                <p className="text-xs text-slate-600">{memo?.cargo} · {memo?.area}</p>
+                <p className="text-xs text-slate-600">
+                  {memo?.cargo} · {memo?.area}
+                </p>
               </div>
               {memo && <EstadoMemorandumBadge estado={memo.estado} />}
             </div>
             {memo && (
               <dl className="grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-3 text-xs sm:grid-cols-4">
-                <div><dt className="text-slate-500">Periodo</dt><dd className="font-semibold">{memo.periodo}</dd></div>
-                <div><dt className="text-slate-500">Acumulado</dt><dd className="font-semibold">{memo.numero_acumulado}</dd></div>
-                <div><dt className="text-slate-500">Validado</dt><dd className="font-semibold">{formatearFechaHoraLima(memo.validado_en)}</dd></div>
-                <div><dt className="text-slate-500">Entregado</dt><dd className="font-semibold">{formatearFechaHoraLima(memo.entregado_en)}</dd></div>
+                <div>
+                  <dt className="text-slate-500">Periodo</dt>
+                  <dd className="font-semibold">{memo.periodo}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Acumulado</dt>
+                  <dd className="font-semibold">{memo.numero_acumulado}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Validado</dt>
+                  <dd className="font-semibold">{formatearFechaHoraLima(memo.validado_en)}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Entregado</dt>
+                  <dd className="font-semibold">{formatearFechaHoraLima(memo.entregado_en)}</dd>
+                </div>
               </dl>
             )}
 
             {memo && (
               <div className="flex flex-wrap gap-2">
                 {memo.pdf_ruta && detalle.pdf_url_firmada && (
-                  <a className={`${boton} text-blue-800`} href={detalle.pdf_url_firmada} target="_blank" rel="noreferrer">Abrir PDF firmado</a>
+                  <a
+                    className={`${boton} text-blue-800`}
+                    href={detalle.pdf_url_firmada}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Abrir PDF firmado
+                  </a>
                 )}
                 {memo.estado === 'por_imprimir' && (
-                  <button type="button" className={`${boton} border-blue-700 bg-blue-700 text-white`} onClick={() => setConfirmacion('imprimir')} disabled={procesando}>Registrar impresión</button>
+                  <button
+                    type="button"
+                    className={`${boton} border-blue-700 bg-blue-700 text-white`}
+                    onClick={() => setConfirmacion('imprimir')}
+                    disabled={procesando}
+                  >
+                    Registrar impresión
+                  </button>
                 )}
                 {memo.estado === 'impreso' && (
-                  <button type="button" className={`${boton} border-blue-700 bg-blue-700 text-white`} onClick={() => { setError(null); setEntregaAbierta(true); }}>Registrar entrega</button>
+                  <button
+                    type="button"
+                    className={`${boton} border-blue-700 bg-blue-700 text-white`}
+                    onClick={() => {
+                      setError(null);
+                      setEntregaAbierta(true);
+                    }}
+                  >
+                    Registrar entrega
+                  </button>
                 )}
                 {memo.estado === 'entregado' && (
                   <>
-                    <button type="button" className={boton} onClick={() => setExplicacionAbierta(true)}>Registrar explicación</button>
-                    {esGerencia && <button type="button" className={`${boton} border-emerald-700 bg-emerald-700 text-white`} onClick={() => setConfirmacion('firme')} disabled={procesando}>Firme</button>}
-                    {esGerencia && <button type="button" className={`${boton} border-slate-600 bg-slate-700 text-white`} onClick={() => setConfirmacion('sin_efecto')} disabled={procesando}>Sin efecto</button>}
+                    <button
+                      type="button"
+                      className={boton}
+                      onClick={() => setExplicacionAbierta(true)}
+                    >
+                      Registrar explicación
+                    </button>
+                    {esGerencia && (
+                      <button
+                        type="button"
+                        className={`${boton} border-emerald-700 bg-emerald-700 text-white`}
+                        onClick={() => setConfirmacion('firme')}
+                        disabled={procesando}
+                      >
+                        Firme
+                      </button>
+                    )}
+                    {esGerencia && (
+                      <button
+                        type="button"
+                        className={`${boton} border-slate-600 bg-slate-700 text-white`}
+                        onClick={() => setConfirmacion('sin_efecto')}
+                        disabled={procesando}
+                      >
+                        Sin efecto
+                      </button>
+                    )}
                   </>
                 )}
-                {esGerencia && ['por_validar', 'por_imprimir'].includes(memo.estado) && memo.estado !== 'por_validar' && (
-                  <button type="button" className={`${boton} text-rose-800`} onClick={() => setConfirmacion('anular')} disabled={procesando}>Anular</button>
-                )}
+                {esGerencia &&
+                  ['por_validar', 'por_imprimir'].includes(memo.estado) &&
+                  memo.estado !== 'por_validar' && (
+                    <button
+                      type="button"
+                      className={`${boton} text-rose-800`}
+                      onClick={() => setConfirmacion('anular')}
+                      disabled={procesando}
+                    >
+                      Anular
+                    </button>
+                  )}
               </div>
             )}
-            {memo?.estado === 'sin_efecto' && <p className="rounded-lg border border-slate-300 bg-slate-100 p-2 text-sm text-slate-800">Sin efecto: deja de contar para el art. 28.</p>}
+            {memo?.estado === 'sin_efecto' && (
+              <p className="rounded-lg border border-slate-300 bg-slate-100 p-2 text-sm text-slate-800">
+                Sin efecto: deja de contar para el art. 28.
+              </p>
+            )}
 
             <section>
               <h3 className="mb-1.5 text-sm font-bold">Tardanzas relacionadas</h3>
-              {detalle.tardanzas.length === 0 ? <p className="text-xs text-slate-500">No hay tardanzas asociadas.</p> : (
+              {detalle.tardanzas.length === 0 ? (
+                <p className="text-xs text-slate-500">No hay tardanzas asociadas.</p>
+              ) : (
                 <div className="overflow-x-auto rounded-lg border border-slate-200">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50"><tr><th className="px-2 py-2">Fecha</th><th className="px-2 py-2">Hora</th><th className="px-2 py-2">Min.</th><th className="px-2 py-2">Tramo</th><th className="px-2 py-2">Estado</th></tr></thead>
-                    <tbody className="divide-y divide-slate-100">{detalle.tardanzas.map((tardanza) => (
-                      <tr key={tardanza.id}>
-                        <td className="px-2 py-2">{formatearFechaCortaLima(tardanza.fecha)}</td>
-                        <td className="px-2 py-2">{tardanza.hora_ingreso}</td>
-                        <td className="px-2 py-2">{tardanza.minutos}</td>
-                        <td className="px-2 py-2"><TramoBadge tramo={tardanza.tramo} /></td>
-                        <td className="px-2 py-2"><EstadoTardanzaBadge estado={tardanza.estado} /></td>
+                    <thead className="bg-slate-50">
+                      <tr>
+                        <th className="px-2 py-2">Fecha</th>
+                        <th className="px-2 py-2">Hora</th>
+                        <th className="px-2 py-2">Min.</th>
+                        <th className="px-2 py-2">Tramo</th>
+                        <th className="px-2 py-2">Estado</th>
                       </tr>
-                    ))}</tbody>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {detalle.tardanzas.map((tardanza) => (
+                        <tr key={tardanza.id}>
+                          <td className="px-2 py-2">{formatearFechaCortaLima(tardanza.fecha)}</td>
+                          <td className="px-2 py-2">{tardanza.hora_ingreso}</td>
+                          <td className="px-2 py-2">{tardanza.minutos}</td>
+                          <td className="px-2 py-2">
+                            <TramoBadge tramo={tardanza.tramo} />
+                          </td>
+                          <td className="px-2 py-2">
+                            <EstadoTardanzaBadge estado={tardanza.estado} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
                   </table>
                 </div>
               )}
             </section>
             <section>
               <h3 className="mb-1.5 text-sm font-bold">Novedades relevantes</h3>
-              {detalle.novedades.length === 0 ? <p className="text-xs text-slate-500">Sin novedades.</p> : (
-                <ul className="space-y-1 text-xs">{detalle.novedades.map((novedad) => <li key={novedad.id}>{formatearFechaCortaLima(novedad.fecha)} · {novedad.tipo} · {novedad.motivo}</li>)}</ul>
+              {detalle.novedades.length === 0 ? (
+                <p className="text-xs text-slate-500">Sin novedades.</p>
+              ) : (
+                <ul className="space-y-1 text-xs">
+                  {detalle.novedades.map((novedad) => (
+                    <li key={novedad.id}>
+                      {formatearFechaCortaLima(novedad.fecha)} · {novedad.tipo} · {novedad.motivo}
+                    </li>
+                  ))}
+                </ul>
               )}
             </section>
             <section>
               <h3 className="mb-1.5 text-sm font-bold">Línea de eventos</h3>
-              {detalle.eventos.length === 0 ? <p className="text-xs text-slate-500">Sin eventos registrados.</p> : (
+              {detalle.eventos.length === 0 ? (
+                <p className="text-xs text-slate-500">Sin eventos registrados.</p>
+              ) : (
                 <ol className="space-y-2 border-l-2 border-slate-200 pl-3">
                   {detalle.eventos.map((evento) => (
                     <li key={evento.id} className="relative text-xs">
-                      <span className="absolute -left-[1.05rem] top-1 size-2 rounded-full bg-blue-700" aria-hidden="true" />
-                      <p className="font-semibold text-slate-800">{evento.accion.replaceAll('_', ' ')}</p>
-                      <p className="text-slate-600">{evento.usuario_nombre} · {formatearFechaHoraLima(evento.creado_en)}</p>
+                      <span
+                        className="absolute -left-[1.05rem] top-1 size-2 rounded-full bg-blue-700"
+                        aria-hidden="true"
+                      />
+                      <p className="font-semibold text-slate-800">
+                        {evento.accion.replaceAll('_', ' ')}
+                      </p>
+                      <p className="text-slate-600">
+                        {evento.usuario_nombre} · {formatearFechaHoraLima(evento.creado_en)}
+                      </p>
                     </li>
                   ))}
                 </ol>
@@ -339,24 +518,52 @@ export function MemorandumsPage() {
       {confirmacion && (
         <ConfirmarDialog
           abierto
-          titulo={confirmacion === 'validar' ? 'Validar memorándum' : confirmacion === 'anular' ? 'Anular memorándum' : confirmacion === 'imprimir' ? 'Registrar impresión' : `Cerrar como ${confirmacion === 'firme' ? 'Firme' : 'Sin efecto'}`}
+          titulo={
+            confirmacion === 'validar'
+              ? 'Validar memorándum'
+              : confirmacion === 'anular'
+                ? 'Anular memorándum'
+                : confirmacion === 'imprimir'
+                  ? 'Registrar impresión'
+                  : `Cerrar como ${confirmacion === 'firme' ? 'Firme' : 'Sin efecto'}`
+          }
           descripcion={
-            confirmacion === 'validar' ? 'Confirma que el Gerente Técnico revisó el memorándum. Se generará el PDF y pasará a Por imprimir.' :
-            confirmacion === 'anular' ? 'Esta acción anula el registro y recalcula el conteo. Confirma el motivo.' :
-            confirmacion === 'imprimir' ? 'Confirma que el documento validado fue impreso.' :
-            confirmacion === 'sin_efecto' ? 'El memorándum dejará de contar para el art. 28.' : 'Confirma el resultado del memorándum.'
+            confirmacion === 'validar'
+              ? 'Confirma que el Gerente Técnico revisó el memorándum. Se generará el PDF y pasará a Por imprimir.'
+              : confirmacion === 'anular'
+                ? 'Esta acción anula el registro y recalcula el conteo. Confirma el motivo.'
+                : confirmacion === 'imprimir'
+                  ? 'Confirma que el documento validado fue impreso.'
+                  : confirmacion === 'sin_efecto'
+                    ? 'El memorándum dejará de contar para el art. 28.'
+                    : 'Confirma el resultado del memorándum.'
           }
           textoConfirmar="Confirmar"
-          variante={confirmacion === 'anular' || confirmacion === 'sin_efecto' ? 'peligro' : 'primario'}
+          variante={
+            confirmacion === 'anular' || confirmacion === 'sin_efecto' ? 'peligro' : 'primario'
+          }
           procesando={procesando}
-          detalle={confirmacion === 'anular' ? (
-            <div>
-              <label htmlFor="motivo-anulacion" className="mb-1 block text-sm font-semibold">Motivo de anulación</label>
-              <select id="motivo-anulacion" className={campo} value={motivoAnulacion} onChange={(event) => setMotivoAnulacion(event.target.value)}>
-                {catalogos?.motivos_anulacion.map((opcion) => <option key={opcion.id} value={opcion.id}>{opcion.etiqueta}</option>)}
-              </select>
-            </div>
-          ) : undefined}
+          detalle={
+            confirmacion === 'anular' ? (
+              <div>
+                <label htmlFor="motivo-anulacion" className="mb-1 block text-sm font-semibold">
+                  Motivo de anulación
+                </label>
+                <select
+                  id="motivo-anulacion"
+                  className={campo}
+                  value={motivoAnulacion}
+                  onChange={(event) => setMotivoAnulacion(event.target.value)}
+                >
+                  {catalogos?.motivos_anulacion.map((opcion) => (
+                    <option key={opcion.id} value={opcion.id}>
+                      {opcion.etiqueta}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : undefined
+          }
           onCancelar={() => setConfirmacion(null)}
           onConfirmar={() => void confirmarAccion()}
         />
@@ -364,56 +571,160 @@ export function MemorandumsPage() {
 
       {entregaAbierta && memo && (
         <div className="fixed inset-0 z-40 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-3">
-          <form onSubmit={(event) => void guardarEntrega(event)} className="my-auto w-full max-w-xl space-y-3 rounded-xl bg-white p-4 shadow-xl" aria-label="Registrar entrega">
+          <form
+            onSubmit={(event) => void guardarEntrega(event)}
+            className="my-auto w-full max-w-xl space-y-3 rounded-xl bg-white p-4 shadow-xl"
+            aria-label="Registrar entrega"
+          >
             <h2 className="text-lg font-bold">Registrar entrega · {memo.numero}</h2>
             <div>
-              <label htmlFor="entregado-en" className="mb-1 block text-sm font-semibold">Fecha y hora de recepción</label>
-              <input id="entregado-en" type="datetime-local" required value={entregadoEn} onChange={(event) => setEntregadoEn(event.target.value)} className={campo} />
+              <label htmlFor="entregado-en" className="mb-1 block text-sm font-semibold">
+                Fecha y hora de recepción
+              </label>
+              <input
+                id="entregado-en"
+                type="datetime-local"
+                required
+                value={entregadoEn}
+                onChange={(event) => setEntregadoEn(event.target.value)}
+                className={campo}
+              />
             </div>
             <label className="flex items-center gap-2 text-sm font-medium">
-              <input type="checkbox" checked={seNego} onChange={(event) => setSeNego(event.target.checked)} />
+              <input
+                type="checkbox"
+                checked={seNego}
+                onChange={(event) => setSeNego(event.target.checked)}
+              />
               El trabajador se negó a firmar
             </label>
             {seNego ? (
               <div key="testigo">
-                <label htmlFor="testigo" className="mb-1 block text-sm font-semibold">Testigo (obligatorio)</label>
-                <input id="testigo" value={testigo} onChange={(event) => setTestigo(event.target.value)} className={campo} />
+                <label htmlFor="testigo" className="mb-1 block text-sm font-semibold">
+                  Testigo (obligatorio)
+                </label>
+                <input
+                  id="testigo"
+                  value={testigo}
+                  onChange={(event) => setTestigo(event.target.value)}
+                  className={campo}
+                />
               </div>
             ) : (
               <div key="foto-cargo">
-                <label htmlFor="foto-cargo" className="mb-1 block text-sm font-semibold">Foto del cargo firmado (JPG, PNG, WEBP o PDF; máx. 5 MB)</label>
-                <input id="foto-cargo" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required={!seNego} onChange={(event) => setFotoCargo(event.target.files?.[0] ?? null)} className="block w-full text-sm" />
-                {archivoSeleccionado && <img src={archivoSeleccionado} alt="Vista previa del cargo firmado" className="mt-2 max-h-40 rounded border object-contain" />}
+                <label htmlFor="foto-cargo" className="mb-1 block text-sm font-semibold">
+                  Foto del cargo firmado (JPG, PNG, WEBP o PDF; máx. 5 MB)
+                </label>
+                <input
+                  id="foto-cargo"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,application/pdf"
+                  required={!seNego}
+                  onChange={(event) => setFotoCargo(event.target.files?.[0] ?? null)}
+                  className="block w-full text-sm"
+                />
+                {archivoSeleccionado && (
+                  <img
+                    src={archivoSeleccionado}
+                    alt="Vista previa del cargo firmado"
+                    className="mt-2 max-h-40 rounded border object-contain"
+                  />
+                )}
               </div>
             )}
             <div>
-              <label htmlFor="explicacion-entrega" className="mb-1 block text-sm font-semibold">Explicación del trabajador (opcional)</label>
-              <textarea id="explicacion-entrega" value={explicacion} onChange={(event) => setExplicacion(event.target.value)} rows={3} className={campo} />
+              <label htmlFor="explicacion-entrega" className="mb-1 block text-sm font-semibold">
+                Explicación del trabajador (opcional)
+              </label>
+              <textarea
+                id="explicacion-entrega"
+                value={explicacion}
+                onChange={(event) => setExplicacion(event.target.value)}
+                rows={3}
+                className={campo}
+              />
             </div>
             <div>
-              <label htmlFor="foto-explicacion" className="mb-1 block text-sm font-semibold">Foto de explicación (opcional)</label>
-              <input id="foto-explicacion" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(event) => setFotoExplicacion(event.target.files?.[0] ?? null)} className="block w-full text-sm" />
+              <label htmlFor="foto-explicacion" className="mb-1 block text-sm font-semibold">
+                Foto de explicación (opcional)
+              </label>
+              <input
+                id="foto-explicacion"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+                onChange={(event) => setFotoExplicacion(event.target.files?.[0] ?? null)}
+                className="block w-full text-sm"
+              />
             </div>
-            {error && <p role="alert" className="text-sm text-rose-800">{error}</p>}
+            {error && (
+              <p role="alert" className="text-sm text-rose-800">
+                {error}
+              </p>
+            )}
             <div className="flex justify-end gap-2">
-              <button type="button" className={boton} disabled={procesando} onClick={() => setEntregaAbierta(false)}>Cancelar</button>
-              <button type="submit" className={`${boton} border-blue-700 bg-blue-700 text-white`} disabled={procesando}>Guardar entrega</button>
+              <button
+                type="button"
+                className={boton}
+                disabled={procesando}
+                onClick={() => setEntregaAbierta(false)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className={`${boton} border-blue-700 bg-blue-700 text-white`}
+                disabled={procesando}
+              >
+                Guardar entrega
+              </button>
             </div>
           </form>
         </div>
       )}
       {explicacionAbierta && memo && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/50 p-3">
-          <form onSubmit={(event) => void guardarExplicacion(event)} className="w-full max-w-md space-y-3 rounded-xl bg-white p-4 shadow-xl" aria-label="Registrar explicación">
+          <form
+            onSubmit={(event) => void guardarExplicacion(event)}
+            className="w-full max-w-md space-y-3 rounded-xl bg-white p-4 shadow-xl"
+            aria-label="Registrar explicación"
+          >
             <h2 className="text-lg font-bold">Registrar explicación</h2>
-            <label htmlFor="explicacion" className="block text-sm font-semibold">Texto de la explicación</label>
-            <textarea id="explicacion" rows={4} value={explicacion} onChange={(event) => setExplicacion(event.target.value)} className={campo} />
-            <label htmlFor="explicacion-imagen" className="block text-sm font-semibold">O foto de la explicación</label>
-            <input id="explicacion-imagen" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(event) => setFotoExplicacion(event.target.files?.[0] ?? null)} className="block w-full text-sm" />
-            {error && <p role="alert" className="text-sm text-rose-800">{error}</p>}
+            <label htmlFor="explicacion" className="block text-sm font-semibold">
+              Texto de la explicación
+            </label>
+            <textarea
+              id="explicacion"
+              rows={4}
+              value={explicacion}
+              onChange={(event) => setExplicacion(event.target.value)}
+              className={campo}
+            />
+            <label htmlFor="explicacion-imagen" className="block text-sm font-semibold">
+              O foto de la explicación
+            </label>
+            <input
+              id="explicacion-imagen"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,application/pdf"
+              onChange={(event) => setFotoExplicacion(event.target.files?.[0] ?? null)}
+              className="block w-full text-sm"
+            />
+            {error && (
+              <p role="alert" className="text-sm text-rose-800">
+                {error}
+              </p>
+            )}
             <div className="flex justify-end gap-2">
-              <button type="button" className={boton} onClick={() => setExplicacionAbierta(false)}>Cancelar</button>
-              <button type="submit" className={`${boton} border-blue-700 bg-blue-700 text-white`} disabled={procesando}>Guardar explicación</button>
+              <button type="button" className={boton} onClick={() => setExplicacionAbierta(false)}>
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className={`${boton} border-blue-700 bg-blue-700 text-white`}
+                disabled={procesando}
+              >
+                Guardar explicación
+              </button>
             </div>
           </form>
         </div>

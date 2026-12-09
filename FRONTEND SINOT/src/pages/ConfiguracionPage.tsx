@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react';
 import { ConfirmarDialog } from '@/components/ui/ConfirmarDialog';
 import { VistaCargando, VistaError } from '@/components/ui/EstadoVista';
 import { ConfiguracionWhatsAppPlaceholder } from '@/components/sinot/WhatsAppPendiente';
-import { guardarConfiguracionSinot, obtenerConfiguracionSinot, whatsappHabilitado } from '@/services/sinotService';
+import {
+  guardarConfiguracionSinot,
+  obtenerConfiguracionSinot,
+  whatsappHabilitado,
+} from '@/services/sinotService';
 import type { AccionRegla, PeriodoConteo, SinotConfiguracion, SinotRegla } from '@/types/sinot';
 import { anioActualLima } from '@/utils/fechaLima';
 
@@ -45,7 +49,9 @@ export function ConfiguracionPage() {
   }, []);
 
   const actualizarAccion = (id: string, accion: AccionRegla) => {
-    setReglas((actuales) => actuales.map((regla) => regla.id === id ? { ...regla, accion } : regla));
+    setReglas((actuales) =>
+      actuales.map((regla) => (regla.id === id ? { ...regla, accion } : regla)),
+    );
   };
 
   const guardar = async () => {
@@ -69,32 +75,65 @@ export function ConfiguracionPage() {
 
   const vistaPrevia = formato.replaceAll('AAAA', anioActualLima()).replaceAll('NNNN', '0001');
   if (cargando && !configuracion) return <VistaCargando mensaje="Cargando configuración..." />;
-  if (error && !configuracion) return <VistaError mensaje={error} onReintentar={() => void cargar()} />;
+  if (error && !configuracion)
+    return <VistaError mensaje={error} onReintentar={() => void cargar()} />;
 
   return (
     <div className="space-y-3">
       <header>
         <h1 className="text-xl font-bold tracking-tight text-slate-950">Configuración</h1>
-        <p className="text-xs text-slate-600">Cambios de periodo o reglas pueden afectar el conteo.</p>
+        <p className="text-xs text-slate-600">
+          Cambios de periodo o reglas pueden afectar el conteo.
+        </p>
       </header>
       {error && <VistaError mensaje={error} onReintentar={() => void cargar()} />}
-      {mensaje && <p className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900" role="status">{mensaje}</p>}
+      {mensaje && (
+        <p
+          className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900"
+          role="status"
+        >
+          {mensaje}
+        </p>
+      )}
       {configuracion && (
-        <form onSubmit={(event) => { event.preventDefault(); setConfirmacion(true); }} className="space-y-3">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            setConfirmacion(true);
+          }}
+          className="space-y-3"
+        >
           <section className="rounded-xl border border-slate-200 bg-white p-3">
             <h2 className="mb-3 text-sm font-bold">Periodo y numeración</h2>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label htmlFor="periodo-conteo" className="mb-1 block text-xs font-semibold">Periodo de conteo</label>
-                <select id="periodo-conteo" value={periodo} onChange={(event) => setPeriodo(event.target.value as PeriodoConteo)} className={campo}>
+                <label htmlFor="periodo-conteo" className="mb-1 block text-xs font-semibold">
+                  Periodo de conteo
+                </label>
+                <select
+                  id="periodo-conteo"
+                  value={periodo}
+                  onChange={(event) => setPeriodo(event.target.value as PeriodoConteo)}
+                  className={campo}
+                >
                   <option value="mes">Mes calendario</option>
                   <option value="semana">Semana (lunes a sábado)</option>
                 </select>
               </div>
               <div>
-                <label htmlFor="formato-numero" className="mb-1 block text-xs font-semibold">Formato de numeración</label>
-                <input id="formato-numero" required value={formato} onChange={(event) => setFormato(event.target.value)} className={campo} />
-                <p className="mt-1 text-xs text-slate-600">Vista previa: <span className="font-semibold">{vistaPrevia}</span></p>
+                <label htmlFor="formato-numero" className="mb-1 block text-xs font-semibold">
+                  Formato de numeración
+                </label>
+                <input
+                  id="formato-numero"
+                  required
+                  value={formato}
+                  onChange={(event) => setFormato(event.target.value)}
+                  className={campo}
+                />
+                <p className="mt-1 text-xs text-slate-600">
+                  Vista previa: <span className="font-semibold">{vistaPrevia}</span>
+                </p>
               </div>
             </div>
           </section>
@@ -102,29 +141,62 @@ export function ConfiguracionPage() {
             <h2 className="mb-2 text-sm font-bold">Reglas por vez</h2>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 text-xs"><tr><th className="px-2 py-2">Ocurrencia</th><th className="px-2 py-2">Acción</th><th className="px-2 py-2">Días descuento</th></tr></thead>
-                <tbody className="divide-y divide-slate-100">{reglas.map((regla) => (
-                  <tr key={regla.id}>
-                    <td className="px-2 py-2">{regla.vez === 4 ? '4.ª o más' : `${regla.vez}.ª`}</td>
-                    <td className="px-2 py-2">
-                      <label className="sr-only" htmlFor={`accion-regla-${regla.id}`}>Acción para {regla.vez === 4 ? '4.ª o más' : `${regla.vez}.ª`}</label>
-                      <select id={`accion-regla-${regla.id}`} value={regla.accion} onChange={(event) => actualizarAccion(regla.id, event.target.value as AccionRegla)} className={campo}>
-                        {acciones.map((accion) => <option key={accion.id} value={accion.id}>{accion.etiqueta}</option>)}
-                      </select>
-                    </td>
-                    <td className="px-2 py-2"><input aria-label={`Días descuento vez ${regla.vez}`} readOnly value={0} className={`${campo} w-20 bg-slate-50`} /></td>
+                <thead className="bg-slate-50 text-xs">
+                  <tr>
+                    <th className="px-2 py-2">Ocurrencia</th>
+                    <th className="px-2 py-2">Acción</th>
+                    <th className="px-2 py-2">Días descuento</th>
                   </tr>
-                ))}</tbody>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {reglas.map((regla) => (
+                    <tr key={regla.id}>
+                      <td className="px-2 py-2">
+                        {regla.vez === 4 ? '4.ª o más' : `${regla.vez}.ª`}
+                      </td>
+                      <td className="px-2 py-2">
+                        <label className="sr-only" htmlFor={`accion-regla-${regla.id}`}>
+                          Acción para {regla.vez === 4 ? '4.ª o más' : `${regla.vez}.ª`}
+                        </label>
+                        <select
+                          id={`accion-regla-${regla.id}`}
+                          value={regla.accion}
+                          onChange={(event) =>
+                            actualizarAccion(regla.id, event.target.value as AccionRegla)
+                          }
+                          className={campo}
+                        >
+                          {acciones.map((accion) => (
+                            <option key={accion.id} value={accion.id}>
+                              {accion.etiqueta}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="px-2 py-2">
+                        <input
+                          aria-label={`Días descuento vez ${regla.vez}`}
+                          readOnly
+                          value={0}
+                          className={`${campo} w-20 bg-slate-50`}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
               </table>
             </div>
           </section>
           <section className="rounded-xl border border-slate-200 bg-white p-3">
             <h2 className="text-sm font-bold">Límites de tramos (solo lectura)</h2>
-            <p className="mb-2 text-xs text-slate-600">Valores suministrados por la configuración del núcleo; esta pantalla no los calcula.</p>
+            <p className="mb-2 text-xs text-slate-600">
+              Valores suministrados por la configuración del núcleo; esta pantalla no los calcula.
+            </p>
             <ul className="grid gap-1 sm:grid-cols-2">
               {configuracion.tramos.map((tramo) => (
                 <li key={tramo.tramo} className="rounded-lg bg-slate-50 px-2.5 py-2 text-xs">
-                  <span className="font-semibold">{tramo.etiqueta}</span> · {tramo.min_desde}–{tramo.min_hasta ?? 'más'} min
+                  <span className="font-semibold">{tramo.etiqueta}</span> · {tramo.min_desde}–
+                  {tramo.min_hasta ?? 'más'} min
                 </li>
               ))}
             </ul>
@@ -136,7 +208,13 @@ export function ConfiguracionPage() {
             </section>
           )}
           <div className="flex justify-end">
-            <button type="submit" disabled={procesando} className="min-h-10 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50">Guardar configuración</button>
+            <button
+              type="submit"
+              disabled={procesando}
+              className="min-h-10 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+            >
+              Guardar configuración
+            </button>
           </div>
         </form>
       )}

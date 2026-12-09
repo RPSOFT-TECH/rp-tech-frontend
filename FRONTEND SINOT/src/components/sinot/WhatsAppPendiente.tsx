@@ -8,4 +8,3 @@ export function SeccionMensajesWhatsAppPlaceholder() {
 export function ConfiguracionWhatsAppPlaceholder() {
   return null;
 }
-

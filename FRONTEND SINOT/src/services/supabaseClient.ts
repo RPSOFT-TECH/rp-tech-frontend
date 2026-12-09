@@ -12,4 +12,3 @@ export function obtenerSupabase(): SupabaseClient {
   clienteCache = createClient(url, anonKey);
   return clienteCache;
 }
-

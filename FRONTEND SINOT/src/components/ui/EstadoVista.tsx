@@ -54,4 +54,3 @@ export function VistaVacia({ titulo, detalle }: { titulo: string; detalle?: stri
     </div>
   );
 }
-

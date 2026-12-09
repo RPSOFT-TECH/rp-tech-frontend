@@ -1,23 +1,39 @@
 import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import {
-  CalendarCheck2,
-  FileText,
-  History,
-  Menu,
-  Settings,
-  UserCheck,
-  X,
-} from 'lucide-react';
+import { CalendarCheck2, FileText, History, Menu, Settings, UserCheck, X } from 'lucide-react';
 import { useSesion } from '@/contexts/useSesion';
 import { ROLES_ASISTENCIA, ROLES_GERENCIA, tienePermisoRol } from './permisos';
 import { usarMocks } from '@/services/sinotService';
 
 const NAV_ITEMS = [
-  { to: '/asistencia', label: 'Bandeja del día', icon: CalendarCheck2, end: true, roles: ROLES_ASISTENCIA },
-  { to: '/asistencia/memorandums', label: 'Memorándums', icon: FileText, end: false, roles: ROLES_ASISTENCIA },
-  { to: '/asistencia/historial', label: 'Historial por persona', icon: History, end: false, roles: ROLES_ASISTENCIA },
-  { to: '/asistencia/configuracion', label: 'Configuración', icon: Settings, end: false, roles: ROLES_GERENCIA },
+  {
+    to: '/asistencia',
+    label: 'Bandeja del día',
+    icon: CalendarCheck2,
+    end: true,
+    roles: ROLES_ASISTENCIA,
+  },
+  {
+    to: '/asistencia/memorandums',
+    label: 'Memorándums',
+    icon: FileText,
+    end: false,
+    roles: ROLES_ASISTENCIA,
+  },
+  {
+    to: '/asistencia/historial',
+    label: 'Historial por persona',
+    icon: History,
+    end: false,
+    roles: ROLES_ASISTENCIA,
+  },
+  {
+    to: '/asistencia/configuracion',
+    label: 'Configuración',
+    icon: Settings,
+    end: false,
+    roles: ROLES_GERENCIA,
+  },
 ];
 
 export function LayoutPrincipal() {
@@ -53,7 +69,10 @@ export function LayoutPrincipal() {
           <div className="flex items-center gap-3">
             {usarMocks() && usuariosPrueba.length > 0 && usuario && (
               <div className="flex items-center gap-1.5">
-                <label htmlFor="selector-rol-demo" className="hidden text-xs font-medium text-slate-600 sm:inline">
+                <label
+                  htmlFor="selector-rol-demo"
+                  className="hidden text-xs font-medium text-slate-600 sm:inline"
+                >
                   Rol demo:
                 </label>
                 <select
@@ -102,9 +121,7 @@ export function LayoutPrincipal() {
                       onClick={() => setMenuAbierto(false)}
                       className={({ isActive }) =>
                         `flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors ${
-                          isActive
-                            ? 'bg-blue-700 text-white'
-                            : 'text-slate-700 hover:bg-slate-100'
+                          isActive ? 'bg-blue-700 text-white' : 'text-slate-700 hover:bg-slate-100'
                         }`
                       }
                     >
@@ -125,4 +142,3 @@ export function LayoutPrincipal() {
     </div>
   );
 }
-

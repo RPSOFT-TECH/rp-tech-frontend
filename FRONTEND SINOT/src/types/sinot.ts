@@ -1,11 +1,5 @@
 export type RolUsuario =
-  | 'superadmin'
-  | 'gerente'
-  | 'coordinador'
-  | 'tecnico'
-  | 'consulta'
-  | 'ventas'
-  | 'pantalla';
+  'superadmin' | 'gerente' | 'coordinador' | 'tecnico' | 'consulta' | 'ventas' | 'pantalla';
 
 export type PeriodoConteo = 'mes' | 'semana';
 export type ConductaRegla = 'tardanza';
@@ -14,21 +8,10 @@ export type AccionTardanza = 'ninguna' | AccionRegla;
 
 export type TramoTardanza = 'a_tiempo' | 'leve' | 'grave' | 'muy_grave' | 'fuera_de_hora';
 
-export type EstadoTardanza =
-  | 'vigente'
-  | 'por_decidir'
-  | 'autorizada'
-  | 'no_autorizada'
-  | 'anulada';
+export type EstadoTardanza = 'vigente' | 'por_decidir' | 'autorizada' | 'no_autorizada' | 'anulada';
 
 export type EstadoMemorandum =
-  | 'por_validar'
-  | 'por_imprimir'
-  | 'impreso'
-  | 'entregado'
-  | 'firme'
-  | 'sin_efecto'
-  | 'anulado';
+  'por_validar' | 'por_imprimir' | 'impreso' | 'entregado' | 'firme' | 'sin_efecto' | 'anulado';
 
 export type FiltroMemorandum =
   | 'todos'
@@ -219,4 +202,3 @@ export interface HistorialPersonaRespuesta {
   memorandums: SinotMemorandum[];
   eventos: SinotEvento[];
 }
-

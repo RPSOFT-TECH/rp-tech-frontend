@@ -46,27 +46,30 @@ export function BandejaDiaPage() {
   const [horaLimite, setHoraLimite] = useState('09:30');
   const [motivoNovedad, setMotivoNovedad] = useState('');
 
-  const cargar = useCallback(async (dia = fecha) => {
-    setCargando(true);
-    setError(null);
-    try {
-      const [respuesta, opciones, listaPersonas] = await Promise.all([
-        obtenerBandejaDia(dia),
-        obtenerCatalogosSinot(),
-        listarPersonasAsistencia(),
-      ]);
-      setBandeja(respuesta);
-      setCatalogos(opciones);
-      setPersonas(listaPersonas);
-      setMotivoDecision(opciones.motivos_decision[0]?.id ?? '');
-      setMotivoNovedad(opciones.motivos_novedad[0]?.id ?? '');
-      setPersonaId((actual) => actual || listaPersonas[0]?.id || '');
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo cargar la Bandeja del día.');
-    } finally {
-      setCargando(false);
-    }
-  }, [fecha]);
+  const cargar = useCallback(
+    async (dia = fecha) => {
+      setCargando(true);
+      setError(null);
+      try {
+        const [respuesta, opciones, listaPersonas] = await Promise.all([
+          obtenerBandejaDia(dia),
+          obtenerCatalogosSinot(),
+          listarPersonasAsistencia(),
+        ]);
+        setBandeja(respuesta);
+        setCatalogos(opciones);
+        setPersonas(listaPersonas);
+        setMotivoDecision(opciones.motivos_decision[0]?.id ?? '');
+        setMotivoNovedad(opciones.motivos_novedad[0]?.id ?? '');
+        setPersonaId((actual) => actual || listaPersonas[0]?.id || '');
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'No se pudo cargar la Bandeja del día.');
+      } finally {
+        setCargando(false);
+      }
+    },
+    [fecha],
+  );
 
   useEffect(() => {
     void cargar(fecha);
@@ -155,7 +158,10 @@ export function BandejaDiaPage() {
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <div>
-            <label htmlFor="fecha-bandeja" className="mb-1 block text-xs font-semibold text-slate-700">
+            <label
+              htmlFor="fecha-bandeja"
+              className="mb-1 block text-xs font-semibold text-slate-700"
+            >
               Fecha (lunes a sábado)
             </label>
             <input
@@ -166,7 +172,14 @@ export function BandejaDiaPage() {
               className={`${campo} w-40`}
             />
           </div>
-          <button type="button" className={boton} onClick={() => { setFechaNovedad(fecha); setNovedadAbierta(true); }}>
+          <button
+            type="button"
+            className={boton}
+            onClick={() => {
+              setFechaNovedad(fecha);
+              setNovedadAbierta(true);
+            }}
+          >
             <Plus className="mr-1.5 size-4" aria-hidden="true" />
             Registrar novedad
           </button>
@@ -175,7 +188,10 @@ export function BandejaDiaPage() {
 
       {error && <VistaError mensaje={error} onReintentar={() => void cargar()} />}
       {mensaje && (
-        <p className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900" role="status">
+        <p
+          className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900"
+          role="status"
+        >
           {mensaje}
         </p>
       )}
@@ -191,15 +207,23 @@ export function BandejaDiaPage() {
       </div>
 
       {pendientes.length > 0 && (
-        <section className="rounded-xl border border-purple-200 bg-purple-50 p-2" aria-labelledby="por-decidir">
+        <section
+          className="rounded-xl border border-purple-200 bg-purple-50 p-2"
+          aria-labelledby="por-decidir"
+        >
           <h2 id="por-decidir" className="text-sm font-bold text-purple-950">
             Por decidir
           </h2>
           <div className="mt-2 grid gap-2">
             {pendientes.map((tardanza) => (
-              <div key={tardanza.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-2">
+              <div
+                key={tardanza.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-2"
+              >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-slate-900">{tardanza.persona_nombre}</p>
+                  <p className="truncate text-sm font-semibold text-slate-900">
+                    {tardanza.persona_nombre}
+                  </p>
                   <p className="text-xs text-slate-600">
                     {tardanza.hora_ingreso} · {tardanza.minutos} min · Fuera de hora
                   </p>
@@ -229,11 +253,16 @@ export function BandejaDiaPage() {
       )}
 
       {filas.length === 0 ? (
-        <VistaVacia titulo="No hay marcaciones para esta fecha." detalle={formatearFechaCortaLima(fecha)} />
+        <VistaVacia
+          titulo="No hay marcaciones para esta fecha."
+          detalle={formatearFechaCortaLima(fecha)}
+        />
       ) : (
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
           <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2">
-            <h2 className="text-sm font-bold text-slate-900">Marcaciones del {formatearFechaCortaLima(fecha)}</h2>
+            <h2 className="text-sm font-bold text-slate-900">
+              Marcaciones del {formatearFechaCortaLima(fecha)}
+            </h2>
             <span className="text-xs text-slate-500">{filas.length} registros</span>
           </div>
           <div className="hidden overflow-x-auto md:block">
@@ -251,7 +280,9 @@ export function BandejaDiaPage() {
               <tbody className="divide-y divide-slate-100">
                 {filas.map((tardanza) => (
                   <tr key={tardanza.id}>
-                    <td className="px-3 py-0.5 font-medium text-slate-900">{tardanza.persona_nombre}</td>
+                    <td className="px-3 py-0.5 font-medium text-slate-900">
+                      {tardanza.persona_nombre}
+                    </td>
                     <td className="px-3 py-0.5 tabular-nums">{tardanza.hora_ingreso}</td>
                     <td className="px-3 py-0.5 tabular-nums">{tardanza.minutos}</td>
                     <td className="px-3 py-0.5">
@@ -261,7 +292,9 @@ export function BandejaDiaPage() {
                       </div>
                     </td>
                     <td className="px-3 py-0.5">{tardanza.vez ?? '—'}</td>
-                    <td className="px-3 py-0.5"><AccionBadge accion={tardanza.accion} /></td>
+                    <td className="px-3 py-0.5">
+                      <AccionBadge accion={tardanza.accion} />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -294,15 +327,28 @@ export function BandejaDiaPage() {
 
       <ConfirmarDialog
         abierto={Boolean(decision)}
-        titulo={decision?.decision === 'autorizada' ? 'Autorizar tardanza' : 'Registrar inasistencia'}
+        titulo={
+          decision?.decision === 'autorizada' ? 'Autorizar tardanza' : 'Registrar inasistencia'
+        }
         descripcion="Confirma la decisión y selecciona el motivo del catálogo."
         textoConfirmar="Confirmar decisión"
         procesando={procesando}
         detalle={
           <div>
-            <label htmlFor="motivo-decision" className="mb-1 block text-sm font-semibold">Motivo</label>
-            <select id="motivo-decision" value={motivoDecision} onChange={(e) => setMotivoDecision(e.target.value)} className={campo}>
-              {catalogos?.motivos_decision.map((opcion) => <option key={opcion.id} value={opcion.id}>{opcion.etiqueta}</option>)}
+            <label htmlFor="motivo-decision" className="mb-1 block text-sm font-semibold">
+              Motivo
+            </label>
+            <select
+              id="motivo-decision"
+              value={motivoDecision}
+              onChange={(e) => setMotivoDecision(e.target.value)}
+              className={campo}
+            >
+              {catalogos?.motivos_decision.map((opcion) => (
+                <option key={opcion.id} value={opcion.id}>
+                  {opcion.etiqueta}
+                </option>
+              ))}
             </select>
           </div>
         }
@@ -311,45 +357,131 @@ export function BandejaDiaPage() {
       />
 
       {novedadAbierta && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-3" role="presentation">
-          <form onSubmit={(event) => void guardarNovedad(event)} className="my-auto w-full max-w-lg space-y-3 rounded-xl bg-white p-4 shadow-xl" aria-label="Registrar novedad">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-3"
+          role="presentation"
+        >
+          <form
+            onSubmit={(event) => void guardarNovedad(event)}
+            className="my-auto w-full max-w-lg space-y-3 rounded-xl bg-white p-4 shadow-xl"
+            aria-label="Registrar novedad"
+          >
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold">Registrar novedad</h2>
-              <button type="button" aria-label="Cerrar" className={boton} onClick={() => setNovedadAbierta(false)}><X className="size-4" /></button>
+              <button
+                type="button"
+                aria-label="Cerrar"
+                className={boton}
+                onClick={() => setNovedadAbierta(false)}
+              >
+                <X className="size-4" />
+              </button>
             </div>
             <div>
-              <label htmlFor="persona-novedad" className="mb-1 block text-sm font-semibold">Persona</label>
-              <select id="persona-novedad" required value={personaId} onChange={(e) => setPersonaId(e.target.value)} className={campo}>
-                {personas.map((persona) => <option key={persona.id} value={persona.id}>{persona.nombre_completo}</option>)}
+              <label htmlFor="persona-novedad" className="mb-1 block text-sm font-semibold">
+                Persona
+              </label>
+              <select
+                id="persona-novedad"
+                required
+                value={personaId}
+                onChange={(e) => setPersonaId(e.target.value)}
+                className={campo}
+              >
+                {personas.map((persona) => (
+                  <option key={persona.id} value={persona.id}>
+                    {persona.nombre_completo}
+                  </option>
+                ))}
               </select>
             </div>
             <div>
-              <label htmlFor="tipo-novedad" className="mb-1 block text-sm font-semibold">Tipo</label>
-              <select id="tipo-novedad" value={tipo} onChange={(e) => setTipo(e.target.value as TipoNovedad)} className={campo}>
-                {catalogos?.tipos_novedad.map((opcion) => <option key={opcion.id} value={opcion.id}>{opcion.etiqueta}</option>)}
+              <label htmlFor="tipo-novedad" className="mb-1 block text-sm font-semibold">
+                Tipo
+              </label>
+              <select
+                id="tipo-novedad"
+                value={tipo}
+                onChange={(e) => setTipo(e.target.value as TipoNovedad)}
+                className={campo}
+              >
+                {catalogos?.tipos_novedad.map((opcion) => (
+                  <option key={opcion.id} value={opcion.id}>
+                    {opcion.etiqueta}
+                  </option>
+                ))}
               </select>
             </div>
             <div>
-              <label htmlFor="fecha-novedad" className="mb-1 block text-sm font-semibold">Fecha (lunes a sábado)</label>
-              <input id="fecha-novedad" type="date" required value={fechaNovedad} onChange={(e) => setFechaNovedad(e.target.value)} className={campo} />
+              <label htmlFor="fecha-novedad" className="mb-1 block text-sm font-semibold">
+                Fecha (lunes a sábado)
+              </label>
+              <input
+                id="fecha-novedad"
+                type="date"
+                required
+                value={fechaNovedad}
+                onChange={(e) => setFechaNovedad(e.target.value)}
+                className={campo}
+              />
             </div>
             {tipoSeleccionado?.requiere_hora_limite && (
               <div>
-                <label htmlFor="hora-limite" className="mb-1 block text-sm font-semibold">Hora límite del cliente</label>
-                <input id="hora-limite" type="time" required value={horaLimite} onChange={(e) => setHoraLimite(e.target.value)} className={campo} />
+                <label htmlFor="hora-limite" className="mb-1 block text-sm font-semibold">
+                  Hora límite del cliente
+                </label>
+                <input
+                  id="hora-limite"
+                  type="time"
+                  required
+                  value={horaLimite}
+                  onChange={(e) => setHoraLimite(e.target.value)}
+                  className={campo}
+                />
               </div>
             )}
             <div>
-              <label htmlFor="motivo-novedad" className="mb-1 block text-sm font-semibold">Motivo</label>
-              <select id="motivo-novedad" required value={motivoNovedad} onChange={(e) => setMotivoNovedad(e.target.value)} className={campo}>
-                {catalogos?.motivos_novedad.map((opcion) => <option key={opcion.id} value={opcion.id}>{opcion.etiqueta}</option>)}
+              <label htmlFor="motivo-novedad" className="mb-1 block text-sm font-semibold">
+                Motivo
+              </label>
+              <select
+                id="motivo-novedad"
+                required
+                value={motivoNovedad}
+                onChange={(e) => setMotivoNovedad(e.target.value)}
+                className={campo}
+              >
+                {catalogos?.motivos_novedad.map((opcion) => (
+                  <option key={opcion.id} value={opcion.id}>
+                    {opcion.etiqueta}
+                  </option>
+                ))}
               </select>
             </div>
-            <p className="text-xs text-slate-600">Fecha de aplicación: {formatearFechaCortaLima(fechaNovedad)}</p>
-            {error && <p className="text-sm text-rose-800" role="alert">{error}</p>}
+            <p className="text-xs text-slate-600">
+              Fecha de aplicación: {formatearFechaCortaLima(fechaNovedad)}
+            </p>
+            {error && (
+              <p className="text-sm text-rose-800" role="alert">
+                {error}
+              </p>
+            )}
             <div className="flex justify-end gap-2">
-              <button type="button" disabled={procesando} className={boton} onClick={() => setNovedadAbierta(false)}>Cancelar</button>
-              <button type="submit" disabled={procesando} className={`${boton} border-blue-700 bg-blue-700 text-white`}>Guardar novedad</button>
+              <button
+                type="button"
+                disabled={procesando}
+                className={boton}
+                onClick={() => setNovedadAbierta(false)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={procesando}
+                className={`${boton} border-blue-700 bg-blue-700 text-white`}
+              >
+                Guardar novedad
+              </button>
             </div>
           </form>
         </div>
