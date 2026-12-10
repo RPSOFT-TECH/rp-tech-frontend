@@ -1,7 +1,7 @@
 
 
 import { hoyLima, mesesEntre } from '../datos-simulados/fecha';
-import type { Caso, Reporte, Resultado, ResultadoPosventa, SugerenciaModo, VisitaAgenda } from '../datos-simulados/types';
+import type { Caso, Prioridad, Reporte, Resultado, ResultadoPosventa, SugerenciaModo, VisitaAgenda } from '../datos-simulados/types';
 import type { NuevoCasoInput } from '../datos-simulados/acciones/guardar-caso';
 import { supabase } from './cliente';
 import { fallo, hora, isoLima, mensaje, nombre, ok, tieneRol } from './base';
@@ -34,6 +34,7 @@ export async function crear_caso(datos: NuevoCasoInput): Promise<Resultado<Caso>
       modo_servicio_id: datos.modo_servicio_id,
       motivo_cambio_modo: datos.motivo_cambio_modo?.trim() || null,
       caso_origen_id: datos.caso_origen_id ?? null,
+      prioridad: datos.prioridad ?? 'normal',
     })
     .select('*')
     .single();
@@ -44,6 +45,14 @@ export async function crear_caso(datos: NuevoCasoInput): Promise<Resultado<Caso>
     cerrado_en: isoLima(data.cerrado_en),
     anulado_en: isoLima(data.anulado_en),
   });
+}
+
+/** Cambia la prioridad del caso (coordinador, gerente o superadmin). Queda en su historial. */
+export async function cambiar_prioridad(casoId: string, prioridad: Prioridad): Promise<Resultado<Prioridad>> {
+  if (!obtenerUsuarioActual()) return fallo('Inicia sesión para continuar.');
+  const { data, error } = await supabase().rpc('cambiar_prioridad', { p_caso: casoId, p_prioridad: prioridad });
+  if (error) return fallo(mensaje(error));
+  return ok(data as Prioridad);
 }
 
 export async function sugerir_modo_servicio(p_equipo: string): Promise<Resultado<SugerenciaModo>> {

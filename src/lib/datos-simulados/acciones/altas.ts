@@ -21,6 +21,7 @@ export interface AltaSede {
   distrito: string;
   referencia?: string | null;
   principal: boolean;
+  ciudad_id?: string | null;
 }
 
 export interface AltaEquipo {

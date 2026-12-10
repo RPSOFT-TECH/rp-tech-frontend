@@ -5,7 +5,7 @@ import Link from 'next/link';
 import type { CasoLista, Catalogo, ClienteLista, TecnicoLista } from '@/lib/datos/actions';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { AvatarIniciales, Badge, Card, CustomSelect, DataTable, type Columna, type OpcionSelect } from '@/components/ui';
-import { ESTADOS_FILTRO, EstadoBadge, etiquetaEstado } from '../EstadoCaso';
+import { ESTADOS_FILTRO, EstadoBadge, PrioridadBadge, etiquetaEstado } from '../EstadoCaso';
 import { diaLegible, registroCorto } from './bandejas';
 
 function EstadoCaso({ caso }: { caso: CasoLista }) {
@@ -40,6 +40,7 @@ export function ResultadoCasos({
   clienteId,
   tipoServicioId,
   modalidadId,
+  prioridad,
   tecnicos,
   clientes,
   tiposServicio,
@@ -55,6 +56,7 @@ export function ResultadoCasos({
   clienteId: string;
   tipoServicioId: string;
   modalidadId: string;
+  prioridad: string;
   tecnicos: TecnicoLista[];
   clientes: ClienteLista[];
   tiposServicio: Catalogo[];
@@ -64,6 +66,11 @@ export function ResultadoCasos({
   const estados: OpcionSelect[] = [
     { value: 'todos', label: 'Todos los estados' },
     ...ESTADOS_FILTRO.map((item) => ({ value: item, label: etiquetaEstado(item) })),
+  ];
+  const prioridades: OpcionSelect[] = [
+    { value: 'todos', label: 'Todas las prioridades' },
+    { value: 'urgente', label: 'Solo urgentes' },
+    { value: 'normal', label: 'Solo normales' },
   ];
   const tecnicosOpciones: OpcionSelect[] = [
     { value: 'todos', label: 'Todos los técnicos' },
@@ -85,7 +92,7 @@ export function ResultadoCasos({
     ...modalidades.map((modalidad) => ({ value: modalidad.id, label: modalidad.nombre })),
   ];
 
-  const activos = [estado, tecnicoId, clienteId, tipoServicioId, modalidadId].filter((v) => v && v !== 'todos').length;
+  const activos = [estado, prioridad, tecnicoId, clienteId, tipoServicioId, modalidadId].filter((v) => v && v !== 'todos').length;
 
   const columnas: Columna<CasoLista>[] = [
     {
@@ -97,6 +104,7 @@ export function ResultadoCasos({
             {caso.numero}
           </Link>
           <span className="text-xs text-muted-foreground tabular-nums">Reg. {registroCorto(caso.creado_en)}</span>
+          {caso.prioridad === 'urgente' ? <span className="mt-1"><PrioridadBadge prioridad={caso.prioridad} /></span> : null}
         </span>
       ),
     },
@@ -108,7 +116,10 @@ export function ResultadoCasos({
       ),
       render: (caso) => (
         <span className="flex flex-col">
-          <span className="font-semibold">{caso.cliente_razon_social}</span>
+          <span className="font-semibold">
+            {caso.cliente_razon_social}
+            {caso.ubicacion ? <span className="font-normal text-muted-foreground"> ({caso.ubicacion})</span> : null}
+          </span>
           {caso.sede_nombre ? <span className="text-xs text-muted-foreground">{caso.sede_nombre}</span> : null}
         </span>
       ),
@@ -177,7 +188,10 @@ export function ResultadoCasos({
       clave: 'estado',
       encabezado: tituloFiltrado(
         'Estado',
-        <CustomSelect variante="columna" menuTitulo="Estado" value={estado} onChange={(valor) => onFiltro('estado', valor)} options={estados} />,
+        <>
+          <CustomSelect variante="columna" menuTitulo="Estado" value={estado} onChange={(valor) => onFiltro('estado', valor)} options={estados} />
+          <CustomSelect variante="columna" menuTitulo="Prioridad" value={prioridad} onChange={(valor) => onFiltro('prioridad', valor)} options={prioridades} />
+        </>,
       ),
       render: (caso) => <EstadoCaso caso={caso} />,
     },
@@ -196,6 +210,7 @@ export function ResultadoCasos({
         </summary>
       <div className="grid grid-cols-1 gap-3 border-t border-border p-3 sm:grid-cols-2">
         <CustomSelect label="Estado" value={estado} onChange={(valor) => onFiltro('estado', valor)} options={estados} />
+        <CustomSelect label="Prioridad" value={prioridad} onChange={(valor) => onFiltro('prioridad', valor)} options={prioridades} />
         <CustomSelect label="Técnico" value={tecnicoId} onChange={(valor) => onFiltro('tecnico_id', valor)} options={tecnicosOpciones} />
         <CustomSelect label="Cliente" value={clienteId} onChange={(valor) => onFiltro('cliente_id', valor)} options={clientesOpciones} />
         <CustomSelect label="Tipo de servicio" value={tipoServicioId} onChange={(valor) => onFiltro('tipo_servicio_id', valor)} options={tiposOpciones} />
@@ -223,11 +238,17 @@ export function ResultadoCasos({
               onClick={() => onAbrir(caso.id)}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-accent-foreground tabular-nums">{caso.numero}</span>
+                <span className="flex items-center gap-2">
+                  <span className="font-bold text-accent-foreground tabular-nums">{caso.numero}</span>
+                  <PrioridadBadge prioridad={caso.prioridad} />
+                </span>
                 <EstadoCaso caso={caso} />
               </div>
               <div>
-                <div className="font-semibold text-card-foreground">{caso.cliente_razon_social}</div>
+                <div className="font-semibold text-card-foreground">
+                  {caso.cliente_razon_social}
+                  {caso.ubicacion ? <span className="font-normal text-muted-foreground"> ({caso.ubicacion})</span> : null}
+                </div>
                 <div className="text-xs text-muted-foreground">
                   {caso.sede_nombre} · <span className="font-mono">{caso.equipo_serie}</span>
                 </div>

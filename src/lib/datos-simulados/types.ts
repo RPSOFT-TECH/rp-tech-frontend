@@ -8,6 +8,9 @@ export type RolCodigo =
   // TV de SIMON: solo ve su pantalla; en RP-TECH no tiene acceso a nada.
   | 'pantalla';
 
+/** Prioridad del caso (RPT-S5-T06). */
+export type Prioridad = 'normal' | 'urgente';
+
 export type EstadoCaso =
   | 'por_programar'
   | 'programado'
@@ -151,6 +154,15 @@ export interface Sede {
   referencia: string | null;
   principal: boolean;
   activo: boolean;
+  /** Ciudad de la dirección (RPT-S5-T07); en Lima el distrito es obligatorio. */
+  ciudad_id?: string | null;
+}
+
+/** Ciudad del catálogo; pide_distrito: Lima. */
+export interface Ciudad {
+  id: string;
+  nombre: string;
+  pide_distrito: boolean;
 }
 
 export interface Equipo {
@@ -198,6 +210,8 @@ export interface Caso {
   anulado_en: string | null;
   motivo_anulacion: string | null;
   creado_en: string;
+  /** Normal si no viene (datos simulados antiguos). */
+  prioridad?: Prioridad;
 }
 
 export interface Reporte {
@@ -284,6 +298,14 @@ export interface HistorialEstado {
   estado_nuevo: EstadoCaso;
   usuario_id: string;
   motivo: string | null;
+  fecha: string;
+}
+
+/** Un cambio de prioridad del caso (historial_prioridad). */
+export interface HistorialPrioridad {
+  id: string;
+  anterior: Prioridad;
+  nueva: Prioridad;
   fecha: string;
 }
 

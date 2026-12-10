@@ -1,5 +1,5 @@
 
-import type {
+import type { Prioridad,
   Adjunto,
   Caso,
   CasoLista,
@@ -35,7 +35,7 @@ function normalizar(texto: string): string {
 const SELECT_CASO = `*,
   canal:canales!casos_canal_id_fkey(nombre),
   cliente:clientes!casos_cliente_id_fkey(razon_social, ruc, telefono),
-  sede:sedes!casos_sede_id_fkey(nombre, direccion, distrito, referencia),
+  sede:sedes!casos_sede_id_fkey(nombre, direccion, distrito, referencia, ciudad:ciudades(nombre, pide_distrito)),
   contacto:contactos!casos_contacto_id_fkey(nombre, cargo, telefono),
   equipo:equipos!casos_equipo_id_fkey(numero_serie, modelo, cabezal_cantidad, linea:lineas_maquina(nombre), cabezal:modelos_cabezal(nombre)),
   tipo:tipos_servicio!casos_tipo_servicio_id_fkey(nombre),
@@ -53,7 +53,13 @@ interface FilaCaso extends Omit<Caso, 'creado_en' | 'cerrado_en' | 'anulado_en'>
   anulado_en: string | null;
   canal: { nombre: string } | null;
   cliente: { razon_social: string; ruc: string | null; telefono: string | null } | null;
-  sede: { nombre: string; direccion: string; distrito: string; referencia: string | null } | null;
+  sede: {
+    nombre: string;
+    direccion: string;
+    distrito: string | null;
+    referencia: string | null;
+    ciudad: { nombre: string; pide_distrito: boolean } | null;
+  } | null;
   contacto: { nombre: string; cargo: string | null; telefono: string | null } | null;
   equipo: {
     numero_serie: string;
@@ -108,7 +114,15 @@ function aCaso(f: FilaCaso): Caso {
     anulado_en: isoLima(f.anulado_en),
     motivo_anulacion: f.motivo_anulacion,
     creado_en: isoLima(f.creado_en) ?? f.creado_en,
+    prioridad: f.prioridad ?? 'normal',
   };
+}
+
+// Igual que ubicacion_sede() en la base: el distrito en Lima, si no la ciudad.
+function ubicacionDe(sede: FilaCaso['sede']): string {
+  if (!sede) return '';
+  if (!sede.ciudad || sede.ciudad.pide_distrito) return sede.distrito ?? sede.ciudad?.nombre ?? '';
+  return sede.ciudad.nombre;
 }
 
 function datosComunes(f: FilaCaso) {
@@ -120,6 +134,7 @@ function datosComunes(f: FilaCaso) {
     sede_direccion: f.sede?.direccion ?? '',
     sede_distrito: f.sede?.distrito ?? '',
     sede_referencia: f.sede?.referencia ?? null,
+    ubicacion: ubicacionDe(f.sede),
     contacto_nombre: f.contacto?.nombre ?? '',
     contacto_cargo: f.contacto?.cargo ?? null,
     equipo_serie: f.equipo?.numero_serie ?? '',
@@ -162,6 +177,7 @@ export async function casos_lista(filtros: FiltrosCasosLista = {}): Promise<Caso
   if (filtros.cliente_id) consulta = consulta.eq('cliente_id', filtros.cliente_id);
   if (filtros.equipo_id) consulta = consulta.eq('equipo_id', filtros.equipo_id);
   if (filtros.estado && filtros.estado !== 'todos') consulta = consulta.eq('estado', filtros.estado);
+  if (filtros.prioridad && filtros.prioridad !== 'todos') consulta = consulta.eq('prioridad', filtros.prioridad);
   if (filtros.tipo_servicio_id && filtros.tipo_servicio_id !== 'todos') {
     consulta = consulta.eq('tipo_servicio_id', filtros.tipo_servicio_id);
   }
@@ -192,7 +208,7 @@ export async function obtener_caso_detalle(casoId: string): Promise<CasoDetalle 
   if (error || !fila) return null;
   const f = fila as unknown as FilaCaso;
 
-  const [origen, visitas, historial, posventas] = await Promise.all([
+  const [origen, visitas, historial, posventas, prioridades] = await Promise.all([
     f.caso_origen_id
       ? sb.from('casos').select('numero').eq('id', f.caso_origen_id).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -206,6 +222,7 @@ export async function obtener_caso_detalle(casoId: string): Promise<CasoDetalle 
       .order('numero_visita'),
     sb.from('historial_estados').select('*').eq('caso_id', casoId).order('fecha', { ascending: false }),
     sb.from('posventas').select('*').eq('caso_id', casoId).order('fecha', { ascending: false }),
+    sb.from('historial_prioridad').select('id, anterior, nueva, fecha').eq('caso_id', casoId).order('fecha', { ascending: false }),
   ]);
 
   const envios: EnvioReporte[] = [];
@@ -230,6 +247,12 @@ export async function obtener_caso_detalle(casoId: string): Promise<CasoDetalle 
     contacto_telefono: f.contacto?.telefono ?? null,
     caso_origen_numero: (origen.data as { numero: string } | null)?.numero ?? null,
     visitas: listaVisitas,
+    historial_prioridad: ((prioridades.data ?? []) as Record<string, unknown>[]).map((h) => ({
+      id: String(h.id),
+      anterior: h.anterior as Prioridad,
+      nueva: h.nueva as Prioridad,
+      fecha: isoLima(String(h.fecha)) ?? String(h.fecha),
+    })),
     historial_estados: ((historial.data ?? []) as Record<string, unknown>[]).map(
       (h): HistorialEstado => ({
         id: String(h.id),
@@ -379,7 +402,7 @@ export async function mis_servicios(): Promise<MiServicio[]> {
         adjunto:perfiles!reportes_tecnico_adjunto_id_fkey(nombre_completo),
         caso:casos!reportes_caso_id_fkey(numero, estado, incidencia,
           cliente:clientes!casos_cliente_id_fkey(razon_social),
-          sede:sedes!casos_sede_id_fkey(nombre, direccion, distrito, referencia),
+          sede:sedes!casos_sede_id_fkey(nombre, direccion, distrito, referencia, ciudad:ciudades(nombre, pide_distrito)),
           equipo:equipos!casos_equipo_id_fkey(numero_serie),
           tipo:tipos_servicio!casos_tipo_servicio_id_fkey(nombre),
           modalidad:modalidades!casos_modalidad_id_fkey(nombre),
@@ -404,7 +427,8 @@ export async function mis_servicios(): Promise<MiServicio[]> {
       cliente_razon_social: String((c.cliente as { razon_social?: string } | null)?.razon_social ?? ''),
       sede_nombre: sede.nombre ?? '',
       sede_direccion: sede.direccion ?? '',
-      sede_distrito: sede.distrito ?? '',
+      // Fuera de Lima no hay distrito: se muestra la ciudad.
+      sede_distrito: sede.distrito ?? (c.sede as { ciudad?: { nombre?: string } } | null)?.ciudad?.nombre ?? '',
       sede_referencia: sede.referencia ?? null,
       tipo_servicio_nombre: nombre(c.tipo),
       modalidad_nombre: nombre(c.modalidad),

@@ -1,6 +1,6 @@
 
 
-import type { CabezalCantidad, Cliente, Contacto, Equipo, EquipoVista, Resultado, Sede } from '../datos-simulados/types';
+import type { CabezalCantidad, Ciudad, Cliente, Contacto, Equipo, EquipoVista, Resultado, Sede } from '../datos-simulados/types';
 import type { AltaCliente, AltaContacto, AltaEquipo, AltaSede } from '../datos-simulados/acciones/altas';
 import type { ClienteAdmin, ClienteLista, FichaCliente } from '../datos-simulados/acciones/admin-clientes';
 import { supabase } from './cliente';
@@ -56,18 +56,33 @@ export async function crear_cliente(datos: AltaCliente): Promise<Resultado<Clien
   return ok(data as Cliente);
 }
 
+/** Ciudades activas de la empresa, Lima primero (RPT-S5-T07). */
+export async function ciudades(): Promise<Ciudad[]> {
+  const { data } = await supabase().from('ciudades').select('id, nombre, pide_distrito').eq('activo', true).order('orden').order('nombre');
+  return (data ?? []) as Ciudad[];
+}
+
 export async function crear_sede(datos: AltaSede): Promise<Resultado<Sede>> {
   const nombre = datos.nombre.trim();
   const direccion = datos.direccion.trim();
   const distrito = datos.distrito.trim();
-  if (!nombre || !direccion || !distrito) return fallo('Completa nombre, dirección y distrito de la sede.');
+  // El distrito lo exige la base solo donde la ciudad lo pide (Lima).
+  if (!nombre || !direccion) return fallo('Completa nombre y dirección de la sede.');
   if (datos.principal) {
     const error = await soltarPrincipal(datos.cliente_id);
     if (error) return fallo(error);
   }
   const { data, error } = await supabase()
     .from('sedes')
-    .insert({ cliente_id: datos.cliente_id, nombre, direccion, distrito, referencia: vacio(datos.referencia), principal: datos.principal })
+    .insert({
+      cliente_id: datos.cliente_id,
+      nombre,
+      direccion,
+      distrito: distrito || null,
+      referencia: vacio(datos.referencia),
+      principal: datos.principal,
+      ciudad_id: datos.ciudad_id ?? null,
+    })
     .select('*')
     .single();
   if (error || !data) return fallo(mensaje(error));
@@ -197,8 +212,8 @@ export async function guardar_cliente(datos: {
 }
 
 export async function guardar_sede(datos: Sede): Promise<Resultado<Sede>> {
-  if (!datos.nombre.trim() || !datos.direccion.trim() || !datos.distrito.trim()) {
-    return fallo('Completa nombre, dirección y distrito de la sede.');
+  if (!datos.nombre.trim() || !datos.direccion.trim()) {
+    return fallo('Completa nombre y dirección de la sede.');
   }
   if (datos.principal) {
     const error = await soltarPrincipal(datos.cliente_id, datos.id);
@@ -209,10 +224,11 @@ export async function guardar_sede(datos: Sede): Promise<Resultado<Sede>> {
     .update({
       nombre: datos.nombre.trim(),
       direccion: datos.direccion.trim(),
-      distrito: datos.distrito.trim(),
+      distrito: (datos.distrito ?? '').trim() || null,
       referencia: vacio(datos.referencia),
       principal: datos.principal,
       activo: datos.activo,
+      ...(datos.ciudad_id ? { ciudad_id: datos.ciudad_id } : {}),
     })
     .eq('id', datos.id)
     .select('*')

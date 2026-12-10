@@ -30,6 +30,7 @@ const NOMBRES: Record<CodigoCatalogo, string> = {
   lineas_maquina: 'Líneas de máquina',
   modelos_cabezal: 'Modelos de cabezal',
   motivos_espera: 'Motivos de espera',
+  ciudades: 'Ciudades',
   tintas: 'Tinta',
   repuestos: 'Repuestos',
 };

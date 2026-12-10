@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useState, useTransition } from 'react
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
+  cambiar_prioridad,
   dentro_plazo_misma_falla,
   fue_tecnico_del_caso,
   obtener_caso_detalle,
@@ -122,6 +123,9 @@ function DetalleCasoContenido() {
   const puedePosventa = puedeGerente(roles) || puedeCoordinador(roles);
   const puedeAnular = puedeGerente(roles) || puedeCoordinador(roles);
   const puedeReabrir = puedeCoordinador(roles);
+  // Coordinador, gerente o superadmin; nunca en un caso cerrado o anulado.
+  const puedePrioridad =
+    (puedeCoordinador(roles) || puedeGerente(roles)) && caso.estado !== 'cerrado' && caso.estado !== 'anulado';
   const esTecnicoDelCaso = esTecnicoDelCasoValor === true;
   const visitaAbierta = caso.visitas.some((visita) => !visita.cerrado && visita.hora_llegada === null);
   const ultimaVisita = caso.visitas.length > 0 ? caso.visitas[caso.visitas.length - 1] : null;
@@ -137,6 +141,8 @@ function DetalleCasoContenido() {
         consulta={consulta}
         pestana={pestana}
         onPestana={setPestana}
+        puedePrioridad={puedePrioridad}
+        onPrioridad={(nueva) => void ejecutarAccion(() => cambiar_prioridad(caso.id, nueva))}
         acciones={
           <AccionesDetalle
             caso={caso}
