@@ -33,7 +33,7 @@ export function FichaDetalle({ caso, contacto }: { caso: CasoDetalle; contacto: 
         <Fila etiqueta="Sede">{valor(caso.sede_nombre)}</Fila>
         <Fila etiqueta="Dirección">
           {valor(caso.sede_direccion)}
-          {caso.sede_distrito ? `, ${caso.sede_distrito}` : ''}
+          {caso.ubicacion || caso.sede_distrito ? `, ${caso.ubicacion || caso.sede_distrito}` : ''}
         </Fila>
         {caso.sede_referencia ? <Fila etiqueta="Referencia">{caso.sede_referencia}</Fila> : null}
       </Bloque>

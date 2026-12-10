@@ -44,3 +44,17 @@ export const ESTADOS_FILTRO: EstadoCaso[] = [
   'cerrado',
   'anulado',
 ];
+
+/**
+ * Etiqueta de prioridad: solo se muestra si es urgente, en rojo y con la
+ * palabra (nunca solo el color). Normal no muestra nada, para no llenar la lista.
+ */
+export function PrioridadBadge({ prioridad }: { prioridad?: string | null }) {
+  if (prioridad !== 'urgente') return null;
+  return (
+    <Badge className="h-6 gap-1 border-0 bg-destructive px-2.5 text-xs font-bold whitespace-nowrap text-white">
+      <span aria-hidden>!</span>
+      Urgente
+    </Badge>
+  );
+}

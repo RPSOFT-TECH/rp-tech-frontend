@@ -99,6 +99,7 @@ export function descargarExcel(casos: CasoLista[]) {
     caso.cliente_ruc || '—',
     caso.sede_nombre,
     caso.sede_direccion,
+    caso.ubicacion || '—',
     caso.equipo_serie,
     caso.equipo_modelo,
     caso.tipo_servicio_nombre,
@@ -109,6 +110,7 @@ export function descargarExcel(casos: CasoLista[]) {
     caso.fecha_programada || '—',
     caso.hora_programada || '—',
     etiquetaEstado(caso.estado),
+    caso.prioridad === 'urgente' ? 'Urgente' : 'Normal',
     caso.reaperturas > 0 ? 'Reabierto' : '',
   ]);
 
@@ -120,6 +122,7 @@ export function descargarExcel(casos: CasoLista[]) {
     'RUC',
     'Sede',
     'Dirección sede',
+    'Ubicación',
     'Serie equipo',
     'Modelo equipo',
     'Tipo servicio',
@@ -130,6 +133,7 @@ export function descargarExcel(casos: CasoLista[]) {
     'Fecha visita',
     'Hora visita',
     'Estado',
+    'Prioridad',
     'Reabierto',
   ];
 

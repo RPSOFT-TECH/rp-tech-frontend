@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
+import { CamposUbicacion, useCiudades } from '@/components/ubicacion/CamposUbicacion';
 
 interface ModalSedeProps {
   abierto: boolean;
@@ -26,6 +27,8 @@ function FormularioSede({ clienteId, onCerrar, onCreada }: Omit<ModalSedeProps, 
   const [nombre, setNombre] = useState('');
   const [direccion, setDireccion] = useState('');
   const [distrito, setDistrito] = useState('');
+  const [ciudadId, setCiudadId] = useState('');
+  const ciudades = useCiudades();
   const [referencia, setReferencia] = useState('');
   const [principal, setPrincipal] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,6 +44,7 @@ function FormularioSede({ clienteId, onCerrar, onCreada }: Omit<ModalSedeProps, 
       distrito,
       referencia,
       principal,
+      ciudad_id: ciudadId || null,
     });
     setGuardando(false);
     if (!resultado.ok) {
@@ -61,7 +65,7 @@ function FormularioSede({ clienteId, onCerrar, onCreada }: Omit<ModalSedeProps, 
     >
       <Campo id="sede_nombre" label="Nombre" value={nombre} onChange={setNombre} />
       <Campo id="sede_direccion" label="Dirección" value={direccion} onChange={setDireccion} />
-      <Campo id="sede_distrito" label="Distrito" value={distrito} onChange={setDistrito} />
+      <CamposUbicacion ciudades={ciudades} ciudadId={ciudadId} distrito={distrito} onCiudad={setCiudadId} onDistrito={setDistrito} />
       <Campo id="sede_referencia" label="Referencia" value={referencia} onChange={setReferencia} />
       <label className="flex items-center gap-2 min-h-11 text-sm text-foreground">
         <input type="checkbox" checked={principal} onChange={(e) => setPrincipal(e.target.checked)} className="size-4" />

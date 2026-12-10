@@ -41,6 +41,7 @@ function ListaCasosContenido() {
   const clienteFiltro = searchParams.get('cliente_id') || 'todos';
   const tipoFiltro = searchParams.get('tipo_servicio_id') || 'todos';
   const modalidadFiltro = searchParams.get('modalidad_id') || 'todos';
+  const prioridadFiltro = searchParams.get('prioridad') || 'todos';
   const fechaDesde = searchParams.get('fecha_desde') || '';
   const fechaHasta = searchParams.get('fecha_hasta') || '';
   const [busqueda, setBusqueda] = useState(searchParams.get('q') || '');
@@ -64,6 +65,7 @@ function ListaCasosContenido() {
         tecnico_id: tecnicoFiltro !== 'todos' ? tecnicoFiltro : undefined,
         cliente_id: clienteFiltro !== 'todos' ? clienteFiltro : undefined,
         tipo_servicio_id: tipoFiltro !== 'todos' ? tipoFiltro : undefined,
+        prioridad: prioridadFiltro !== 'todos' ? prioridadFiltro : undefined,
         fecha_desde: fechaDesde || undefined,
         fecha_hasta: fechaHasta || undefined,
         q: busquedaDebounce || undefined,
@@ -81,7 +83,7 @@ function ListaCasosContenido() {
     return () => {
       activo = false;
     };
-  }, [estadoFiltro, tecnicoFiltro, clienteFiltro, tipoFiltro, modalidadFiltro, fechaDesde, fechaHasta, busquedaDebounce]);
+  }, [estadoFiltro, tecnicoFiltro, clienteFiltro, tipoFiltro, modalidadFiltro, prioridadFiltro, fechaDesde, fechaHasta, busquedaDebounce]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -150,6 +152,7 @@ function ListaCasosContenido() {
         clienteId={clienteFiltro}
         tipoServicioId={tipoFiltro}
         modalidadId={modalidadFiltro}
+        prioridad={prioridadFiltro}
         tecnicos={tecnicosLista}
         clientes={clientesLista}
         tiposServicio={tiposServicio}

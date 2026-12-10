@@ -109,6 +109,12 @@ export function HistorialDetalle({ caso }: { caso: CasoDetalle }) {
       titulo: h.estado_anterior ? `${etiquetaEstado(h.estado_anterior)} → ${etiquetaEstado(h.estado_nuevo)}` : etiquetaEstado(h.estado_nuevo),
       detalle: h.motivo,
     })),
+    ...(caso.historial_prioridad ?? []).map((h) => ({
+      id: h.id,
+      fecha: h.fecha,
+      titulo: `Prioridad: ${h.anterior === 'urgente' ? 'Urgente' : 'Normal'} → ${h.nueva === 'urgente' ? 'Urgente' : 'Normal'}`,
+      detalle: null as string | null,
+    })),
     ...caso.posventas.map((p) => ({
       id: p.id,
       fecha: p.fecha,

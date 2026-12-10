@@ -14,6 +14,7 @@ export const nuevoCasoSchema = z.object({
   modo_sugerido_id: z.string().optional(),
   modo_servicio_id: z.string().min(1, 'Elige el modo de servicio'),
   motivo_cambio_modo: z.string().optional(),
+  prioridad: z.enum(['normal', 'urgente']),
   incidencia: z.string().refine((val) => val.trim().length >= 5, {
     message: 'Describe la incidencia',
   }),

@@ -26,6 +26,7 @@ export interface FiltrosCasosLista {
   tipo_servicio_id?: string;
   fecha_desde?: string;
   fecha_hasta?: string;
+  prioridad?: string;
 }
 
 const OFICINA: RolCodigo[] = ['superadmin', 'gerente', 'coordinador', 'consulta'];

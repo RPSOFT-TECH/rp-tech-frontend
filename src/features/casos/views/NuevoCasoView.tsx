@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useLayoutEffect, useState, useTransition } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import { crear_caso, programar_visita, tecnicos } from '@/lib/datos/actions';
@@ -21,6 +21,7 @@ import { useRegistrarTitulo } from '@/components/layout/header/PageTitleContext'
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Segmentado } from '@/components/ui/segmentado';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
 const programacionVacia: ProgramacionVisita = {
@@ -106,8 +107,10 @@ function FormularioNuevoCaso({
       modo_sugerido_id: '',
       modo_servicio_id: '',
       motivo_cambio_modo: '',
+      prioridad: 'normal',
     },
   });
+  const prioridad = useWatch({ control: form.control, name: 'prioridad' });
 
   const datos = useNuevoCasoForm(form.setValue, origenId);
 
@@ -144,6 +147,7 @@ function FormularioNuevoCaso({
       modo_servicio_id: values.modo_servicio_id,
       motivo_cambio_modo: values.motivo_cambio_modo || null,
       caso_origen_id: datos.casoOrigenId,
+      prioridad: values.prioridad,
     });
 
     if (!resultado.ok) {
@@ -228,8 +232,8 @@ function FormularioNuevoCaso({
       <form onSubmit={form.handleSubmit(onSubmit, irAlPrimerError)} noValidate>
         <div className="rounded-xl border border-border bg-card shadow-sm">
           <div className="grid grid-cols-1 gap-4 p-4 md:grid-cols-12 md:gap-x-4 md:gap-y-4 md:p-6">
-            {/* ── Fila 0: N° de Caso + Fecha y Hora ── */}
-            <div className="space-y-1.5 md:col-span-6">
+            {/* ── Fila 0: N° de Caso + Fecha y Hora + Prioridad ── */}
+            <div className="space-y-1.5 md:col-span-4">
               <Label htmlFor="num_caso">N°de Caso</Label>
               <Input
                 id="num_caso"
@@ -239,13 +243,26 @@ function FormularioNuevoCaso({
               />
             </div>
 
-            <div className="space-y-1.5 md:col-span-6">
+            <div className="space-y-1.5 md:col-span-4">
               <Label htmlFor="fecha_hora">Fecha y Hora</Label>
               <Input
                 id="fecha_hora"
                 value={fechaHoraActual || 'Hora de Lima'}
                 disabled
                 className="bg-muted text-muted-foreground"
+              />
+            </div>
+
+            <div className="space-y-1.5 md:col-span-4">
+              <Label>Prioridad</Label>
+              <Segmentado
+                ariaLabel="Prioridad del caso"
+                value={prioridad}
+                onChange={(valor) => form.setValue('prioridad', valor, { shouldDirty: true })}
+                opciones={[
+                  { value: 'normal', label: 'Normal' },
+                  { value: 'urgente', label: 'Urgente', tono: 'alerta' },
+                ]}
               />
             </div>
 

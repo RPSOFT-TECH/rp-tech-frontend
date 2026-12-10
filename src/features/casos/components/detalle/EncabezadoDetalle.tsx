@@ -3,9 +3,10 @@ import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { diaLegible } from '../lista/bandejas';
-import type { CasoDetalle } from '@/lib/datos/actions';
+import type { CasoDetalle, Prioridad } from '@/lib/datos/actions';
 import { Badge } from '@/components/ui';
-import { EstadoBadge } from '../EstadoCaso';
+import { Segmentado } from '@/components/ui/segmentado';
+import { EstadoBadge, PrioridadBadge } from '../EstadoCaso';
 import { fechaHoraLima, horaLima } from './formato';
 
 export function EncabezadoDetalle({
@@ -14,18 +15,26 @@ export function EncabezadoDetalle({
   acciones,
   pestana,
   onPestana,
+  puedePrioridad = false,
+  onPrioridad,
 }: {
   caso: CasoDetalle;
   consulta: string;
   acciones: ReactNode;
   pestana: string;
   onPestana: (clave: string) => void;
+  puedePrioridad?: boolean;
+  onPrioridad?: (prioridad: Prioridad) => void;
 }) {
   const ultima = caso.visitas.length > 0 ? caso.visitas[caso.visitas.length - 1] : null;
   const pestanas = [
     { clave: 'resumen', etiqueta: 'Resumen' },
     { clave: 'visitas', etiqueta: 'Visitas y reportes', total: caso.visitas.length },
-    { clave: 'historial', etiqueta: 'Historial', total: caso.historial_estados.length + caso.posventas.length },
+    {
+      clave: 'historial',
+      etiqueta: 'Historial',
+      total: caso.historial_estados.length + caso.posventas.length + (caso.historial_prioridad?.length ?? 0),
+    },
   ];
   return (
     <div className="-mx-4 -mt-4 mb-5 border-b border-border bg-card px-4 pt-4 sm:-mx-6 sm:-mt-6 sm:px-6 sm:pt-5">
@@ -39,6 +48,22 @@ export function EncabezadoDetalle({
             <div className="flex flex-wrap items-center gap-2.5">
               <h2 className="text-2xl font-bold tracking-tight text-foreground tabular-nums">{caso.numero}</h2>
               <EstadoBadge estado={caso.estado} />
+              {puedePrioridad && onPrioridad ? (
+                <Segmentado<Prioridad>
+                  ariaLabel="Prioridad del caso"
+                  className="w-48 shrink-0"
+                  value={caso.prioridad ?? 'normal'}
+                  onChange={(valor) => {
+                    if (valor !== (caso.prioridad ?? 'normal')) onPrioridad(valor);
+                  }}
+                  opciones={[
+                    { value: 'normal', label: 'Normal' },
+                    { value: 'urgente', label: 'Urgente', tono: 'alerta' },
+                  ]}
+                />
+              ) : (
+                <PrioridadBadge prioridad={caso.prioridad} />
+              )}
               {caso.reaperturas > 0 && (
                 <Badge className="h-6 border-0 bg-estado-por px-2.5 text-xs font-semibold text-estado-por-fg">
                   Reabierto {caso.reaperturas} {caso.reaperturas > 1 ? 'veces' : 'vez'}
@@ -62,7 +87,11 @@ export function EncabezadoDetalle({
           </div>
         )}
         <dl className="grid grid-cols-1 overflow-hidden rounded-xl border border-border bg-muted/50 sm:grid-cols-2 lg:grid-cols-4">
-          <Dato titulo="Cliente" valor={caso.cliente_razon_social} detalle={[caso.sede_nombre, caso.sede_distrito].filter(Boolean).join(' · ')} />
+          <Dato
+            titulo="Cliente"
+            valor={caso.ubicacion ? `${caso.cliente_razon_social} (${caso.ubicacion})` : caso.cliente_razon_social}
+            detalle={[caso.sede_nombre, caso.sede_distrito].filter(Boolean).join(' · ')}
+          />
           <Dato
             titulo="Equipo"
             valor={<span className="font-mono text-[13px]">{caso.equipo_serie}</span>}

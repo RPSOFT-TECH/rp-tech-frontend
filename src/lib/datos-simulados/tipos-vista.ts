@@ -1,4 +1,4 @@
-import type {
+import type { HistorialPrioridad,
   Adjunto,
   Caso,
   Catalogo,
@@ -20,6 +20,8 @@ export interface CasoLista extends Caso {
   sede_direccion: string;
   sede_distrito: string;
   sede_referencia: string | null;
+  /** Distrito en Lima, ciudad fuera de Lima (RPT-S5-T07). */
+  ubicacion?: string;
   contacto_nombre: string;
   contacto_cargo: string | null;
   equipo_serie: string;
@@ -73,6 +75,8 @@ export interface MiServicio {
   sede_direccion: string;
   sede_distrito: string;
   sede_referencia: string | null;
+  /** Distrito en Lima, ciudad fuera de Lima (RPT-S5-T07). */
+  ubicacion?: string;
   tipo_servicio_nombre: string;
   modalidad_nombre: string;
   modo_servicio_nombre: string;
@@ -152,6 +156,8 @@ export interface CasoDetalle extends Caso {
   sede_direccion: string;
   sede_distrito: string;
   sede_referencia: string | null;
+  /** Distrito en Lima, ciudad fuera de Lima (RPT-S5-T07). */
+  ubicacion?: string;
   contacto_nombre: string;
   contacto_cargo: string | null;
   contacto_telefono: string | null;
@@ -168,6 +174,7 @@ export interface CasoDetalle extends Caso {
   caso_origen_numero: string | null;
   visitas: VisitaDetalle[];
   historial_estados: HistorialEstado[];
+  historial_prioridad?: HistorialPrioridad[];
   posventas: Posventa[];
   envios: EnvioReporte[];
 }

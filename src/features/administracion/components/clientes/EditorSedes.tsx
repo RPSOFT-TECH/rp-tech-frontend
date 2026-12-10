@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { crear_sede, guardar_sede, type Sede, eliminar_sede } from '@/lib/datos/actions';
+import { crear_sede, guardar_sede, type Ciudad, type Sede, eliminar_sede } from '@/lib/datos/actions';
 import { Button, Modal } from '@/components/ui';
+import { CamposUbicacion, ubicacionTexto, useCiudades } from '@/components/ubicacion/CamposUbicacion';
 import { claseCampo } from '../comun/clases';
 import { Etiqueta, FilaEditable, ListaEditable } from '../comun/ListaEditable';
 import { useEliminar, usePuedeBorrar } from '../comun/useEliminar';
@@ -13,6 +14,7 @@ export function EditorSedes({ clienteId, sedes, onCambio }: { clienteId: string;
   const puedeBorrar = usePuedeBorrar();
   const { pedir, modal } = useEliminar(eliminar_sede, onCambio, 'Sede eliminada');
   const [editando, setEditando] = useState<Sede | null>(null);
+  const ciudades = useCiudades();
 
   const desactivar = async (sede: Sede) => {
     const resultado = await guardar_sede({ ...sede, activo: !sede.activo });
@@ -31,7 +33,7 @@ export function EditorSedes({ clienteId, sedes, onCambio }: { clienteId: string;
             key={sede.id}
             titulo={sede.nombre}
             etiquetas={sede.principal ? <Etiqueta tono="azul">Principal</Etiqueta> : null}
-            detalle={`${sede.direccion}, ${sede.distrito}${sede.referencia ? ` · ${sede.referencia}` : ''}`}
+            detalle={`${sede.direccion}, ${ubicacionTexto(ciudades.find((c) => c.id === sede.ciudad_id), sede.distrito)}${sede.referencia ? ` · ${sede.referencia}` : ''}`}
             activo={sede.activo}
             onActivo={() => void desactivar(sede)}
             onEditar={() => { setEditando(sede); setAbierto(true); }}
@@ -45,6 +47,7 @@ export function EditorSedes({ clienteId, sedes, onCambio }: { clienteId: string;
           <FormularioSede
             clienteId={clienteId}
             sede={editando}
+            ciudades={ciudades}
             onListo={() => {
               setAbierto(false);
               onCambio();
@@ -56,15 +59,28 @@ export function EditorSedes({ clienteId, sedes, onCambio }: { clienteId: string;
   );
 }
 
-function FormularioSede({ clienteId, sede, onListo }: { clienteId: string; sede: Sede | null; onListo: () => void }) {
+function FormularioSede({
+  clienteId,
+  sede,
+  ciudades,
+  onListo,
+}: {
+  clienteId: string;
+  sede: Sede | null;
+  ciudades: Ciudad[];
+  onListo: () => void;
+}) {
   const [error, setError] = useState<string | null>(null);
+  const [ciudadId, setCiudadId] = useState(sede?.ciudad_id ?? '');
+  const [distrito, setDistrito] = useState(sede?.distrito ?? '');
   const guardar = async (evento: React.FormEvent<HTMLFormElement>) => {
     evento.preventDefault();
     const datos = new FormData(evento.currentTarget);
     const comun = {
       nombre: String(datos.get('nombre') ?? ''),
       direccion: String(datos.get('direccion') ?? ''),
-      distrito: String(datos.get('distrito') ?? ''),
+      distrito,
+      ciudad_id: ciudadId || null,
       referencia: String(datos.get('referencia') ?? ''),
       principal: datos.get('principal') === 'on',
     };
@@ -82,7 +98,7 @@ function FormularioSede({ clienteId, sede, onListo }: { clienteId: string; sede:
     <form className="space-y-3" onSubmit={(e) => void guardar(e)}>
       <Campo nombre="nombre" label="Nombre" valor={sede?.nombre ?? ''} />
       <Campo nombre="direccion" label="Dirección" valor={sede?.direccion ?? ''} />
-      <Campo nombre="distrito" label="Distrito" valor={sede?.distrito ?? ''} />
+      <CamposUbicacion ciudades={ciudades} ciudadId={ciudadId} distrito={distrito} onCiudad={setCiudadId} onDistrito={setDistrito} />
       <Campo nombre="referencia" label="Referencia" valor={sede?.referencia ?? ''} />
       <label className="flex items-center gap-2 min-h-11 text-sm">
         <input type="checkbox" name="principal" defaultChecked={sede?.principal ?? false} className="size-4" />
