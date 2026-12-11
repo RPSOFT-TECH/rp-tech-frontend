@@ -54,6 +54,7 @@ No se necesitan contraseñas para esta demostración local. Los roles deben cone
 4. **Validación:** en Memorándums, abre uno Por validar. Gerencia pulsa **Validar** para pasar a Por imprimir o **Anular** con motivo antes de que se imprima.
 5. **Impresión y entrega:** registra la impresión de un memorándum validado. Luego coordinación registra fecha/hora de recepción y adjunta el cargo firmado; si la persona se negó a firmar, marca la casilla e indica un testigo.
 6. **Cierre:** registra la explicación en texto o foto. Gerencia puede marcar Firme o Sin efecto una vez registrada la explicación o vencido el plazo. Sin efecto deja de contar para el art. 28.
+7. **Filtros:** Impresos muestra memorándums en estado Impreso; Por entregar limita esos registros a los que no tienen fecha de entrega.
 
 ## Mocks y trabajo pendiente del backend
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ConfirmarDialog } from '@/components/ui/ConfirmarDialog';
 import { VistaCargando, VistaError } from '@/components/ui/EstadoVista';
+import { botonPrimario } from '@/components/ui/botones';
 import { ConfiguracionWhatsAppPlaceholder } from '@/components/sinot/WhatsAppPendiente';
 import {
   guardarConfiguracionSinot,
@@ -74,7 +75,7 @@ export function ConfiguracionPage() {
   };
 
   const vistaPrevia = formato.replaceAll('AAAA', anioActualLima()).replaceAll('NNNN', '0001');
-  if (cargando && !configuracion) return <VistaCargando mensaje="Cargando configuración..." />;
+  if (cargando) return <VistaCargando mensaje="Cargando configuración..." />;
   if (error && !configuracion)
     return <VistaError mensaje={error} onReintentar={() => void cargar()} />;
 
@@ -139,53 +140,105 @@ export function ConfiguracionPage() {
           </section>
           <section className="rounded-xl border border-slate-200 bg-white p-3">
             <h2 className="mb-2 text-sm font-bold">Reglas por vez</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 text-xs">
-                  <tr>
-                    <th className="px-2 py-2">Ocurrencia</th>
-                    <th className="px-2 py-2">Acción</th>
-                    <th className="px-2 py-2">Días descuento</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
+            {reglas.length ? (
+              <>
+                <div className="overflow-x-auto">
+                  <table className="hidden w-full text-left text-sm md:table">
+                    <thead className="bg-slate-50 text-xs">
+                      <tr>
+                        <th className="px-2 py-2">Ocurrencia</th>
+                        <th className="px-2 py-2">Acción</th>
+                        <th className="px-2 py-2">Días descuento</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {reglas.map((regla) => (
+                        <tr key={regla.id}>
+                          <td className="px-2 py-2">
+                            {regla.vez === 4 ? '4.ª o más' : `${regla.vez}.ª`}
+                          </td>
+                          <td className="px-2 py-2">
+                            <label className="sr-only" htmlFor={`accion-regla-${regla.id}`}>
+                              Acción para {regla.vez === 4 ? '4.ª o más' : `${regla.vez}.ª`}
+                            </label>
+                            <select
+                              id={`accion-regla-${regla.id}`}
+                              value={regla.accion}
+                              onChange={(event) =>
+                                actualizarAccion(regla.id, event.target.value as AccionRegla)
+                              }
+                              className={campo}
+                            >
+                              {acciones.map((accion) => (
+                                <option key={accion.id} value={accion.id}>
+                                  {accion.etiqueta}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="px-2 py-2">
+                            <input
+                              aria-label={`Días descuento vez ${regla.vez}`}
+                              readOnly
+                              value={0}
+                              className={`${campo} w-20 bg-slate-50`}
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <ul className="space-y-2 md:hidden" aria-label="Reglas por vez">
                   {reglas.map((regla) => (
-                    <tr key={regla.id}>
-                      <td className="px-2 py-2">
-                        {regla.vez === 4 ? '4.ª o más' : `${regla.vez}.ª`}
-                      </td>
-                      <td className="px-2 py-2">
-                        <label className="sr-only" htmlFor={`accion-regla-${regla.id}`}>
-                          Acción para {regla.vez === 4 ? '4.ª o más' : `${regla.vez}.ª`}
-                        </label>
-                        <select
-                          id={`accion-regla-${regla.id}`}
-                          value={regla.accion}
-                          onChange={(event) =>
-                            actualizarAccion(regla.id, event.target.value as AccionRegla)
-                          }
-                          className={campo}
+                    <li
+                      key={regla.id}
+                      className="grid grid-cols-2 items-center gap-2 rounded-lg border border-slate-200 p-3"
+                    >
+                      <div>
+                        <p className="text-sm font-semibold">
+                          {regla.vez === 4 ? '4.ª o más' : `${regla.vez}.ª ocurrencia`}
+                        </p>
+                        <label
+                          htmlFor={`accion-regla-movil-${regla.id}`}
+                          className="text-xs text-slate-600"
                         >
-                          {acciones.map((accion) => (
-                            <option key={accion.id} value={accion.id}>
-                              {accion.etiqueta}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="px-2 py-2">
-                        <input
-                          aria-label={`Días descuento vez ${regla.vez}`}
-                          readOnly
-                          value={0}
-                          className={`${campo} w-20 bg-slate-50`}
-                        />
-                      </td>
-                    </tr>
+                          Acción
+                        </label>
+                      </div>
+                      <select
+                        id={`accion-regla-movil-${regla.id}`}
+                        value={regla.accion}
+                        onChange={(event) =>
+                          actualizarAccion(regla.id, event.target.value as AccionRegla)
+                        }
+                        className={campo}
+                      >
+                        {acciones.map((accion) => (
+                          <option key={accion.id} value={accion.id}>
+                            {accion.etiqueta}
+                          </option>
+                        ))}
+                      </select>
+                      <label
+                        htmlFor={`descuento-regla-movil-${regla.id}`}
+                        className="text-xs text-slate-600"
+                      >
+                        Días descuento
+                      </label>
+                      <input
+                        id={`descuento-regla-movil-${regla.id}`}
+                        readOnly
+                        value={0}
+                        className={`${campo} bg-slate-50`}
+                      />
+                    </li>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                </ul>
+              </>
+            ) : (
+              <p className="text-sm text-slate-600">No hay reglas configuradas.</p>
+            )}
           </section>
           <section className="rounded-xl border border-slate-200 bg-white p-3">
             <h2 className="text-sm font-bold">Límites de tramos (solo lectura)</h2>
@@ -208,11 +261,7 @@ export function ConfiguracionPage() {
             </section>
           )}
           <div className="flex justify-end">
-            <button
-              type="submit"
-              disabled={procesando}
-              className="min-h-10 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
-            >
+            <button type="submit" disabled={procesando || cargando} className={botonPrimario}>
               Guardar configuración
             </button>
           </div>

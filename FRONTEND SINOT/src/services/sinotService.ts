@@ -21,7 +21,14 @@ import type {
   TipoNovedad,
   UsuarioSesion,
 } from '@/types/sinot';
-import { ahoraLimaISO, periodoMesLima, siguienteDiaLaboralISO } from '@/utils/fechaLima';
+import {
+  ahoraLimaISO,
+  hoyLimaISO,
+  periodoMesLima,
+  periodoSemanaLima,
+  rangoSemanaLima,
+  siguienteDiaLaboralISO,
+} from '@/utils/fechaLima';
 import { obtenerSupabase } from './supabaseClient';
 
 const BUCKET_DOCUMENTOS = 'sinot-documentos';
@@ -291,7 +298,7 @@ export async function listarMemorandums(
       case 'impresos':
         return lista.filter((m) => m.estado === 'impreso');
       case 'por_entregar':
-        return lista.filter((m) => m.estado === 'impreso');
+        return lista.filter((m) => m.estado === 'impreso' && !m.entregado_en);
       case 'plazo_vencido':
         return lista.filter((m) => m.estado === 'entregado' && m.plazo_explicacion_vencido);
       case 'entregados':
@@ -306,12 +313,41 @@ export async function listarMemorandums(
         return lista;
     }
   }
-  // TODO(backend): consultar sinot_memorandums con filtro por estado/plazo y empresa_id.
   const sb = obtenerSupabase();
-  const { data, error } = await sb
-    .from('sinot_memorandums')
-    .select('*')
-    .order('creado_en', { ascending: false });
+  let query = sb.from('sinot_memorandums').select('*');
+  switch (filtro) {
+    case 'por_validar':
+      query = query.eq('estado', 'por_validar');
+      break;
+    case 'por_imprimir':
+      query = query.eq('estado', 'por_imprimir');
+      break;
+    case 'impresos':
+      query = query.eq('estado', 'impreso');
+      break;
+    case 'por_entregar':
+      // TODO(backend): confirmar que entregado_en sea el criterio canónico persistido.
+      query = query.eq('estado', 'impreso').is('entregado_en', null);
+      break;
+    case 'plazo_vencido':
+      query = query.eq('estado', 'entregado').eq('plazo_explicacion_vencido', true);
+      break;
+    case 'entregados':
+      query = query.eq('estado', 'entregado');
+      break;
+    case 'firme':
+      query = query.eq('estado', 'firme');
+      break;
+    case 'sin_efecto':
+      query = query.eq('estado', 'sin_efecto');
+      break;
+    case 'anulado':
+      query = query.eq('estado', 'anulado');
+      break;
+    case 'todos':
+      break;
+  }
+  const { data, error } = await query.order('creado_en', { ascending: false });
   if (error) throw new Error(error.message);
   return (data ?? []) as SinotMemorandum[];
 }
@@ -535,6 +571,9 @@ export async function cerrarMemorandum(
     if (mem.estado !== 'entregado') {
       throw new Error('Solo se puede cerrar un memorándum que ya fue entregado.');
     }
+    if (!mem.explicacion?.trim() && !mem.explicacion_foto_ruta && !mem.plazo_explicacion_vencido) {
+      throw new Error('Registra la explicación o espera a que venza el plazo antes de cerrar.');
+    }
     const antes = { estado: mem.estado };
     mem.estado = resultado;
     mem.resultado_por = sesionActualMock.nombre_completo;
@@ -560,7 +599,12 @@ export async function obtenerHistorialPersona(
     exigirRol(['superadmin', 'gerente', 'coordinador'], 'ver historial por persona');
     const persona = estadoMock.personas.find((p) => p.id === personaId);
     if (!persona) throw new Error('Persona no encontrada.');
-    const periodo = periodoMesLima();
+    const hoy = hoyLimaISO();
+    const periodoConfigurado = estadoMock.configuracion.periodo_conteo;
+    const rango = periodoConfigurado === 'semana' ? rangoSemanaLima(hoy) : null;
+    const periodo = periodoConfigurado === 'semana' ? periodoSemanaLima(hoy) : periodoMesLima(hoy);
+    const perteneceAlPeriodo = (fecha: string) =>
+      rango ? fecha >= rango.inicio && fecha <= rango.fin : fecha.startsWith(periodo);
     const tardanzas = estadoMock.tardanzas
       .filter((t) => t.persona_id === personaId)
       .sort((a, b) => b.fecha.localeCompare(a.fecha));
@@ -572,7 +616,7 @@ export async function obtenerHistorialPersona(
     const eventos = estadoMock.eventos.filter((e) => idsRelacionados.has(e.registro_id));
     const conteoPeriodo = tardanzas.filter(
       (t) =>
-        t.periodo === periodo &&
+        perteneceAlPeriodo(t.fecha) &&
         t.tramo !== 'a_tiempo' &&
         t.estado !== 'anulada' &&
         t.estado !== 'por_decidir' &&

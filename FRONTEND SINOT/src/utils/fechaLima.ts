@@ -72,3 +72,15 @@ export function anioActualLima(): string {
 export function periodoMesLima(fechaISO = hoyLimaISO()): string {
   return fechaISO.slice(0, 7);
 }
+
+export function rangoSemanaLima(fechaISO = hoyLimaISO()): { inicio: string; fin: string } {
+  const fecha = parseISO(fechaISO);
+  const dia = getISODay(fecha);
+  const inicio = format(addDays(fecha, 1 - dia), 'yyyy-MM-dd');
+  return { inicio, fin: format(addDays(parseISO(inicio), 5), 'yyyy-MM-dd') };
+}
+
+export function periodoSemanaLima(fechaISO = hoyLimaISO()): string {
+  const { inicio, fin } = rangoSemanaLima(fechaISO);
+  return `${formatearFechaCortaLima(inicio)} – ${formatearFechaCortaLima(fin)}`;
+}

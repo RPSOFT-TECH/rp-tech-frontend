@@ -1,4 +1,5 @@
 import { AlertCircle, Inbox, Loader2, RefreshCw } from 'lucide-react';
+import { botonSecundario } from './botones';
 
 export function VistaCargando({ mensaje = 'Cargando información...' }: { mensaje?: string }) {
   return (
@@ -32,11 +33,7 @@ export function VistaError({
         </div>
       </div>
       {onReintentar && (
-        <button
-          type="button"
-          onClick={onReintentar}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100"
-        >
+        <button type="button" onClick={onReintentar} className={botonSecundario}>
           <RefreshCw className="size-3.5" aria-hidden="true" />
           <span>Reintentar</span>
         </button>

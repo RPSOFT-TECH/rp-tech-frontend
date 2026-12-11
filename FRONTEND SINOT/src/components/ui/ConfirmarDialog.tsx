@@ -1,5 +1,6 @@
 import { Loader2 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { botonPeligro, botonPrimario, botonSecundario } from './botones';
 
 interface ConfirmarDialogProps {
   abierto: boolean;
@@ -8,6 +9,7 @@ interface ConfirmarDialogProps {
   textoConfirmar?: string;
   variante?: 'peligro' | 'primario';
   procesando?: boolean;
+  confirmarDeshabilitado?: boolean;
   detalle?: ReactNode;
   onConfirmar: () => void;
   onCancelar: () => void;
@@ -20,16 +22,14 @@ export function ConfirmarDialog({
   textoConfirmar = 'Confirmar',
   variante = 'primario',
   procesando = false,
+  confirmarDeshabilitado = false,
   detalle,
   onConfirmar,
   onCancelar,
 }: ConfirmarDialogProps) {
   if (!abierto) return null;
 
-  const btnCls =
-    variante === 'peligro'
-      ? 'bg-rose-600 hover:bg-rose-700 text-white'
-      : 'bg-blue-700 hover:bg-blue-800 text-white';
+  const btnCls = variante === 'peligro' ? botonPeligro : botonPrimario;
 
   return (
     <div
@@ -49,15 +49,15 @@ export function ConfirmarDialog({
             type="button"
             disabled={procesando}
             onClick={onCancelar}
-            className="min-h-10 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            className={botonSecundario}
           >
             Cancelar
           </button>
           <button
             type="button"
-            disabled={procesando}
+            disabled={procesando || confirmarDeshabilitado}
             onClick={onConfirmar}
-            className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50 ${btnCls}`}
+            className={btnCls}
           >
             {procesando && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
             <span>{textoConfirmar}</span>

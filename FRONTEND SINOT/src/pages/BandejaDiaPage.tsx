@@ -3,6 +3,7 @@ import { Plus, X } from 'lucide-react';
 import { ConfirmarDialog } from '@/components/ui/ConfirmarDialog';
 import { AccionBadge, EstadoTardanzaBadge, TramoBadge } from '@/components/ui/EstadoBadge';
 import { VistaCargando, VistaError, VistaVacia } from '@/components/ui/EstadoVista';
+import { botonPeligro, botonPrimario, botonSecundario } from '@/components/ui/botones';
 import {
   decidirTardanzaFueraDeHora,
   listarPersonasAsistencia,
@@ -25,9 +26,6 @@ type DecisionPendiente = { tardanza: SinotTardanza; decision: 'autorizada' | 'no
 
 const campo =
   'min-h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus-visible:outline-blue-700';
-const boton =
-  'inline-flex min-h-9 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50';
-
 export function BandejaDiaPage() {
   const [fecha, setFecha] = useState(hoyLimaISO());
   const [bandeja, setBandeja] = useState<BandejaDiaRespuesta | null>(null);
@@ -174,7 +172,7 @@ export function BandejaDiaPage() {
           </div>
           <button
             type="button"
-            className={boton}
+            className={botonSecundario}
             onClick={() => {
               setFechaNovedad(fecha);
               setNovedadAbierta(true);
@@ -231,7 +229,7 @@ export function BandejaDiaPage() {
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    className={`${boton} border-blue-700 bg-blue-700 text-white hover:bg-blue-800`}
+                    className={botonPrimario}
                     disabled={procesando}
                     onClick={() => setDecision({ tardanza, decision: 'autorizada' })}
                   >
@@ -239,7 +237,7 @@ export function BandejaDiaPage() {
                   </button>
                   <button
                     type="button"
-                    className={`${boton} border-rose-700 bg-rose-700 text-white hover:bg-rose-800`}
+                    className={botonPeligro}
                     disabled={procesando}
                     onClick={() => setDecision({ tardanza, decision: 'no_autorizada' })}
                   >
@@ -340,10 +338,15 @@ export function BandejaDiaPage() {
             </label>
             <select
               id="motivo-decision"
+              required
+              disabled={!catalogos?.motivos_decision.length}
               value={motivoDecision}
               onChange={(e) => setMotivoDecision(e.target.value)}
               className={campo}
             >
+              {!catalogos?.motivos_decision.length && (
+                <option value="">No hay motivos disponibles</option>
+              )}
               {catalogos?.motivos_decision.map((opcion) => (
                 <option key={opcion.id} value={opcion.id}>
                   {opcion.etiqueta}
@@ -371,7 +374,7 @@ export function BandejaDiaPage() {
               <button
                 type="button"
                 aria-label="Cerrar"
-                className={boton}
+                className={botonSecundario}
                 onClick={() => setNovedadAbierta(false)}
               >
                 <X className="size-4" />
@@ -388,6 +391,7 @@ export function BandejaDiaPage() {
                 onChange={(e) => setPersonaId(e.target.value)}
                 className={campo}
               >
+                {!personas.length && <option value="">No hay personas disponibles</option>}
                 {personas.map((persona) => (
                   <option key={persona.id} value={persona.id}>
                     {persona.nombre_completo}
@@ -401,10 +405,14 @@ export function BandejaDiaPage() {
               </label>
               <select
                 id="tipo-novedad"
+                required
                 value={tipo}
                 onChange={(e) => setTipo(e.target.value as TipoNovedad)}
                 className={campo}
               >
+                {!catalogos?.tipos_novedad.length && (
+                  <option value="">No hay tipos de novedad disponibles</option>
+                )}
                 {catalogos?.tipos_novedad.map((opcion) => (
                   <option key={opcion.id} value={opcion.id}>
                     {opcion.etiqueta}
@@ -447,10 +455,14 @@ export function BandejaDiaPage() {
               <select
                 id="motivo-novedad"
                 required
+                disabled={!catalogos?.motivos_novedad.length}
                 value={motivoNovedad}
                 onChange={(e) => setMotivoNovedad(e.target.value)}
                 className={campo}
               >
+                {!catalogos?.motivos_novedad.length && (
+                  <option value="">No hay motivos disponibles</option>
+                )}
                 {catalogos?.motivos_novedad.map((opcion) => (
                   <option key={opcion.id} value={opcion.id}>
                     {opcion.etiqueta}
@@ -470,16 +482,12 @@ export function BandejaDiaPage() {
               <button
                 type="button"
                 disabled={procesando}
-                className={boton}
+                className={botonSecundario}
                 onClick={() => setNovedadAbierta(false)}
               >
                 Cancelar
               </button>
-              <button
-                type="submit"
-                disabled={procesando}
-                className={`${boton} border-blue-700 bg-blue-700 text-white`}
-              >
+              <button type="submit" disabled={procesando} className={botonPrimario}>
                 Guardar novedad
               </button>
             </div>

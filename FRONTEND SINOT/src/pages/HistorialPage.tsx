@@ -5,6 +5,7 @@ import {
   TramoBadge,
 } from '@/components/ui/EstadoBadge';
 import { VistaCargando, VistaError, VistaVacia } from '@/components/ui/EstadoVista';
+import { botonPrimario } from '@/components/ui/botones';
 import { listarPersonasAsistencia, obtenerHistorialPersona } from '@/services/sinotService';
 import type { AsistenciaPersona, HistorialPersonaRespuesta } from '@/types/sinot';
 import { formatearFechaCortaLima, formatearFechaHoraLima } from '@/utils/fechaLima';
@@ -103,10 +104,14 @@ export function HistorialPage() {
           </label>
           <select
             id="seleccionar-persona"
-            value={personaId}
+            value={personasFiltradas.some((persona) => persona.id === personaId) ? personaId : ''}
+            disabled={!personasFiltradas.length}
             onChange={(event) => setPersonaId(event.target.value)}
             className={campo}
           >
+            {!personasFiltradas.length && (
+              <option value="">No hay coincidencias para la búsqueda</option>
+            )}
             {personasFiltradas.map((persona) => (
               <option key={persona.id} value={persona.id}>
                 {persona.nombre_completo}
@@ -116,7 +121,7 @@ export function HistorialPage() {
         </div>
         <button
           type="button"
-          className="min-h-10 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+          className={botonPrimario}
           onClick={() => void consultar()}
           disabled={!personaId || cargando}
         >
@@ -162,38 +167,60 @@ export function HistorialPage() {
             {historial.tardanzas.length === 0 ? (
               <VistaVacia titulo="No hay tardanzas registradas." />
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50">
-                    <tr>
-                      <th className="px-2 py-2">Fecha</th>
-                      <th className="px-2 py-2">Hora</th>
-                      <th className="px-2 py-2">Min.</th>
-                      <th className="px-2 py-2">Tramo</th>
-                      <th className="px-2 py-2">Vez / acción</th>
-                      <th className="px-2 py-2">Estado</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {historial.tardanzas.map((tardanza) => (
-                      <tr key={tardanza.id}>
-                        <td className="px-2 py-2">{formatearFechaCortaLima(tardanza.fecha)}</td>
-                        <td className="px-2 py-2">{tardanza.hora_ingreso}</td>
-                        <td className="px-2 py-2">{tardanza.minutos}</td>
-                        <td className="px-2 py-2">
-                          <TramoBadge tramo={tardanza.tramo} />
-                        </td>
-                        <td className="px-2 py-2">
-                          {tardanza.vez ?? '—'} · {tardanza.accion}
-                        </td>
-                        <td className="px-2 py-2">
-                          <EstadoTardanzaBadge estado={tardanza.estado} />
-                        </td>
+              <>
+                <div className="overflow-x-auto">
+                  <table className="hidden w-full text-left text-xs md:table">
+                    <thead className="bg-slate-50">
+                      <tr>
+                        <th className="px-2 py-2">Fecha</th>
+                        <th className="px-2 py-2">Hora</th>
+                        <th className="px-2 py-2">Min.</th>
+                        <th className="px-2 py-2">Tramo</th>
+                        <th className="px-2 py-2">Vez / acción</th>
+                        <th className="px-2 py-2">Estado</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {historial.tardanzas.map((tardanza) => (
+                        <tr key={tardanza.id}>
+                          <td className="px-2 py-2">{formatearFechaCortaLima(tardanza.fecha)}</td>
+                          <td className="px-2 py-2">{tardanza.hora_ingreso}</td>
+                          <td className="px-2 py-2">{tardanza.minutos}</td>
+                          <td className="px-2 py-2">
+                            <TramoBadge tramo={tardanza.tramo} />
+                          </td>
+                          <td className="px-2 py-2">
+                            {tardanza.vez ?? '—'} · {tardanza.accion}
+                          </td>
+                          <td className="px-2 py-2">
+                            <EstadoTardanzaBadge estado={tardanza.estado} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <ul className="space-y-2 md:hidden" aria-label="Tardanzas">
+                  {historial.tardanzas.map((tardanza) => (
+                    <li
+                      key={tardanza.id}
+                      className="space-y-1 rounded-lg border border-slate-200 p-3 text-xs"
+                    >
+                      <p className="font-semibold text-slate-900">
+                        {formatearFechaCortaLima(tardanza.fecha)} · {tardanza.hora_ingreso}
+                      </p>
+                      <p className="text-slate-700">
+                        {tardanza.minutos} min · {tardanza.vez ?? 'Sin ocurrencia'} ·{' '}
+                        {tardanza.accion}
+                      </p>
+                      <div className="flex flex-wrap gap-1">
+                        <TramoBadge tramo={tardanza.tramo} />
+                        <EstadoTardanzaBadge estado={tardanza.estado} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
           </section>
           <section className="rounded-xl border border-slate-200 bg-white p-3">

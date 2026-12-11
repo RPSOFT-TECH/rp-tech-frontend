@@ -4,6 +4,7 @@ import { CalendarCheck2, FileText, History, Menu, Settings, UserCheck, X } from 
 import { useSesion } from '@/contexts/useSesion';
 import { ROLES_ASISTENCIA, ROLES_GERENCIA, tienePermisoRol } from './permisos';
 import { usarMocks } from '@/services/sinotService';
+import { botonSecundario } from '@/components/ui/botones';
 
 const NAV_ITEMS = [
   {
@@ -54,7 +55,7 @@ export function LayoutPrincipal() {
               type="button"
               onClick={() => setMenuAbierto((v) => !v)}
               aria-label={menuAbierto ? 'Cerrar menú' : 'Abrir menú'}
-              className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 lg:hidden"
+              className={`${botonSecundario} size-9 min-h-9 p-0 lg:hidden`}
             >
               {menuAbierto ? <X className="size-4" /> : <Menu className="size-4" />}
             </button>
@@ -77,9 +78,10 @@ export function LayoutPrincipal() {
                 </label>
                 <select
                   id="selector-rol-demo"
+                  aria-label="Rol demo"
                   value={usuario.id}
                   onChange={(e) => void seleccionarUsuarioMock(e.target.value)}
-                  className="h-8 rounded-lg border border-slate-300 bg-slate-50 px-2 text-xs font-medium text-slate-800"
+                  className="h-8 w-40 max-w-[50vw] rounded-lg border border-slate-300 bg-slate-50 px-2 text-xs font-medium text-slate-800 sm:w-auto"
                 >
                   {usuariosPrueba.map((u) => (
                     <option key={u.id} value={u.id}>
