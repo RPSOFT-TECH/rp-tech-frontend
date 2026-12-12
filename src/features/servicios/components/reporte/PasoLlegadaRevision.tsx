@@ -164,7 +164,8 @@ export function PasoLlegadaRevision({ form }: { form: FormularioReporte }) {
       {/* ── 4. Protección y Tinta ── */}
       {!remota && (
         <SeccionReporte titulo="Protección y tinta" className="p-3">
-          <div className="grid grid-cols-2 gap-3">
+          {/* En el celular, una debajo de otra: tres opciones no caben en media pantalla. */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1">
               <Label className="text-xs">Sistema de protección</Label>
               <Segmentado
@@ -243,7 +244,7 @@ export function PasoLlegadaRevision({ form }: { form: FormularioReporte }) {
 
       {/* ── 6. Operador + Último mantenimiento + Reporte físico ── */}
       <SeccionReporte titulo="Operación del equipo" className="p-3">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1">
             <Label htmlFor="operador" className="text-xs">Operador</Label>
             <Input

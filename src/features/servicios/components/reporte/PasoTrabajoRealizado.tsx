@@ -63,18 +63,21 @@ export function PasoTrabajoRealizado({ form }: { form: FormularioReporte }) {
     };
   }, []);
 
-  const repuestosFiltrados = busqueda.trim().length >= 2
+  // Al tocar el buscador se ven todos los repuestos; al escribir, se filtran
+  // por código o nombre (sin importar tildes ni mayúsculas).
+  const [listaAbierta, setListaAbierta] = useState(false);
+  const termino = normalizar(busqueda.trim());
+  const repuestosFiltrados = termino
     ? catalogoRepuestos.filter(
-        (r) =>
-          r.descripcion.toLowerCase().includes(busqueda.toLowerCase()) ||
-          r.codigo.toLowerCase().includes(busqueda.toLowerCase()),
-      ).slice(0, 6)
-    : [];
+        (r) => normalizar(r.descripcion).includes(termino) || normalizar(r.codigo ?? '').includes(termino),
+      )
+    : catalogoRepuestos;
 
   const seleccionarDelCatalogo = (r: Repuesto) => {
     setRepuestoCodigo(r.codigo);
     setRepuestoDescripcion(r.descripcion);
     setBusqueda('');
+    setListaAbierta(false);
   };
 
   const bloqueado = !esPasoEditable || guardando;
@@ -154,61 +157,94 @@ export function PasoTrabajoRealizado({ form }: { form: FormularioReporte }) {
       <SeccionReporte titulo="Repuestos" opcional ayuda="Si no se cambiaron piezas, continúa." className="p-3">
         {esPasoEditable && (
           <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-2.5">
-            {/* Buscador */}
+            {/* Buscador: muestra la lista de repuestos al tocarlo */}
             <div className="relative">
               <Input
                 id="buscar_repuesto"
+                role="combobox"
+                aria-expanded={listaAbierta}
+                aria-controls="lista_repuestos"
+                autoComplete="off"
                 placeholder="Buscar repuesto por código o nombre..."
                 value={busqueda}
-                onChange={(e) => setBusqueda(e.target.value)}
+                onChange={(e) => {
+                  setBusqueda(e.target.value);
+                  setListaAbierta(true);
+                }}
+                onFocus={() => setListaAbierta(true)}
+                onBlur={() => setListaAbierta(false)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setListaAbierta(false);
+                }}
                 disabled={bloqueado}
-                className="h-11 sm:h-8 text-xs"
+                className="h-11 text-base sm:h-8 sm:text-xs"
               />
-              {repuestosFiltrados.length > 0 && (
-                <div className="absolute top-full left-0 z-20 mt-0.5 max-h-40 w-full overflow-y-auto rounded-lg border border-border bg-popover shadow-lg">
-                  {repuestosFiltrados.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => seleccionarDelCatalogo(item)}
-                      className="flex w-full items-center justify-between px-2 py-1.5 text-left text-xs hover:bg-muted"
-                    >
-                      <span className="font-medium">{item.descripcion}</span>
-                      <span className="font-mono text-muted-foreground">{item.codigo}</span>
-                    </button>
-                  ))}
+              {listaAbierta && (
+                <div
+                  id="lista_repuestos"
+                  role="listbox"
+                  className="absolute top-full left-0 z-20 mt-1 w-full overflow-hidden rounded-lg border border-border bg-popover shadow-lg"
+                >
+                  <p className="border-b border-border px-3 py-1.5 text-[11px] text-muted-foreground">
+                    {repuestosFiltrados.length === 0
+                      ? 'No está en la lista: escribe la descripción abajo.'
+                      : `${repuestosFiltrados.length} ${repuestosFiltrados.length === 1 ? 'repuesto' : 'repuestos'}${termino ? '' : ' disponibles'}`}
+                  </p>
+                  <div className="max-h-64 overflow-y-auto sm:max-h-52">
+                    {repuestosFiltrados.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="option"
+                        aria-selected={false}
+                        // Antes del blur del buscador, para que el toque cuente.
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => seleccionarDelCatalogo(item)}
+                        className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-muted sm:min-h-0 sm:py-1.5 sm:text-xs"
+                      >
+                        <span className="min-w-0 font-medium">{item.descripcion}</span>
+                        {item.codigo && <span className="shrink-0 font-mono text-xs text-muted-foreground">{item.codigo}</span>}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
 
-            {/* Fila: Cant + Desc + Tipo + Agregar */}
-            <div className="flex flex-wrap items-end gap-2">
-              <div className="w-14">
+            {/* En el celular: Cant. y Descripción, luego Tipo y Agregar; en pantalla ancha, una fila */}
+            <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-end gap-2 sm:grid-cols-[3.5rem_minmax(0,1fr)_12rem_auto]">
+              <div>
                 <Label htmlFor="rep_cant" className="text-[11px]">Cant.</Label>
                 <Input
                   id="rep_cant"
                   type="number"
+                  inputMode="numeric"
                   min={1}
                   value={repuestoCantidad}
                   onChange={(e) => setRepuestoCantidad(Math.max(1, Number(e.target.value) || 1))}
                   disabled={bloqueado}
-                  className="h-11 sm:h-8 text-center text-sm font-bold mt-0.5"
+                  className="mt-0.5 h-11 text-center text-base font-bold sm:h-8 sm:text-sm"
                 />
               </div>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0">
                 <Label htmlFor="rep_desc" className="text-[11px]">Descripción</Label>
                 <Input
                   id="rep_desc"
                   placeholder="Repuesto"
                   value={repuestoDescripcion}
-                  onChange={(e) => setRepuestoDescripcion(e.target.value)}
+                  onChange={(e) => {
+                    setRepuestoDescripcion(e.target.value);
+                    // Escrito a mano: ya no es el repuesto elegido de la lista.
+                    if (repuestoCodigo) setRepuestoCodigo('');
+                  }}
                   disabled={bloqueado}
-                  className="h-11 sm:h-8 text-xs mt-0.5"
+                  className="mt-0.5 h-11 text-base sm:h-8 sm:text-xs"
                 />
               </div>
-              <div className="w-48">
+              <div className="col-span-2 sm:col-span-1">
                 <Label className="text-[11px]">Tipo</Label>
                 <Segmentado
+                  ariaLabel="Tipo de repuesto"
                   disabled={bloqueado}
                   value={repuestoTipo}
                   onChange={setRepuestoTipo}
@@ -224,7 +260,7 @@ export function PasoTrabajoRealizado({ form }: { form: FormularioReporte }) {
                 type="button"
                 onClick={() => void agregarRepuestoItem()}
                 disabled={bloqueado || !repuestoDescripcion.trim()}
-                className="h-11 sm:h-8 gap-1 text-xs font-semibold px-3"
+                className="col-span-2 h-11 gap-1 px-3 text-sm font-semibold sm:col-span-1 sm:h-8 sm:text-xs"
               >
                 <Plus className="size-3.5" />
                 Agregar
@@ -286,9 +322,10 @@ export function PasoTrabajoRealizado({ form }: { form: FormularioReporte }) {
         <div className="space-y-2">
           {/* Selector de clasificación + botones de acción en la misma área */}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-            <div className="space-y-0.5 flex-1 max-w-xs">
+            <div className="w-full space-y-0.5 sm:max-w-sm sm:flex-1">
               <Label className="text-[11px]">Clasificar como:</Label>
               <Segmentado
+                ariaLabel="Clasificar la foto como"
                 disabled={bloqueado}
                 value={tipoFotoSeleccionada}
                 onChange={(val) => setTipoFotoSeleccionada(val as 'otro' | 'foto_salida' | 'foto_ingreso')}
@@ -297,6 +334,8 @@ export function PasoTrabajoRealizado({ form }: { form: FormularioReporte }) {
                   { value: 'foto_salida', label: 'Salida' },
                   { value: 'foto_ingreso', label: 'Ingreso' },
                 ]}
+                // En pantallas angostas "Prueba/Estado" no cabe con la letra normal.
+                className="max-sm:[&_button]:text-xs"
               />
             </div>
             <div className="flex gap-1.5">
@@ -378,4 +417,9 @@ export function PasoTrabajoRealizado({ form }: { form: FormularioReporte }) {
       </SeccionReporte>
     </div>
   );
+}
+
+/** Para buscar sin importar tildes ni mayúsculas. */
+function normalizar(texto: string): string {
+  return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
