@@ -1,7 +1,8 @@
 'use client';
 
 // Ciudad (de la lista, Lima por defecto) y distrito, que solo se pide en las
-// ciudades que lo necesitan (Lima). RPT-S5-T07.
+// ciudades que lo necesitan (Lima y Callao). RPT-S5-T07 y RPT-S6-T03: las
+// 196 provincias del Perú con su departamento, con buscador.
 
 import { useEffect, useState } from 'react';
 import { ciudades as leerCiudades, type Ciudad } from '@/lib/datos/actions';
@@ -27,6 +28,11 @@ export function useCiudades(): Ciudad[] {
 export function ubicacionTexto(ciudad: Ciudad | undefined, distrito: string | null | undefined): string {
   if (!ciudad) return distrito ?? '';
   return ciudad.pide_distrito ? distrito || ciudad.nombre : ciudad.nombre;
+}
+
+/** "Huancayo (Junín)"; sin el departamento cuando es el mismo nombre (Lima, Callao). */
+export function etiquetaCiudad(c: Ciudad): string {
+  return c.departamento && c.departamento !== c.nombre ? `${c.nombre} (${c.departamento})` : c.nombre;
 }
 
 export function CamposUbicacion({
@@ -55,13 +61,13 @@ export function CamposUbicacion({
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <div className="space-y-1.5">
-        <Label htmlFor={`${idBase}_ciudad`}>Ciudad</Label>
+        <Label htmlFor={`${idBase}_ciudad`}>Ciudad o provincia</Label>
         <CustomSelect
           id={`${idBase}_ciudad`}
           value={elegida?.id ?? ''}
           onChange={onCiudad}
           placeholder="Elige la ciudad"
-          options={ciudades.map((c) => ({ value: c.id, label: c.nombre }))}
+          options={ciudades.map((c) => ({ value: c.id, label: etiquetaCiudad(c) }))}
         />
       </div>
       {pideDistrito ? (

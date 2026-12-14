@@ -162,6 +162,8 @@ export interface Sede {
 export interface Ciudad {
   id: string;
   nombre: string;
+  /** Departamento de la provincia (RPT-S6-T03). */
+  departamento?: string | null;
   pide_distrito: boolean;
 }
 
