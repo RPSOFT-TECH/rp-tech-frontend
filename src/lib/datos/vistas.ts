@@ -220,7 +220,7 @@ export async function obtener_caso_detalle(casoId: string): Promise<CasoDetalle 
   if (error || !fila) return null;
   const f = fila as unknown as FilaCaso;
 
-  const [origen, visitas, historial, posventas, prioridades] = await Promise.all([
+  const [origen, visitas, historial, posventas, prioridades, cambios] = await Promise.all([
     f.caso_origen_id
       ? sb.from('casos').select('numero').eq('id', f.caso_origen_id).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -235,6 +235,8 @@ export async function obtener_caso_detalle(casoId: string): Promise<CasoDetalle 
     sb.from('historial_estados').select('*').eq('caso_id', casoId).order('fecha', { ascending: false }),
     sb.from('posventas').select('*').eq('caso_id', casoId).order('fecha', { ascending: false }),
     sb.from('historial_prioridad').select('id, anterior, nueva, fecha').eq('caso_id', casoId).order('fecha', { ascending: false }),
+    // RPT-S6-T06: cambios hechos con Editar caso.
+    sb.from('historial_cambios_caso').select('id, campo, anterior, nuevo, motivo, fecha').eq('caso_id', casoId).order('fecha', { ascending: false }),
   ]);
 
   const envios: EnvioReporte[] = [];
@@ -259,6 +261,14 @@ export async function obtener_caso_detalle(casoId: string): Promise<CasoDetalle 
     contacto_telefono: f.contacto?.telefono ?? null,
     caso_origen_numero: (origen.data as { numero: string } | null)?.numero ?? null,
     visitas: listaVisitas,
+    historial_cambios: ((cambios.data ?? []) as Record<string, unknown>[]).map((h) => ({
+      id: String(h.id),
+      campo: String(h.campo),
+      anterior: (h.anterior as string | null) ?? null,
+      nuevo: (h.nuevo as string | null) ?? null,
+      motivo: String(h.motivo ?? ''),
+      fecha: isoLima(String(h.fecha)) ?? String(h.fecha),
+    })),
     historial_prioridad: ((prioridades.data ?? []) as Record<string, unknown>[]).map((h) => ({
       id: String(h.id),
       anterior: h.anterior as Prioridad,

@@ -213,3 +213,17 @@ export async function fue_tecnico_del_caso(p_caso: string, p_perfil: string): Pr
 }
 
 export { aReporte };
+
+
+/** RPT-S6-T06: el Coordinador edita el caso; cada cambio queda en el historial con su motivo. */
+export async function editar_caso(
+  p_caso: string,
+  p_cambios: Partial<{ contacto_id: string; telefono: string; incidencia: string; prioridad: Prioridad; equipo_id: string; tipo_servicio_id: string }>,
+  p_motivo: string,
+): Promise<Resultado<{ campo: string; anterior: string | null; nuevo: string | null }[]>> {
+  if (!obtenerUsuarioActual()) return fallo('Inicia sesión para continuar.');
+  if (p_motivo.trim().length < 5) return fallo('Indica el motivo del cambio.');
+  const { data, error } = await supabase().rpc('editar_caso', { p_caso, p_cambios, p_motivo: p_motivo.trim() });
+  if (error) return fallo(mensaje(error));
+  return ok((data ?? []) as { campo: string; anterior: string | null; nuevo: string | null }[]);
+}

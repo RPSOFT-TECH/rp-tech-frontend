@@ -52,7 +52,7 @@ export function EncabezadoDetalle({
               {puedePrioridad && onPrioridad ? (
                 <Segmentado<Prioridad>
                   ariaLabel="Prioridad del caso"
-                  className="w-full shrink-0 sm:w-96"
+                  className="w-full shrink-0 sm:w-[30rem]"
                   value={nivelPrioridad(caso.prioridad)}
                   onChange={(valor) => {
                     if (valor !== nivelPrioridad(caso.prioridad)) onPrioridad(valor);

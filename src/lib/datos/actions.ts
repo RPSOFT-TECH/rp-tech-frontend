@@ -58,6 +58,7 @@ export {
   dentro_plazo_misma_falla,
   fue_tecnico_del_caso,
   poner_en_espera,
+  editar_caso,
   reabrir_caso,
   registrar_posventa,
 } from './casos';

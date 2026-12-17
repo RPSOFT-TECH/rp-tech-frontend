@@ -179,6 +179,8 @@ export interface CasoDetalle extends Caso {
   visitas: VisitaDetalle[];
   historial_estados: HistorialEstado[];
   historial_prioridad?: HistorialPrioridad[];
+  /** RPT-S6-T06: cambios hechos con Editar caso (quién no se muestra: queda en la base). */
+  historial_cambios?: { id: string; campo: string; anterior: string | null; nuevo: string | null; motivo: string; fecha: string }[];
   posventas: Posventa[];
   envios: EnvioReporte[];
 }
