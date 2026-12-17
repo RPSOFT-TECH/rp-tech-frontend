@@ -34,7 +34,7 @@ export async function crear_caso(datos: NuevoCasoInput): Promise<Resultado<Caso>
       modo_servicio_id: datos.modo_servicio_id,
       motivo_cambio_modo: datos.motivo_cambio_modo?.trim() || null,
       caso_origen_id: datos.caso_origen_id ?? null,
-      prioridad: datos.prioridad ?? 'normal',
+      prioridad: datos.prioridad ?? 'media',
     })
     .select('*')
     .single();

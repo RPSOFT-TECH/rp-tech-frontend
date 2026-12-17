@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui';
 import { Segmentado } from '@/components/ui/segmentado';
 import { EstadoBadge, PrioridadBadge } from '../EstadoCaso';
 import { fechaHoraLima, horaLima } from './formato';
+import { NIVELES_PRIORIDAD, nivelPrioridad } from '@/lib/prioridad';
 
 export function EncabezadoDetalle({
   caso,
@@ -51,15 +52,12 @@ export function EncabezadoDetalle({
               {puedePrioridad && onPrioridad ? (
                 <Segmentado<Prioridad>
                   ariaLabel="Prioridad del caso"
-                  className="w-48 shrink-0"
-                  value={caso.prioridad ?? 'normal'}
+                  className="w-full shrink-0 sm:w-96"
+                  value={nivelPrioridad(caso.prioridad)}
                   onChange={(valor) => {
-                    if (valor !== (caso.prioridad ?? 'normal')) onPrioridad(valor);
+                    if (valor !== nivelPrioridad(caso.prioridad)) onPrioridad(valor);
                   }}
-                  opciones={[
-                    { value: 'normal', label: 'Normal' },
-                    { value: 'urgente', label: 'Urgente', tono: 'alerta' },
-                  ]}
+                  opciones={NIVELES_PRIORIDAD.map((n) => ({ value: n.value, label: n.label, tono: n.tono }))}
                 />
               ) : (
                 <PrioridadBadge prioridad={caso.prioridad} />

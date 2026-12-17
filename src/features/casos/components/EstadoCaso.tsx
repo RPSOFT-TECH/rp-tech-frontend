@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui';
 import type { EstadoCaso } from '@/lib/datos/actions';
+import { etiquetaPrioridad, nivelPrioridad } from '@/lib/prioridad';
 
 const ETIQUETA: Record<EstadoCaso, string> = {
   por_programar: 'Por programar',
@@ -46,15 +47,22 @@ export const ESTADOS_FILTRO: EstadoCaso[] = [
 ];
 
 /**
- * Etiqueta de prioridad: solo se muestra si es urgente, en rojo y con la
- * palabra (nunca solo el color). Normal no muestra nada, para no llenar la lista.
+ * Etiqueta de prioridad (RPT-S6-T04), siempre con la palabra, nunca solo el
+ * color. Crítica y alta en rojo; media y programada en tono neutro.
  */
 export function PrioridadBadge({ prioridad }: { prioridad?: string | null }) {
-  if (prioridad !== 'urgente') return null;
+  const nivel = nivelPrioridad(prioridad);
+  const fuerte = nivel === 'critica' || nivel === 'alta';
   return (
-    <Badge className="h-6 gap-1 border-0 bg-destructive px-2.5 text-xs font-bold whitespace-nowrap text-white">
-      <span aria-hidden>!</span>
-      Urgente
+    <Badge
+      className={
+        fuerte
+          ? 'h-6 gap-1 border-0 bg-destructive px-2.5 text-xs font-bold whitespace-nowrap text-white'
+          : 'h-6 border border-border bg-muted px-2.5 text-xs font-semibold whitespace-nowrap text-foreground'
+      }
+    >
+      {fuerte ? <span aria-hidden>!</span> : null}
+      {etiquetaPrioridad(nivel)}
     </Badge>
   );
 }

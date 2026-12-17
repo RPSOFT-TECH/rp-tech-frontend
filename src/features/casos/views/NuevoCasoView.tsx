@@ -23,6 +23,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Segmentado } from '@/components/ui/segmentado';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { NIVELES_PRIORIDAD } from '@/lib/prioridad';
 
 const programacionVacia: ProgramacionVisita = {
   tecnicoId: '',
@@ -107,7 +108,7 @@ function FormularioNuevoCaso({
       modo_sugerido_id: '',
       modo_servicio_id: '',
       motivo_cambio_modo: '',
-      prioridad: 'normal',
+      prioridad: 'media',
     },
   });
   const prioridad = useWatch({ control: form.control, name: 'prioridad' });
@@ -271,11 +272,11 @@ function FormularioNuevoCaso({
                 ariaLabel="Prioridad del caso"
                 value={prioridad}
                 onChange={(valor) => form.setValue('prioridad', valor, { shouldDirty: true })}
-                opciones={[
-                  { value: 'normal', label: 'Normal' },
-                  { value: 'urgente', label: 'Urgente', tono: 'alerta' },
-                ]}
+                opciones={NIVELES_PRIORIDAD.map((n) => ({ value: n.value, label: n.label, tono: n.tono }))}
               />
+              <p className="text-xs text-muted-foreground">
+                {NIVELES_PRIORIDAD.find((n) => n.value === prioridad)?.ayuda} · {NIVELES_PRIORIDAD.find((n) => n.value === prioridad)?.plazo}
+              </p>
             </div>
 
             {/* Fila 1: Empresa + Contacto / Fila 2: Dirección + Teléfono */}

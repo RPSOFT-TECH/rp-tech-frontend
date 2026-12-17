@@ -7,6 +7,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { AvatarIniciales, Badge, Card, CustomSelect, DataTable, type Columna, type OpcionSelect } from '@/components/ui';
 import { ESTADOS_FILTRO, EstadoBadge, PrioridadBadge, etiquetaEstado } from '../EstadoCaso';
 import { diaLegible, registroCorto } from './bandejas';
+import { NIVELES_PRIORIDAD, diasAbierto } from '@/lib/prioridad';
 
 function EstadoCaso({ caso }: { caso: CasoLista }) {
   return (
@@ -19,6 +20,10 @@ function EstadoCaso({ caso }: { caso: CasoLista }) {
       )}
     </div>
   );
+}
+
+function textoDiasAbierto(dias: number): string {
+  return dias === 0 ? 'Abierto hoy' : dias === 1 ? 'Abierto hace 1 día' : `Abierto hace ${dias} días`;
 }
 
 function tituloFiltrado(texto: string, filtro: ReactNode) {
@@ -69,8 +74,7 @@ export function ResultadoCasos({
   ];
   const prioridades: OpcionSelect[] = [
     { value: 'todos', label: 'Todas las prioridades' },
-    { value: 'urgente', label: 'Solo urgentes' },
-    { value: 'normal', label: 'Solo normales' },
+    ...NIVELES_PRIORIDAD.map((n) => ({ value: n.value, label: `Solo ${n.label.toLowerCase()}` })),
   ];
   const tecnicosOpciones: OpcionSelect[] = [
     { value: 'todos', label: 'Todos los técnicos' },
@@ -104,7 +108,10 @@ export function ResultadoCasos({
             {caso.numero}
           </Link>
           <span className="text-xs text-muted-foreground tabular-nums">Reg. {registroCorto(caso.creado_en)}</span>
-          {caso.prioridad === 'urgente' ? <span className="mt-1"><PrioridadBadge prioridad={caso.prioridad} /></span> : null}
+          {caso.estado !== 'cerrado' && caso.estado !== 'anulado' ? (
+            <span className="text-xs text-muted-foreground tabular-nums">{textoDiasAbierto(diasAbierto(caso.creado_en))}</span>
+          ) : null}
+          <span className="mt-1"><PrioridadBadge prioridad={caso.prioridad} /></span>
         </span>
       ),
     },

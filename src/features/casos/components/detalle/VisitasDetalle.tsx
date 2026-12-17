@@ -8,6 +8,7 @@ import { EstadoBadge, etiquetaEstado } from '../EstadoCaso';
 import { diaLegible } from '../lista/bandejas';
 import { BotonPdfVisita } from './BotonPdfVisita';
 import { fechaHoraLima, horaLima } from './formato';
+import { etiquetaPrioridad } from '@/lib/prioridad';
 
 // Línea de tiempo: visitas (la más reciente arriba) y el registro del caso al final.
 export function VisitasDetalle({
@@ -112,7 +113,7 @@ export function HistorialDetalle({ caso }: { caso: CasoDetalle }) {
     ...(caso.historial_prioridad ?? []).map((h) => ({
       id: h.id,
       fecha: h.fecha,
-      titulo: `Prioridad: ${h.anterior === 'urgente' ? 'Urgente' : 'Normal'} → ${h.nueva === 'urgente' ? 'Urgente' : 'Normal'}`,
+      titulo: `Prioridad: ${etiquetaPrioridad(h.anterior)} → ${etiquetaPrioridad(h.nueva)}`,
       detalle: null as string | null,
     })),
     ...caso.posventas.map((p) => ({

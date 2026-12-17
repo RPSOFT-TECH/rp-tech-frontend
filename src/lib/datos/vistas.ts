@@ -1,4 +1,5 @@
 
+import { nivelPrioridad, rangoPrioridad } from '@/lib/prioridad';
 import type { Prioridad,
   Adjunto,
   Caso,
@@ -114,7 +115,7 @@ function aCaso(f: FilaCaso): Caso {
     anulado_en: isoLima(f.anulado_en),
     motivo_anulacion: f.motivo_anulacion,
     creado_en: isoLima(f.creado_en) ?? f.creado_en,
-    prioridad: f.prioridad ?? 'normal',
+    prioridad: nivelPrioridad(f.prioridad),
   };
 }
 
@@ -185,7 +186,15 @@ export async function casos_lista(filtros: FiltrosCasosLista = {}): Promise<Caso
   if (filtros.fecha_hasta) consulta = consulta.lte('creado_en', `${filtros.fecha_hasta}T23:59:59.999-05:00`);
   const { data, error } = await consulta;
   if (error || !data) return [];
-  let filas = (data as unknown as (FilaCaso & { reportes: FilaVisitaCorta[] })[]).map(aLista);
+  // RPT-S6-T04: abiertos primero, por prioridad y luego por antigüedad (el más
+  // antiguo arriba); cerrados y anulados al final, del más reciente al más antiguo.
+  let filas = (data as unknown as (FilaCaso & { reportes: FilaVisitaCorta[] })[]).map(aLista).sort((a, b) => {
+    const cerradoA = a.estado === 'cerrado' || a.estado === 'anulado';
+    const cerradoB = b.estado === 'cerrado' || b.estado === 'anulado';
+    if (cerradoA !== cerradoB) return cerradoA ? 1 : -1;
+    if (cerradoA) return b.creado_en.localeCompare(a.creado_en);
+    return rangoPrioridad(a.prioridad) - rangoPrioridad(b.prioridad) || a.creado_en.localeCompare(b.creado_en);
+  });
   if (filtros.tecnico_id && filtros.tecnico_id !== 'todos') {
     filas = filas.filter((f) => f.tecnico_id === filtros.tecnico_id || f.tecnico_adjunto_id === filtros.tecnico_id);
   }

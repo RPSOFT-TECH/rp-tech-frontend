@@ -9,7 +9,7 @@ export type RolCodigo =
   | 'pantalla';
 
 /** Prioridad del caso (RPT-S5-T06). */
-export type Prioridad = 'normal' | 'urgente';
+export type Prioridad = 'critica' | 'alta' | 'media' | 'programada';
 
 export type EstadoCaso =
   | 'por_programar'

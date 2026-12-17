@@ -2,6 +2,7 @@ import { descargarHoja } from '@/lib/exportar/excel';
 import type { CasoLista } from '@/lib/datos/actions';
 import { etiquetaEstado } from '../EstadoCaso';
 import { hoyLima } from '@/lib/datos-simulados/fecha';
+import { diasAbierto, etiquetaPrioridad } from '@/lib/prioridad';
 
 export const BANDEJAS: { clave: string; etiqueta: string; tono?: string }[] = [
   { clave: 'todos', etiqueta: 'Todos' },
@@ -110,7 +111,8 @@ export function descargarExcel(casos: CasoLista[]) {
     caso.fecha_programada || '—',
     caso.hora_programada || '—',
     etiquetaEstado(caso.estado),
-    caso.prioridad === 'urgente' ? 'Urgente' : 'Normal',
+    etiquetaPrioridad(caso.prioridad),
+    caso.estado === 'cerrado' || caso.estado === 'anulado' ? '' : String(diasAbierto(caso.creado_en)),
     caso.reaperturas > 0 ? 'Reabierto' : '',
   ]);
 
@@ -134,6 +136,7 @@ export function descargarExcel(casos: CasoLista[]) {
     'Hora visita',
     'Estado',
     'Prioridad',
+    'Días abierto',
     'Reabierto',
   ];
 

@@ -27,7 +27,7 @@ export interface NuevoCasoInput {
   modo_servicio_id: string;
   motivo_cambio_modo: string | null;
   caso_origen_id?: string | null;
-  prioridad?: 'normal' | 'urgente';
+  prioridad?: 'critica' | 'alta' | 'media' | 'programada';
 }
 
 export async function crear_caso(datos: NuevoCasoInput): Promise<Resultado<Caso>> {
