@@ -41,7 +41,9 @@ export function ahoraLimaISO(fecha: Date = new Date()): string {
     second: '2-digit',
     hourCycle: 'h23',
   }).formatToParts(fecha);
-  const segundo = partes.find((p) => p.type === 'second')?.value ?? '00';
+  // Chrome devuelve los segundos sin el cero inicial cuando se piden solos ("4"),
+  // y "…:4-05:00" no es una fecha válida: se completa a dos cifras.
+  const segundo = (partes.find((p) => p.type === 'second')?.value ?? '00').padStart(2, '0');
   return `${hoyLima(fecha)}T${horaLima(fecha)}:${segundo}-05:00`;
 }
 
