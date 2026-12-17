@@ -12,7 +12,7 @@ import { NIVELES_PRIORIDAD, diasAbierto } from '@/lib/prioridad';
 function EstadoCaso({ caso }: { caso: CasoLista }) {
   return (
     <div className="flex items-center gap-1.5">
-      <EstadoBadge estado={caso.estado} />
+      <EstadoBadge estado={caso.estado} motivoEspera={caso.motivo_espera_nombre} />
       {caso.reaperturas > 0 && (
         <Badge variant="outline" className="text-xs whitespace-nowrap">
           Reabierto {caso.reaperturas}

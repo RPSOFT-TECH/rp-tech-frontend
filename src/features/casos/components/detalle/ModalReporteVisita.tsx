@@ -79,7 +79,7 @@ export function ModalReporteVisita({
           <Campo etiqueta="H. Salida" className="md:col-span-3">{horaLima(visita.hora_salida)}</Campo>
           <Campo etiqueta="N° Horas" className="md:col-span-2">{visita.horas ?? null}</Campo>
           <Campo etiqueta="Estado" className="md:col-span-4">
-            {visita.cerrado ? RESULTADO[visita.resultado ?? ''] ?? 'Cerrado' : visita.hora_llegada ? 'En atención' : 'Programado'}
+            {visita.cerrado ? RESULTADO[visita.resultado ?? ''] ?? 'Cerrado' : visita.hora_llegada ? 'Atendiendo' : 'Programado'}
             {visita.requerimiento ? `: se requiere ${visita.requerimiento}` : ''}
           </Campo>
 

@@ -48,7 +48,7 @@ export function EncabezadoDetalle({
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2.5">
               <h2 className="text-2xl font-bold tracking-tight text-foreground tabular-nums">{caso.numero}</h2>
-              <EstadoBadge estado={caso.estado} />
+              <EstadoBadge estado={caso.estado} motivoEspera={caso.motivo_espera_nombre} />
               {puedePrioridad && onPrioridad ? (
                 <Segmentado<Prioridad>
                   ariaLabel="Prioridad del caso"

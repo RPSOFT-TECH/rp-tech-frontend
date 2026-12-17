@@ -42,7 +42,8 @@ const SELECT_CASO = `*,
   tipo:tipos_servicio!casos_tipo_servicio_id_fkey(nombre),
   modalidad:modalidades!casos_modalidad_id_fkey(nombre),
   modo:modos_servicio!casos_modo_servicio_id_fkey(nombre),
-  sugerido:modos_servicio!casos_modo_sugerido_id_fkey(nombre)`;
+  sugerido:modos_servicio!casos_modo_sugerido_id_fkey(nombre),
+  motivo:motivos_espera(nombre)`;
 
 const SELECT_VISITA_CORTA = `id, numero, numero_visita, tecnico_id, tecnico_adjunto_id, fecha_programada, hora_programada,
   tecnico:perfiles!reportes_tecnico_id_fkey(nombre_completo),
@@ -73,6 +74,7 @@ interface FilaCaso extends Omit<Caso, 'creado_en' | 'cerrado_en' | 'anulado_en'>
   modalidad: { nombre: string } | null;
   modo: { nombre: string } | null;
   sugerido: { nombre: string } | null;
+  motivo: { nombre: string } | null;
 }
 
 interface FilaVisitaCorta {
@@ -147,6 +149,7 @@ function datosComunes(f: FilaCaso) {
     modalidad_nombre: nombre(f.modalidad),
     modo_servicio_nombre: nombre(f.modo),
     modo_sugerido_nombre: f.sugerido ? nombre(f.sugerido) : null,
+    motivo_espera_nombre: f.motivo ? nombre(f.motivo) : null,
   };
 }
 

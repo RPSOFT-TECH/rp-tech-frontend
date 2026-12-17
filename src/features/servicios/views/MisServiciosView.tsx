@@ -108,7 +108,7 @@ function TarjetaServicio({ servicio, hoy }: { servicio: MiServicio; hoy: string 
   let estado = { texto: 'Programado', clase: 'bg-muted text-muted-foreground' };
   if (servicio.cerrado) estado = { texto: 'Cerrado', clase: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' };
   else if (atrasado) estado = { texto: 'De días anteriores', clase: 'bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300' };
-  else if (enAtencion) estado = { texto: 'En atención', clase: 'bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300' };
+  else if (enAtencion) estado = { texto: 'Atendiendo', clase: 'bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300' };
 
   const accion = servicio.cerrado ? 'Ver reporte' : enAtencion ? 'Continuar reporte' : 'Abrir reporte';
 

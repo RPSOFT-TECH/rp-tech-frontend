@@ -2,12 +2,14 @@ import { Badge } from '@/components/ui';
 import type { EstadoCaso } from '@/lib/datos/actions';
 import { etiquetaPrioridad, nivelPrioridad } from '@/lib/prioridad';
 
+// RPT-S6-T07: estados visibles de las decisiones del Sprint 6. Nadie los
+// elige: cambian con cada acción. Los tres de espera salen del motivo.
 const ETIQUETA: Record<EstadoCaso, string> = {
-  por_programar: 'Por programar',
+  por_programar: 'Sin técnico',
   programado: 'Programado',
-  en_atencion: 'En atención',
+  en_atencion: 'Atendiendo',
   en_espera: 'En espera',
-  atendido: 'Atendido',
+  atendido: 'Terminado',
   cerrado: 'Cerrado',
   anulado: 'Anulado',
 };
@@ -22,16 +24,23 @@ const TONO: Record<EstadoCaso, string> = {
   anulado: 'bg-estado-anu text-estado-anu-fg',
 };
 
-export function etiquetaEstado(estado: string): string {
+const ESPERA_POR_MOTIVO: Record<string, string> = {
+  'Pieza o repuesto': 'Espera de repuesto',
+  'Aprobación de cotización': 'Cotizado',
+  'Respuesta del cliente': 'Espera de respuesta',
+};
+
+export function etiquetaEstado(estado: string, motivoEspera?: string | null): string {
+  if (estado === 'en_espera' && motivoEspera && ESPERA_POR_MOTIVO[motivoEspera]) return ESPERA_POR_MOTIVO[motivoEspera];
   return estado in ETIQUETA ? ETIQUETA[estado as EstadoCaso] : estado;
 }
 
-export function EstadoBadge({ estado }: { estado: string }) {
+export function EstadoBadge({ estado, motivoEspera }: { estado: string; motivoEspera?: string | null }) {
   const clave = estado as EstadoCaso;
   return (
     <Badge className={`h-6 gap-1.5 border-0 px-2.5 text-xs font-semibold whitespace-nowrap ${TONO[clave] || TONO.programado}`}>
       <span aria-hidden className="size-1.5 rounded-full bg-current" />
-      {etiquetaEstado(estado)}
+      {etiquetaEstado(estado, motivoEspera)}
     </Badge>
   );
 }

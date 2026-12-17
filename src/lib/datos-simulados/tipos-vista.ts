@@ -33,6 +33,8 @@ export interface CasoLista extends Caso {
   modalidad_nombre: string;
   modo_servicio_nombre: string;
   modo_sugerido_nombre: string | null;
+  /** RPT-S6-T07: motivo de espera, para el estado visible. */
+  motivo_espera_nombre?: string | null;
   tecnico_id: string | null;
   tecnico_nombre: string | null;
   tecnico_adjunto_id: string | null;
@@ -171,6 +173,8 @@ export interface CasoDetalle extends Caso {
   modalidad_nombre: string;
   modo_servicio_nombre: string;
   modo_sugerido_nombre: string | null;
+  /** RPT-S6-T07: motivo de espera, para el estado visible. */
+  motivo_espera_nombre?: string | null;
   caso_origen_numero: string | null;
   visitas: VisitaDetalle[];
   historial_estados: HistorialEstado[];
