@@ -18,7 +18,7 @@ export interface ResumenConformidad {
   procedimiento: string | null;
   conclusion: string | null;
   recomendaciones: string | null;
-  resultado: 'resuelto' | 'pendiente';
+  resultado: 'resuelto' | 'parcial' | 'pendiente';
   requerimiento: string | null;
   repuestos: { codigo: string | null; descripcion: string; cantidad: number; tipo: string }[];
   vence_en: string;

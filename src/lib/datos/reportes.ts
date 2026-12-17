@@ -38,6 +38,7 @@ export function aReporte(r: Record<string, unknown>): Reporte {
     conclusion: (r.conclusion as string | null) ?? null,
     recomendaciones: (r.recomendaciones as string | null) ?? null,
     resultado: (r.resultado as ResultadoReporte | null) ?? null,
+    causa_id: (r.causa_id as string | null) ?? null,
     requerimiento: (r.requerimiento as string | null) ?? null,
     firma_operador: (r.firma_operador as string | null) ?? null,
     nombre_operador_firma: (r.nombre_operador_firma as string | null) ?? null,
@@ -329,4 +330,17 @@ export function faltantes_cierre(
     }
   }
   return { revision, general };
+}
+
+
+/** RPT-S6-T08: catálogo de causas activas de la empresa. */
+export async function causas(): Promise<{ id: string; nombre: string }[]> {
+  const { data } = await supabase().from('causas').select('id, nombre').eq('activo', true).order('orden').order('nombre');
+  return (data ?? []) as { id: string; nombre: string }[];
+}
+
+/** RPT-S6-T08: el técnico elige la causa mientras el reporte está abierto. */
+export async function guardar_causa_reporte(p_reporte: string, causa_id: string | null): Promise<Resultado<Reporte>> {
+  if (!obtenerUsuarioActual()) return fallo('Inicia sesión para continuar.');
+  return actualizar(p_reporte, { causa_id });
 }

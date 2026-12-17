@@ -162,6 +162,12 @@ export function MensajesDetalle({
           Pendiente: se requiere {ultimaVisita.requerimiento}.
         </div>
       )}
+      {/* RPT-S6-T08: con resultado Parcial, la limitación se ve al registrar la posventa. */}
+      {caso.estado === 'atendido' && ultimaVisita && ultimaVisita.resultado === 'parcial' && ultimaVisita.requerimiento && (
+        <div className="rounded-lg border border-amber-300/70 bg-estado-por p-3 text-sm text-estado-por-fg">
+          Atendido en forma parcial: {ultimaVisita.requerimiento}. Confírmalo con el cliente en la posventa.
+        </div>
+      )}
       {caso.estado === 'atendido' && esTecnicoDelCaso && (
         <div className="rounded-lg border border-primary/30 bg-accent p-3 text-sm text-accent-foreground">
           La posventa la registra otro Coordinador o el Gerente (tú fuiste técnico de este caso).

@@ -21,7 +21,7 @@ function Campo({ etiqueta, children, className, alto }: { etiqueta: string; chil
   );
 }
 
-const RESULTADO: Record<string, string> = { resuelto: 'Resuelto', pendiente: 'Quedó pendiente' };
+const RESULTADO: Record<string, string> = { resuelto: 'Resuelto', parcial: 'Parcial', pendiente: 'Quedó pendiente' };
 
 export function ModalReporteVisita({
   caso,

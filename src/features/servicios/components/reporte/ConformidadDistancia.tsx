@@ -26,7 +26,7 @@ export function ConformidadDistancia({ reporteId, resultado, requerimiento, falt
 
   async function crear() {
     setAviso(null);
-    if (resultado === 'pendiente' && !requerimiento.trim()) {
+    if ((resultado === 'pendiente' || resultado === 'parcial') && !requerimiento.trim()) {
       setAviso('Indica el requerimiento para dejar el reporte pendiente.');
       return;
     }

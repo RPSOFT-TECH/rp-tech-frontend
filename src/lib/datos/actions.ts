@@ -96,6 +96,8 @@ export {
   quitar_repuesto,
   registrar_llegada,
   reportePdf,
+  causas,
+  guardar_causa_reporte,
 } from './reportes';
 export {
   actualizar_parametros,

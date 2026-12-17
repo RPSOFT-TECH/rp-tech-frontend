@@ -20,7 +20,7 @@ export type EstadoCaso =
   | 'cerrado'
   | 'anulado';
 
-export type ResultadoReporte = 'resuelto' | 'pendiente';
+export type ResultadoReporte = 'resuelto' | 'parcial' | 'pendiente';
 export type TipoRepuesto = 'venta' | 'descarte' | 'garantia';
 export type TipoAdjunto = 'foto_ingreso' | 'foto_salida' | 'otro';
 export type ResultadoPosventa = 'conforme' | 'no_conforme';
@@ -246,6 +246,8 @@ export interface Reporte {
   conclusion: string | null;
   recomendaciones: string | null;
   resultado: ResultadoReporte | null;
+  /** RPT-S6-T08: causa de la falla, obligatoria para cerrar. */
+  causa_id?: string | null;
   requerimiento: string | null;
   firma_operador: string | null;
   nombre_operador_firma: string | null;
