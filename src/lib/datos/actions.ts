@@ -125,6 +125,7 @@ export {
   tiene_rol,
   usuarios,
   usuarios_admin,
+  restablecer_clave,
   tvs_simon,
   vincular_tv,
   codigoTv,

@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { leerSesionEstable, usuarios_admin, type UsuarioAdmin } from '@/lib/datos/actions';
-import { Plus, Search } from 'lucide-react';
+import { leerSesionEstable, restablecer_clave, usuarios_admin, type UsuarioAdmin } from '@/lib/datos/actions';
+import { KeyRound, Plus, Search } from 'lucide-react';
 import { AvatarIniciales, Button, DataTable, Modal } from '@/components/ui';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
@@ -19,7 +19,24 @@ export function UsuariosAdmin() {
   const [usuarioId, setUsuarioId] = useState<string | null>(null);
   const [marca, setMarca] = useState(0);
   const [busqueda, setBusqueda] = useState('');
+  const [confirmarClave, setConfirmarClave] = useState(false);
+  const [restableciendo, setRestableciendo] = useState(false);
+  const [errorClave, setErrorClave] = useState<string | null>(null);
   const seleccionado = filas.find((fila) => fila.id === usuarioId) ?? null;
+  // Nadie restablece su propia clave aquí; el Gerente no toca la de un superadmin.
+  const puedeRestablecer =
+    !!seleccionado && seleccionado.id !== sesion?.usuario.id && (esSuper || !seleccionado.roles.some((r) => r.codigo === 'superadmin'));
+
+  const restablecer = async () => {
+    if (!seleccionado) return;
+    setRestableciendo(true);
+    setErrorClave(null);
+    const r = await restablecer_clave(seleccionado.id);
+    setRestableciendo(false);
+    setConfirmarClave(false);
+    if (r.ok) setTemporal(r.datos.password_temporal);
+    else setErrorClave(r.error);
+  };
 
   useEffect(() => {
     let vigente = true;
@@ -155,9 +172,37 @@ export function UsuariosAdmin() {
           </Button>
         </div>
       </Modal>
+      <Modal
+        abierto={confirmarClave}
+        onCerrar={() => setConfirmarClave(false)}
+        titulo="Restablecer contraseña"
+        descripcion={seleccionado ? `${seleccionado.nombre_completo} (${seleccionado.email}) no podrá entrar con su contraseña actual.` : undefined}
+      >
+        <div className="mt-2 flex justify-end gap-2">
+          <Button type="button" variant="outline" className="min-h-11" onClick={() => setConfirmarClave(false)}>
+            Cancelar
+          </Button>
+          <Button type="button" className="min-h-11" disabled={restableciendo} onClick={() => void restablecer()}>
+            {restableciendo ? 'Restableciendo...' : 'Restablecer'}
+          </Button>
+        </div>
+      </Modal>
       <Sheet open={!!seleccionado} onOpenChange={(abrir) => !abrir && setUsuarioId(null)}>
         <SheetContent side="right" className="w-full gap-0 overflow-y-auto bg-card p-6 sm:max-w-md">
           <SheetTitle className="mb-4 text-lg">Usuario y roles</SheetTitle>
+          {puedeRestablecer ? (
+            <div className="mb-4 rounded-lg border border-border p-3">
+              <p className="text-sm font-semibold text-foreground">Contraseña</p>
+              <p className="mb-2 text-xs text-muted-foreground">
+                Genera una contraseña temporal. La persona tendrá que cambiarla al entrar.
+              </p>
+              {errorClave ? <p className="mb-2 text-xs text-destructive">{errorClave}</p> : null}
+              <Button type="button" variant="outline" className="h-10 gap-1.5" onClick={() => setConfirmarClave(true)}>
+                <KeyRound className="size-4" />
+                Restablecer contraseña
+              </Button>
+            </div>
+          ) : null}
           {seleccionado ? <RolesUsuario usuario={seleccionado} onCambio={() => setMarca((valor) => valor + 1)} /> : null}
         </SheetContent>
       </Sheet>
