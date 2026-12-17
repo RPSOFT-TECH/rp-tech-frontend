@@ -1,15 +1,22 @@
 'use client';
 
-import { useState } from 'react';
-import { anular_caso, poner_en_espera, reabrir_caso, registrar_posventa } from '@/lib/datos/actions';
+import { useEffect, useState } from 'react';
+import { anular_caso, obtener_catalogos, poner_en_espera, reabrir_caso, registrar_posventa } from '@/lib/datos/actions';
 import { Button, CustomSelect } from '@/components/ui';
 import type { FormAccionProps } from './tipos';
 
 export function FormPonerEnEspera({ caso, onEjecutar, onCerrar }: FormAccionProps) {
+  // La base recibe el id del motivo. Antes se enviaba el nombre y la base lo rechazaba.
+  // RPT-S6-T07: la lista sale del catálogo e incluye "Respuesta del cliente".
+  const [motivos, setMotivos] = useState<{ id: string; nombre: string }[]>([]);
   const [motivo, setMotivo] = useState('');
   const [comentario, setComentario] = useState('');
   const [cargando, setCargando] = useState(false);
   const [mensaje, setMensaje] = useState<string | null>(null);
+  const nombreMotivo = motivos.find((m) => m.id === motivo)?.nombre ?? '';
+  useEffect(() => {
+    obtener_catalogos().then((c) => setMotivos(c.motivos_espera));
+  }, []);
 
   return (
     <div className="flex flex-col gap-1">
@@ -23,13 +30,10 @@ export function FormPonerEnEspera({ caso, onEjecutar, onCerrar }: FormAccionProp
           value={motivo}
           onChange={setMotivo}
           placeholder="Selecciona un motivo"
-          options={['Pieza o repuesto', 'Aprobación de cotización', 'Reprogramación del cliente', 'Continúa otro día', 'Otro'].map((item) => ({
-            value: item,
-            label: item,
-          }))}
+          options={motivos.map((item) => ({ value: item.id, label: item.nombre }))}
         />
       </div>
-      {motivo === 'Otro' && (
+      {nombreMotivo === 'Otro' && (
         <div className="flex flex-col gap-1 mb-4">
           <label className="text-sm font-medium text-foreground">Comentario (obligatorio para Otro)</label>
           <input value={comentario} onChange={(e) => setComentario(e.target.value)} className="h-11 rounded-lg border border-input bg-card px-3 text-sm md:h-10" />
@@ -40,7 +44,7 @@ export function FormPonerEnEspera({ caso, onEjecutar, onCerrar }: FormAccionProp
           onClick={() => {
             setCargando(true);
             setMensaje(null);
-            poner_en_espera(caso.id, motivo, motivo === 'Otro' ? comentario : null).then((r) => {
+            poner_en_espera(caso.id, motivo, nombreMotivo === 'Otro' ? comentario : null).then((r) => {
               setCargando(false);
               if (r.ok) {
                 onEjecutar(() => Promise.resolve({ ok: true }));

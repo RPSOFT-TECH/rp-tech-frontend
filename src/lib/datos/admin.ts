@@ -73,6 +73,26 @@ export async function usuarios(
   return ok({ id: data.id, email: data.email, password_temporal: data.password_temporal ?? null });
 }
 
+/**
+ * Restablece la contraseña de otra cuenta (superadmin, o Gerente para su empresa).
+ * Devuelve una clave temporal que se muestra una sola vez; la persona debe
+ * cambiarla al entrar.
+ */
+export async function restablecer_clave(usuarioId: string): Promise<Resultado<{ email: string; password_temporal: string }>> {
+  const { data, error } = await supabase().functions.invoke('usuarios-clave', { body: { usuario_id: usuarioId } });
+  if (error) {
+    let texto = error.message;
+    try {
+      const cuerpo = await (error as { context?: Response }).context?.json();
+      if (cuerpo?.error) texto = cuerpo.error;
+    } catch {
+      // sin cuerpo
+    }
+    return fallo(mensaje({ message: texto }));
+  }
+  return ok({ email: data.email, password_temporal: data.password_temporal });
+}
+
 function estadoDe(activo: boolean, desde: string, hasta: string | null, hoy: string): EstadoRol {
   if (!activo) return 'inactivo';
   if (desde > hoy) return 'futuro';

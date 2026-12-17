@@ -58,7 +58,7 @@ export async function crear_cliente(datos: AltaCliente): Promise<Resultado<Clien
 
 /** Ciudades activas de la empresa, Lima primero (RPT-S5-T07). */
 export async function ciudades(): Promise<Ciudad[]> {
-  const { data } = await supabase().from('ciudades').select('id, nombre, pide_distrito').eq('activo', true).order('orden').order('nombre');
+  const { data } = await supabase().from('ciudades').select('id, nombre, departamento, pide_distrito').eq('activo', true).order('orden').order('nombre');
   return (data ?? []) as Ciudad[];
 }
 

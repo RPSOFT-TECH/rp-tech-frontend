@@ -7,6 +7,7 @@ import {
   agregar_adjunto,
   agregar_repuesto,
   cerrar_reporte,
+  guardar_causa_reporte,
   guardar_firmas,
   quitar_adjunto,
   quitar_repuesto,
@@ -59,10 +60,12 @@ interface EstadoReporte {
   firmaCliente: string | null;
   nombreOperadorFirma: string;
   nombreClienteFirma: string;
-  resultado: 'resuelto' | 'pendiente' | null;
+  resultado: 'resuelto' | 'parcial' | 'pendiente' | null;
   requerimiento: string;
   horaSalida: string;
   remota: boolean;
+  causaId: string;
+  setCausaId: Dispatch<SetStateAction<string>>;
 }
 
 export function useAccionesReporte(estado: EstadoReporte) {
@@ -110,6 +113,8 @@ export function useAccionesReporte(estado: EstadoReporte) {
     requerimiento,
     horaSalida,
     remota,
+    causaId,
+    setCausaId,
   } = estado;
 
   const registrarLlegada = async () => {
@@ -289,12 +294,27 @@ export function useAccionesReporte(estado: EstadoReporte) {
     nombreClienteFirma,
   };
 
-  const calcularFaltas = () => (reporte ? faltasEnPantalla(reporte, camposFaltas, adjuntos, remota) : []);
+  // RPT-S6-T08: la causa es obligatoria para cerrar (se pide al final, como en la base).
+  const calcularFaltas = () =>
+    reporte ? [...faltasEnPantalla(reporte, camposFaltas, adjuntos, remota), ...(causaId ? [] : ['Causa de la falla'])] : [];
+
+  // Guarda la causa en cuanto el técnico la elige.
+  const elegirCausa = async (id: string) => {
+    setCausaId(id);
+    if (!reporte) return;
+    const respuesta = await guardar_causa_reporte(reporte.id, id || null);
+    if (respuesta.ok) setReporte(respuesta.datos);
+    else setMensaje(respuesta.error);
+  };
 
   const cerrarReporte = async () => {
     if (!reporte || !resultado) return;
     if (resultado === 'pendiente' && !requerimiento.trim()) {
       setMensaje('Indica el requerimiento para dejar el reporte pendiente.');
+      return;
+    }
+    if (resultado === 'parcial' && !requerimiento.trim()) {
+      setMensaje('Indica la limitación que queda.');
       return;
     }
     const faltas = calcularFaltas();
@@ -352,6 +372,7 @@ export function useAccionesReporte(estado: EstadoReporte) {
     quitarAdjuntoItem,
     guardarFirmas,
     calcularFaltas,
+    elegirCausa,
     cerrarReporte,
     reenviarPdf,
     abrirPdf,

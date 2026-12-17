@@ -14,6 +14,7 @@ import { ResumenCliente } from './ResumenCliente';
 import { CampoReporte, SeccionReporte } from './SeccionReporte';
 import type { FormularioReporte } from './tipo';
 import { ConformidadDistancia } from './ConformidadDistancia';
+import { CustomSelect } from '@/components/ui/custom-select';
 
 export function PasoCierreConformidad({ form }: { form: FormularioReporte }) {
   const {
@@ -23,6 +24,9 @@ export function PasoCierreConformidad({ form }: { form: FormularioReporte }) {
     reporte,
     resultado,
     setResultado,
+    causaId,
+    listaCausas,
+    elegirCausa,
     requerimiento,
     setRequerimiento,
     horaSalida,
@@ -70,6 +74,20 @@ export function PasoCierreConformidad({ form }: { form: FormularioReporte }) {
     <div className="space-y-3">
       {/* ── 1. Resultado + Hora salida (compacto en una sola fila) ── */}
       <SeccionReporte titulo="Resultado del servicio" className="p-3">
+        {/* RPT-S6-T08: causa de la falla, obligatoria para cerrar. */}
+        <div className="mb-3 space-y-1">
+          <Label htmlFor="causa_falla" className="text-xs font-semibold text-foreground">
+            Causa de la falla<span className="text-destructive">*</span>
+          </Label>
+          <CustomSelect
+            id="causa_falla"
+            value={causaId}
+            onChange={(valor) => void elegirCausa(valor)}
+            disabled={bloqueado}
+            placeholder="Elige la causa..."
+            options={listaCausas.map((c) => ({ value: c.id, label: c.nombre }))}
+          />
+        </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-end">
           {/* Resultado final: 5 columnas */}
           <div className="space-y-1 sm:col-span-5">
@@ -82,7 +100,8 @@ export function PasoCierreConformidad({ form }: { form: FormularioReporte }) {
               onChange={setResultado}
               opciones={[
                 { value: 'resuelto', label: 'Resuelto', tono: 'ok' },
-                { value: 'pendiente', label: 'Queda pendiente', tono: 'alerta' },
+                { value: 'parcial', label: 'Parcial' },
+                { value: 'pendiente', label: 'Pendiente', tono: 'alerta' },
               ]}
               className="w-full"
             />
@@ -127,10 +146,11 @@ export function PasoCierreConformidad({ form }: { form: FormularioReporte }) {
           </div>
         </div>
 
-        {resultado === 'pendiente' && (
+        {(resultado === 'pendiente' || resultado === 'parcial') && (
           <div className="mt-2.5 pt-2 border-t border-border">
             <Label htmlFor="requerimiento" className="text-xs font-semibold text-foreground">
-              ¿Qué se requiere?<span className="text-destructive">*</span>
+              {resultado === 'parcial' ? '¿Qué limitación queda?' : '¿Qué se requiere?'}
+              <span className="text-destructive">*</span>
             </Label>
             <Input
               id="requerimiento"

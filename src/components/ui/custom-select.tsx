@@ -64,7 +64,14 @@ export function CustomSelect({
       const abajo = window.innerHeight - caja.bottom;
       const alto = 280;
       const top = abajo > 160 || abajo >= caja.top ? caja.bottom + 6 : Math.max(8, caja.top - alto - 6);
-      setPos({ top, left, width: ancho });
+      // Dentro de un Dialog el menú se dibuja en él (ver contenedorMenu). Si el
+      // Dialog tiene transform, "fixed" se mide desde su caja y no desde la ventana.
+      const dialogo = contenedorMenu();
+      const estilo = dialogo ? getComputedStyle(dialogo) : null;
+      const creaBloque = estilo !== null && [estilo.transform, estilo.translate, estilo.scale, estilo.filter, estilo.perspective]
+        .some((valor) => valor && valor !== 'none');
+      const base = dialogo && creaBloque ? dialogo.getBoundingClientRect() : { top: 0, left: 0 };
+      setPos({ top: top - base.top, left: left - base.left, width: ancho });
     };
     medir();
     window.addEventListener('resize', medir);
@@ -92,6 +99,12 @@ export function CustomSelect({
       document.removeEventListener('keydown', tecla);
     };
   }, [abierto]);
+
+  // Radix atrapa el foco dentro del Dialog: un menú dibujado fuera (en el body)
+  // no deja escribir en su buscador. Dentro de un Dialog se dibuja en él.
+  function contenedorMenu(): HTMLElement | null {
+    return anclaRef.current?.closest<HTMLElement>('[role="dialog"]') ?? null;
+  }
 
   function alternar() {
     if (disabled) return;
@@ -168,7 +181,7 @@ export function CustomSelect({
             )}
           </div>
         </DismissableLayerBranch>,
-        document.body,
+        contenedorMenu() ?? document.body,
       )
     : null;
 

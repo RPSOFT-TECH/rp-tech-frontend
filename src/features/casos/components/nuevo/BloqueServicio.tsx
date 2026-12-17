@@ -26,6 +26,10 @@ export function BloqueServicio({ form, catalogos, sugerencia }: BloqueServicioPr
     formState: { errors },
   } = form;
 
+  const sugerido = watch('modo_sugerido_id');
+  const elegido = watch('modo_servicio_id');
+  const cambioDeModo = Boolean(sugerido && elegido && elegido !== sugerido);
+
   const err = (m?: string) => (m ? <p className="text-xs text-destructive">{m}</p> : null);
 
   return (
@@ -63,6 +67,23 @@ export function BloqueServicio({ form, catalogos, sugerencia }: BloqueServicioPr
         {err(errors.modo_servicio_id?.message)}
         {sugerencia && <p className="text-xs text-primary">{sugerencia.motivo}</p>}
       </div>
+
+      {/* RPT-S6-T01: con un modo distinto del sugerido, la base pide el motivo. */}
+      {cambioDeModo && (
+        <div className="space-y-1.5 md:col-span-5 md:col-start-8">
+          <Label htmlFor="motivo_cambio_modo">
+            Motivo del cambio<span aria-hidden className="-ml-1.5 text-destructive">*</span>
+          </Label>
+          <Textarea
+            id="motivo_cambio_modo"
+            placeholder="Por qué no se usa el modo sugerido..."
+            rows={2}
+            {...register('motivo_cambio_modo')}
+            className={errors.motivo_cambio_modo ? 'border-destructive' : ''}
+          />
+          {err(errors.motivo_cambio_modo?.message)}
+        </div>
+      )}
     </>
   );
 }

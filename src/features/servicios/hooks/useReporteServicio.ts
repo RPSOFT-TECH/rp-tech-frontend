@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { mis_servicios, obtener_reporte, parametros_actuales, type MiServicio } from '@/lib/datos/actions';
+import { causas as leerCausas, mis_servicios, obtener_reporte, parametros_actuales, type MiServicio } from '@/lib/datos/actions';
 import type { Reporte } from '@/lib/datos-simulados/types';
 import { PASOS, puedeEditar, type AdjuntoFila, type RepuestoFila } from '../reporte/pasos';
 import { useAccionesReporte } from './useAccionesReporte';
@@ -57,7 +57,13 @@ export function useReporteServicio() {
   const [nombreClienteFirma, setNombreClienteFirma] = useState('');
   const [firmaCliente, setFirmaCliente] = useState<string | null>(null);
   const [textoConformidad, setTextoConformidad] = useState('');
-  const [resultado, setResultado] = useState<'resuelto' | 'pendiente' | null>(null);
+  const [resultado, setResultado] = useState<'resuelto' | 'parcial' | 'pendiente' | null>(null);
+  // RPT-S6-T08: causa de la falla y su catálogo.
+  const [causaId, setCausaId] = useState('');
+  const [listaCausas, setListaCausas] = useState<{ id: string; nombre: string }[]>([]);
+  useEffect(() => {
+    leerCausas().then(setListaCausas);
+  }, []);
   const [requerimiento, setRequerimiento] = useState('');
   const [horaSalida, setHoraSalida] = useState('');
   const [remota, setRemota] = useState(false);
@@ -111,6 +117,7 @@ export function useReporteServicio() {
       setConclusion(reporteData.conclusion || '');
       setRecomendaciones(reporteData.recomendaciones || '');
       setResultado(reporteData.resultado);
+      setCausaId(reporteData.causa_id || '');
       setRequerimiento(reporteData.requerimiento || '');
       setHoraSalida(reporteData.hora_salida || '');
       setNombreOperadorFirma(reporteData.nombre_operador_firma || '');
@@ -201,6 +208,8 @@ export function useReporteServicio() {
     requerimiento,
     horaSalida,
     remota,
+    causaId,
+    setCausaId,
   });
 
   return {
@@ -265,6 +274,8 @@ export function useReporteServicio() {
     setTextoConformidad,
     resultado,
     setResultado,
+    causaId,
+    listaCausas,
     requerimiento,
     setRequerimiento,
     horaSalida,

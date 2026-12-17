@@ -71,7 +71,7 @@ export function BloqueProgramar({ valor, onChange, excluirReporteId }: BloquePro
 
       {/* ── Técnico, fecha y hora de la primera visita ── */}
       <div className="space-y-1.5 md:col-span-5 lg:col-span-5">
-        <Label htmlFor="tecnico_visita">Tecnico</Label>
+        <Label htmlFor="tecnico_visita">Técnico</Label>
         <CustomSelect
           id="tecnico_visita"
           value={valor.tecnicoId}
@@ -90,7 +90,7 @@ export function BloqueProgramar({ valor, onChange, excluirReporteId }: BloquePro
 
       <div className="space-y-1.5 md:col-span-3 lg:col-span-3">
         <Label htmlFor="hora_visita" className="flex items-center gap-1.5">
-          <Clock className="size-3.5 text-muted-foreground" /> hora
+          <Clock className="size-3.5 text-muted-foreground" /> Hora
         </Label>
         <Input
           id="hora_visita"

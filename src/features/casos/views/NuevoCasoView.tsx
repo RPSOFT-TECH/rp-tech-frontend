@@ -6,7 +6,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import { crear_caso, programar_visita, tecnicos } from '@/lib/datos/actions';
-import { nuevoCasoSchema, NuevoCasoFormValues } from '@/lib/validaciones/caso';
+import { nombresCampoCaso, nuevoCasoSchema, NuevoCasoFormValues } from '@/lib/validaciones/caso';
 import { useNuevoCasoForm } from '../hooks/useNuevoCasoForm';
 import {
   BloqueCliente,
@@ -23,6 +23,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Segmentado } from '@/components/ui/segmentado';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { NIVELES_PRIORIDAD } from '@/lib/prioridad';
 
 const programacionVacia: ProgramacionVisita = {
   tecnicoId: '',
@@ -107,10 +108,11 @@ function FormularioNuevoCaso({
       modo_sugerido_id: '',
       modo_servicio_id: '',
       motivo_cambio_modo: '',
-      prioridad: 'normal',
+      prioridad: 'media',
     },
   });
   const prioridad = useWatch({ control: form.control, name: 'prioridad' });
+  const { errors: erroresForm, submitCount } = form.formState;
 
   const datos = useNuevoCasoForm(form.setValue, origenId);
 
@@ -120,6 +122,7 @@ function FormularioNuevoCaso({
 
     const tieneTecnico = !!programacion.tecnicoId;
     if (tieneTecnico && (!programacion.fecha || !programacion.hora)) {
+      document.getElementById(programacion.fecha ? 'hora_visita' : 'fecha_visita')?.focus();
       setErrorGlobal('Para programar la visita técnica asigna la fecha y la hora.');
       setGuardando(false);
       return;
@@ -204,6 +207,7 @@ function FormularioNuevoCaso({
       'tipo_servicio_id',
       'incidencia',
       'modo_servicio_id',
+      'motivo_cambio_modo',
     ];
     const primero = orden.find((campo) => errores[campo]);
     if (!primero) return;
@@ -211,6 +215,15 @@ function FormularioNuevoCaso({
     nodo?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     nodo?.focus({ preventScroll: true });
   };
+
+  // RPT-S6-T02: después de pulsar Guardar, qué datos faltan (se actualiza al completarlos).
+  const faltantes: string[] = submitCount === 0 ? [] : [
+    ...(Object.keys(nombresCampoCaso) as (keyof NuevoCasoFormValues)[])
+      .filter((campo) => erroresForm[campo])
+      .map((campo) => nombresCampoCaso[campo] as string),
+    ...(programacion.tecnicoId && !programacion.fecha ? ['Fecha'] : []),
+    ...(programacion.tecnicoId && !programacion.hora ? ['Hora'] : []),
+  ];
 
   const handleNuevo = () => {
     form.reset();
@@ -259,11 +272,11 @@ function FormularioNuevoCaso({
                 ariaLabel="Prioridad del caso"
                 value={prioridad}
                 onChange={(valor) => form.setValue('prioridad', valor, { shouldDirty: true })}
-                opciones={[
-                  { value: 'normal', label: 'Normal' },
-                  { value: 'urgente', label: 'Urgente', tono: 'alerta' },
-                ]}
+                opciones={NIVELES_PRIORIDAD.map((n) => ({ value: n.value, label: n.label, tono: n.tono }))}
               />
+              <p className="text-xs text-muted-foreground">
+                {NIVELES_PRIORIDAD.find((n) => n.value === prioridad)?.ayuda} · {NIVELES_PRIORIDAD.find((n) => n.value === prioridad)?.plazo}
+              </p>
             </div>
 
             {/* Fila 1: Empresa + Contacto / Fila 2: Dirección + Teléfono */}
@@ -306,6 +319,11 @@ function FormularioNuevoCaso({
 
           {/* ── Botones de acción inferiores: Guardar, Buscar, Nuevo ── */}
           <div className="flex flex-wrap items-center justify-center gap-4 border-t border-border bg-muted/30 px-6 py-4 rounded-b-xl">
+            {faltantes.length > 0 && (
+              <p role="alert" className="w-full text-center text-sm font-medium text-destructive md:order-last md:w-auto">
+                {faltantes.length === 1 ? 'Falta 1 dato' : `Faltan ${faltantes.length} datos`}: {faltantes.join(', ')}
+              </p>
+            )}
             <Button
               type="submit"
               className="min-w-32 h-10 shadow-sm"

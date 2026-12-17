@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui';
 import { Segmentado } from '@/components/ui/segmentado';
 import { EstadoBadge, PrioridadBadge } from '../EstadoCaso';
 import { fechaHoraLima, horaLima } from './formato';
+import { NIVELES_PRIORIDAD, nivelPrioridad } from '@/lib/prioridad';
 
 export function EncabezadoDetalle({
   caso,
@@ -47,19 +48,16 @@ export function EncabezadoDetalle({
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2.5">
               <h2 className="text-2xl font-bold tracking-tight text-foreground tabular-nums">{caso.numero}</h2>
-              <EstadoBadge estado={caso.estado} />
+              <EstadoBadge estado={caso.estado} motivoEspera={caso.motivo_espera_nombre} />
               {puedePrioridad && onPrioridad ? (
                 <Segmentado<Prioridad>
                   ariaLabel="Prioridad del caso"
-                  className="w-48 shrink-0"
-                  value={caso.prioridad ?? 'normal'}
+                  className="w-full shrink-0 sm:w-[30rem]"
+                  value={nivelPrioridad(caso.prioridad)}
                   onChange={(valor) => {
-                    if (valor !== (caso.prioridad ?? 'normal')) onPrioridad(valor);
+                    if (valor !== nivelPrioridad(caso.prioridad)) onPrioridad(valor);
                   }}
-                  opciones={[
-                    { value: 'normal', label: 'Normal' },
-                    { value: 'urgente', label: 'Urgente', tono: 'alerta' },
-                  ]}
+                  opciones={NIVELES_PRIORIDAD.map((n) => ({ value: n.value, label: n.label, tono: n.tono }))}
                 />
               ) : (
                 <PrioridadBadge prioridad={caso.prioridad} />
@@ -162,6 +160,12 @@ export function MensajesDetalle({
       {caso.estado === 'por_programar' && ultimaVisita && ultimaVisita.resultado === 'pendiente' && ultimaVisita.requerimiento && (
         <div className="rounded-lg border border-amber-300/70 bg-estado-por p-3 text-sm text-estado-por-fg">
           Pendiente: se requiere {ultimaVisita.requerimiento}.
+        </div>
+      )}
+      {/* RPT-S6-T08: con resultado Parcial, la limitación se ve al registrar la posventa. */}
+      {caso.estado === 'atendido' && ultimaVisita && ultimaVisita.resultado === 'parcial' && ultimaVisita.requerimiento && (
+        <div className="rounded-lg border border-amber-300/70 bg-estado-por p-3 text-sm text-estado-por-fg">
+          Atendido en forma parcial: {ultimaVisita.requerimiento}. Confírmalo con el cliente en la posventa.
         </div>
       )}
       {caso.estado === 'atendido' && esTecnicoDelCaso && (

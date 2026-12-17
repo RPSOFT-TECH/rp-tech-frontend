@@ -2,13 +2,14 @@ import { descargarHoja } from '@/lib/exportar/excel';
 import type { CasoLista } from '@/lib/datos/actions';
 import { etiquetaEstado } from '../EstadoCaso';
 import { hoyLima } from '@/lib/datos-simulados/fecha';
+import { diasAbierto, etiquetaPrioridad } from '@/lib/prioridad';
 
 export const BANDEJAS: { clave: string; etiqueta: string; tono?: string }[] = [
   { clave: 'todos', etiqueta: 'Todos' },
   { clave: 'entrega_turno', etiqueta: 'Entrega de turno' },
-  { clave: 'por_programar', etiqueta: 'Por programar', tono: 'bg-estado-por text-estado-por-fg' },
+  { clave: 'por_programar', etiqueta: 'Sin técnico', tono: 'bg-estado-por text-estado-por-fg' },
   { clave: 'programado', etiqueta: 'Programados', tono: 'bg-estado-prog text-estado-prog-fg' },
-  { clave: 'en_atencion', etiqueta: 'En atención', tono: 'bg-estado-aten text-estado-aten-fg' },
+  { clave: 'en_atencion', etiqueta: 'Atendiendo', tono: 'bg-estado-aten text-estado-aten-fg' },
   { clave: 'en_espera', etiqueta: 'En espera', tono: 'bg-estado-esp text-estado-esp-fg' },
   { clave: 'pendientes_posventa', etiqueta: 'Posventa', tono: 'bg-estado-ok text-estado-ok-fg' },
   { clave: 'cerrado', etiqueta: 'Cerrados' },
@@ -109,8 +110,9 @@ export function descargarExcel(casos: CasoLista[]) {
     caso.tecnico_adjunto_nombre || '—',
     caso.fecha_programada || '—',
     caso.hora_programada || '—',
-    etiquetaEstado(caso.estado),
-    caso.prioridad === 'urgente' ? 'Urgente' : 'Normal',
+    etiquetaEstado(caso.estado, caso.motivo_espera_nombre),
+    etiquetaPrioridad(caso.prioridad),
+    caso.estado === 'cerrado' || caso.estado === 'anulado' ? '' : String(diasAbierto(caso.creado_en)),
     caso.reaperturas > 0 ? 'Reabierto' : '',
   ]);
 
@@ -134,6 +136,7 @@ export function descargarExcel(casos: CasoLista[]) {
     'Hora visita',
     'Estado',
     'Prioridad',
+    'Días abierto',
     'Reabierto',
   ];
 

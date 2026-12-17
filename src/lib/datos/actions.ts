@@ -58,6 +58,7 @@ export {
   dentro_plazo_misma_falla,
   fue_tecnico_del_caso,
   poner_en_espera,
+  editar_caso,
   reabrir_caso,
   registrar_posventa,
 } from './casos';
@@ -96,6 +97,8 @@ export {
   quitar_repuesto,
   registrar_llegada,
   reportePdf,
+  causas,
+  guardar_causa_reporte,
 } from './reportes';
 export {
   actualizar_parametros,
@@ -122,6 +125,7 @@ export {
   tiene_rol,
   usuarios,
   usuarios_admin,
+  restablecer_clave,
   tvs_simon,
   vincular_tv,
   codigoTv,

@@ -1,4 +1,5 @@
 
+import { nivelPrioridad, rangoPrioridad } from '@/lib/prioridad';
 import type { Prioridad,
   Adjunto,
   Caso,
@@ -41,7 +42,8 @@ const SELECT_CASO = `*,
   tipo:tipos_servicio!casos_tipo_servicio_id_fkey(nombre),
   modalidad:modalidades!casos_modalidad_id_fkey(nombre),
   modo:modos_servicio!casos_modo_servicio_id_fkey(nombre),
-  sugerido:modos_servicio!casos_modo_sugerido_id_fkey(nombre)`;
+  sugerido:modos_servicio!casos_modo_sugerido_id_fkey(nombre),
+  motivo:motivos_espera(nombre)`;
 
 const SELECT_VISITA_CORTA = `id, numero, numero_visita, tecnico_id, tecnico_adjunto_id, fecha_programada, hora_programada,
   tecnico:perfiles!reportes_tecnico_id_fkey(nombre_completo),
@@ -72,6 +74,7 @@ interface FilaCaso extends Omit<Caso, 'creado_en' | 'cerrado_en' | 'anulado_en'>
   modalidad: { nombre: string } | null;
   modo: { nombre: string } | null;
   sugerido: { nombre: string } | null;
+  motivo: { nombre: string } | null;
 }
 
 interface FilaVisitaCorta {
@@ -114,7 +117,7 @@ function aCaso(f: FilaCaso): Caso {
     anulado_en: isoLima(f.anulado_en),
     motivo_anulacion: f.motivo_anulacion,
     creado_en: isoLima(f.creado_en) ?? f.creado_en,
-    prioridad: f.prioridad ?? 'normal',
+    prioridad: nivelPrioridad(f.prioridad),
   };
 }
 
@@ -146,6 +149,7 @@ function datosComunes(f: FilaCaso) {
     modalidad_nombre: nombre(f.modalidad),
     modo_servicio_nombre: nombre(f.modo),
     modo_sugerido_nombre: f.sugerido ? nombre(f.sugerido) : null,
+    motivo_espera_nombre: f.motivo ? nombre(f.motivo) : null,
   };
 }
 
@@ -185,7 +189,15 @@ export async function casos_lista(filtros: FiltrosCasosLista = {}): Promise<Caso
   if (filtros.fecha_hasta) consulta = consulta.lte('creado_en', `${filtros.fecha_hasta}T23:59:59.999-05:00`);
   const { data, error } = await consulta;
   if (error || !data) return [];
-  let filas = (data as unknown as (FilaCaso & { reportes: FilaVisitaCorta[] })[]).map(aLista);
+  // RPT-S6-T04: abiertos primero, por prioridad y luego por antigüedad (el más
+  // antiguo arriba); cerrados y anulados al final, del más reciente al más antiguo.
+  let filas = (data as unknown as (FilaCaso & { reportes: FilaVisitaCorta[] })[]).map(aLista).sort((a, b) => {
+    const cerradoA = a.estado === 'cerrado' || a.estado === 'anulado';
+    const cerradoB = b.estado === 'cerrado' || b.estado === 'anulado';
+    if (cerradoA !== cerradoB) return cerradoA ? 1 : -1;
+    if (cerradoA) return b.creado_en.localeCompare(a.creado_en);
+    return rangoPrioridad(a.prioridad) - rangoPrioridad(b.prioridad) || a.creado_en.localeCompare(b.creado_en);
+  });
   if (filtros.tecnico_id && filtros.tecnico_id !== 'todos') {
     filas = filas.filter((f) => f.tecnico_id === filtros.tecnico_id || f.tecnico_adjunto_id === filtros.tecnico_id);
   }
@@ -208,7 +220,7 @@ export async function obtener_caso_detalle(casoId: string): Promise<CasoDetalle 
   if (error || !fila) return null;
   const f = fila as unknown as FilaCaso;
 
-  const [origen, visitas, historial, posventas, prioridades] = await Promise.all([
+  const [origen, visitas, historial, posventas, prioridades, cambios] = await Promise.all([
     f.caso_origen_id
       ? sb.from('casos').select('numero').eq('id', f.caso_origen_id).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -223,6 +235,8 @@ export async function obtener_caso_detalle(casoId: string): Promise<CasoDetalle 
     sb.from('historial_estados').select('*').eq('caso_id', casoId).order('fecha', { ascending: false }),
     sb.from('posventas').select('*').eq('caso_id', casoId).order('fecha', { ascending: false }),
     sb.from('historial_prioridad').select('id, anterior, nueva, fecha').eq('caso_id', casoId).order('fecha', { ascending: false }),
+    // RPT-S6-T06: cambios hechos con Editar caso.
+    sb.from('historial_cambios_caso').select('id, campo, anterior, nuevo, motivo, fecha').eq('caso_id', casoId).order('fecha', { ascending: false }),
   ]);
 
   const envios: EnvioReporte[] = [];
@@ -247,6 +261,14 @@ export async function obtener_caso_detalle(casoId: string): Promise<CasoDetalle 
     contacto_telefono: f.contacto?.telefono ?? null,
     caso_origen_numero: (origen.data as { numero: string } | null)?.numero ?? null,
     visitas: listaVisitas,
+    historial_cambios: ((cambios.data ?? []) as Record<string, unknown>[]).map((h) => ({
+      id: String(h.id),
+      campo: String(h.campo),
+      anterior: (h.anterior as string | null) ?? null,
+      nuevo: (h.nuevo as string | null) ?? null,
+      motivo: String(h.motivo ?? ''),
+      fecha: isoLima(String(h.fecha)) ?? String(h.fecha),
+    })),
     historial_prioridad: ((prioridades.data ?? []) as Record<string, unknown>[]).map((h) => ({
       id: String(h.id),
       anterior: h.anterior as Prioridad,

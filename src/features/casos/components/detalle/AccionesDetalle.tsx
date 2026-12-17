@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import type { CasoDetalle } from '@/lib/datos/actions';
-import { CalendarClock, CalendarPlus, CirclePause } from 'lucide-react';
+import { CalendarClock, CalendarPlus, CirclePause, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { buttonVariants } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { puedeCoordinador } from './formato';
 import { FormAnularCaso, FormPonerEnEspera, FormReabrirCaso, FormRegistrarPosventa } from './FormulariosEstado';
 import { FormProgramarVisita, FormReprogramarVisita } from './FormulariosVisita';
+import { FormEditarCaso } from './FormEditarCaso';
 import type { EjecutarAccion } from './tipos';
 
 export function AccionesDetalle({
@@ -45,6 +46,13 @@ export function AccionesDetalle({
   const boton = 'h-10 gap-2 px-4 font-semibold';
   return (
     <div className="flex flex-wrap items-center gap-2">
+      {/* RPT-S6-T06: el Coordinador edita el caso mientras no esté cerrado ni anulado. */}
+      {puedeCoordinador(roles) && caso.estado !== 'cerrado' && caso.estado !== 'anulado' && (
+        <Button variant="outline" onClick={() => onAbrir('editar')} className={boton}>
+          <Pencil className="size-4" />
+          Editar caso
+        </Button>
+      )}
       {puedeProgramar && (caso.estado === 'por_programar' || caso.estado === 'en_espera') && !visitaAbierta && (
         <Button onClick={() => onAbrir('programar')} className={`${boton} shadow-sm`}>
           <CalendarPlus className="size-4" />
@@ -92,7 +100,7 @@ export function AccionesDetalle({
   );
 }
 
-const FORMULARIOS = ['programar', 'reprogramar', 'espera', 'posventa', 'reabrir', 'anular'];
+const FORMULARIOS = ['editar', 'programar', 'reprogramar', 'espera', 'posventa', 'reabrir', 'anular'];
 
 export function FormulariosAccion({
   accion,
@@ -107,6 +115,7 @@ export function FormulariosAccion({
 }) {
   const abierto = accion !== null && FORMULARIOS.includes(accion);
   let contenido = null;
+  if (accion === 'editar') contenido = <FormEditarCaso caso={caso} onEjecutar={onEjecutar} onCerrar={onCerrar} />;
   if (accion === 'programar') contenido = <FormProgramarVisita caso={caso} onEjecutar={onEjecutar} onCerrar={onCerrar} />;
   if (accion === 'reprogramar') contenido = <FormReprogramarVisita caso={caso} onEjecutar={onEjecutar} onCerrar={onCerrar} />;
   if (accion === 'espera') contenido = <FormPonerEnEspera caso={caso} onEjecutar={onEjecutar} onCerrar={onCerrar} />;
