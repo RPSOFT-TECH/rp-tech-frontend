@@ -9,7 +9,7 @@
 import { Suspense, useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { Archive, ArrowLeft, ChevronDown, ExternalLink, FileText, TriangleAlert } from 'lucide-react';
+import { Archive, ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, FileText, TriangleAlert } from 'lucide-react';
 import { firmar_escaneo, historico_detalle, leerSesionEstable, type HistoricoDetalle } from '@/lib/datos/actions';
 import { leerVolver, type Volver } from '@/lib/navegacion/volver';
 import { useRegistrarTitulo } from '@/components/layout/header/PageTitleContext';
@@ -67,7 +67,9 @@ function DetalleHistoricoContenido() {
   // A dónde vuelve el botón de arriba (lista con sus filtros o ficha del cliente).
   const [volver] = useState<Volver>(() => (typeof window === 'undefined' ? { url: '/historico', etiqueta: 'Histórico' } : leerVolver()));
   // El escaneo se firma y se carga solo cuando se pide (ahorra transferencia).
-  const [escaneo, setEscaneo] = useState<string | null>(null);
+  // Contrato v2: una imagen por página; cada página se firma al mostrarla.
+  const [enlaces, setEnlaces] = useState<Record<string, string>>({});
+  const [pagina, setPagina] = useState(0);
   const [verEscaneo, setVerEscaneo] = useState(false);
   const [errorEscaneo, setErrorEscaneo] = useState(false);
   const sesion = useSyncExternalStore(() => () => {}, leerSesionEstable, () => null);
@@ -87,19 +89,27 @@ function DetalleHistoricoContenido() {
     cargar();
   }, [cargar]);
 
-  const pedirEscaneo = async (): Promise<string | null> => {
-    if (escaneo) return escaneo;
-    if (!reporte) return null;
-    const url = await firmar_escaneo(reporte.escaneo_ruta);
-    setEscaneo(url);
+  const paginas = reporte ? (reporte.escaneo_paginas_rutas ?? [reporte.escaneo_ruta]) : [];
+
+  const pedirEscaneo = async (indice = pagina): Promise<string | null> => {
+    const ruta = paginas[indice];
+    if (!ruta) return null;
+    if (enlaces[ruta]) return enlaces[ruta];
+    const url = await firmar_escaneo(ruta);
+    if (url) setEnlaces((previos) => ({ ...previos, [ruta]: url }));
     setErrorEscaneo(!url);
     return url;
+  };
+
+  const irAPagina = (indice: number) => {
+    setPagina(indice);
+    void pedirEscaneo(indice);
   };
 
   // Se abre la pestaña al instante (si no, el navegador la bloquea) y luego se le da el enlace.
   const abrirEscaneo = async () => {
     const ventana = window.open('', '_blank');
-    const url = await pedirEscaneo();
+    const url = await pedirEscaneo(pagina);
     if (ventana && url) ventana.location.href = url;
     else ventana?.close();
   };
@@ -337,15 +347,46 @@ function DetalleHistoricoContenido() {
           void pedirEscaneo();
         }}
       >
+        {paginas.length > 1 && (
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold tabular-nums">
+              Pág. {pagina + 1} de {paginas.length}
+            </span>
+            <span className="flex gap-1.5">
+              <button
+                type="button"
+                aria-label="Página anterior"
+                disabled={pagina === 0}
+                onClick={() => irAPagina(pagina - 1)}
+                className="inline-flex size-11 items-center justify-center rounded-lg border border-border hover:bg-muted disabled:opacity-40 sm:size-9"
+              >
+                <ChevronLeft className="size-4" />
+              </button>
+              <button
+                type="button"
+                aria-label="Página siguiente"
+                disabled={pagina === paginas.length - 1}
+                onClick={() => irAPagina(pagina + 1)}
+                className="inline-flex size-11 items-center justify-center rounded-lg border border-border hover:bg-muted disabled:opacity-40 sm:size-9"
+              >
+                <ChevronRight className="size-4" />
+              </button>
+            </span>
+          </div>
+        )}
         {errorEscaneo ? (
           <p className="text-sm text-muted-foreground">No se pudo abrir el escaneo.</p>
-        ) : !verEscaneo || !escaneo ? (
+        ) : !verEscaneo || !enlaces[paginas[pagina]] ? (
           <p className="text-sm text-muted-foreground">Cargando escaneo…</p>
         ) : esImagen ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={escaneo} alt={`Escaneo del talonario ${r.numero_talonario ?? ''}`} className="max-h-[80vh] w-full rounded-lg border border-border object-contain" />
+          <img
+            src={enlaces[paginas[pagina]]}
+            alt={`Escaneo del talonario ${r.numero_talonario ?? ''}, página ${pagina + 1}`}
+            className="max-h-[80vh] w-full rounded-lg border border-border object-contain"
+          />
         ) : (
-          <iframe src={escaneo} title="Escaneo del reporte" className="h-[80vh] w-full rounded-lg border border-border" />
+          <iframe src={enlaces[paginas[pagina]]} title="Escaneo del reporte" className="h-[80vh] w-full rounded-lg border border-border" />
         )}
       </Plegable>
 
