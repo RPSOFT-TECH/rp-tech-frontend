@@ -80,6 +80,8 @@ export interface HistoricoDetalle extends HistoricoLista {
   escaneo_tipo: string;
   /** Ruta del escaneo en Storage; el enlace se firma solo cuando se pide (firmar_escaneo). */
   escaneo_ruta: string;
+  /** Contrato v2: una imagen por página, en orden (la primera es escaneo_ruta). Vacío en v1. */
+  escaneo_paginas_rutas: string[] | null;
   repuestos: RepuestoHistorico[];
 }
 
@@ -205,6 +207,7 @@ export async function historico_detalle(id: string): Promise<HistoricoDetalle | 
     hora_llegada: f.hora_llegada ? String(f.hora_llegada).slice(0, 5) : null,
     hora_salida: f.hora_salida ? String(f.hora_salida).slice(0, 5) : null,
     escaneo_ruta: String(f.escaneo_ruta),
+    escaneo_paginas_rutas: Array.isArray(f.escaneo_paginas_rutas) && f.escaneo_paginas_rutas.length > 0 ? f.escaneo_paginas_rutas.map(String) : null,
     repuestos: (f.repuestos ?? [])
       .map((r) => ({ ...r, cantidad: Number(r.cantidad) }))
       .sort((a, b) => a.orden - b.orden),
