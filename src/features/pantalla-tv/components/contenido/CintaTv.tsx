@@ -3,42 +3,52 @@
 // Cinta de avisos que corre al pie de la TV (simon_cinta).
 
 import { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, Plus, Rss, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CustomSelect } from '@/components/ui/custom-select';
-import { AvisoError, Etiqueta, Seccion, Vacio } from '@/components/panel';
+import { AvisoError, BotonIcono, Chip, Esqueleto, EstadoVacio, Panel, type Tono } from '@/components/panel';
+import { ConfirmarBorrado } from '@/components/panel/ConfirmarBorrado';
 import { TIPOS_CINTA, borrarCinta, cinta, guardarCinta, type CintaTv as Cinta, type TipoCinta } from '@/lib/datos/simon';
 import { useLista } from './useLista';
 
-const NOMBRE_TIPO: Record<TipoCinta, string> = {
-  urgente: 'Urgente',
-  alerta: 'Alerta',
-  anuncio: 'Anuncio',
-  por_mejorar: 'Por mejorar',
-  logro: 'Logro',
+const TIPO: Record<TipoCinta, { texto: string; tono: Tono }> = {
+  urgente: { texto: 'Urgente', tono: 'peligro' },
+  alerta: { texto: 'Alerta', tono: 'alerta' },
+  anuncio: { texto: 'Anuncio', tono: 'info' },
+  por_mejorar: { texto: 'Por mejorar', tono: 'neutro' },
+  logro: { texto: 'Logro', tono: 'exito' },
 };
 
 export function CintaTv() {
-  const { datos, error, ocupado, ejecutar } = useLista(cinta);
+  const { datos, error, ocupado, ejecutar, recargar } = useLista(cinta);
   const [tipo, setTipo] = useState<TipoCinta>('anuncio');
   const [texto, setTexto] = useState('');
+  const [borrando, setBorrando] = useState<Cinta | null>(null);
 
   const agregar = async () => {
     if (await ejecutar(() => guardarCinta({ id: null, tipo, texto, activo: true }))) setTexto('');
   };
 
   return (
-    <Seccion titulo="Cinta de avisos">
-      <div className="flex flex-wrap items-end gap-2 border-b border-border p-3">
-        <div className="w-40">
-          <CustomSelect id="cinta_tipo" label="Tipo" value={tipo} onChange={(v) => setTipo(v as TipoCinta)} options={TIPOS_CINTA.map((t) => ({ value: t, label: NOMBRE_TIPO[t] }))} />
+    <Panel titulo="Cinta de avisos" icono={<Rss />} descripcion="Textos cortos que corren al pie de la TV, en este orden." sinRelleno>
+      <div className="flex flex-wrap items-end gap-2 border-b border-border bg-muted/30 px-4 py-3">
+        <div className="w-36">
+          <CustomSelect
+            id="cinta_tipo"
+            value={tipo}
+            onChange={(v) => setTipo(v as TipoCinta)}
+            options={TIPOS_CINTA.map((t) => ({
+              value: t,
+              label: TIPO[t].texto,
+            }))}
+          />
         </div>
         <Input
           aria-label="Texto de la cinta"
           value={texto}
           maxLength={200}
-          placeholder="Texto que corre al pie de la TV"
+          placeholder="Escribe el aviso y presiona Enter"
           onChange={(e) => setTexto(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
@@ -52,36 +62,46 @@ export function CintaTv() {
           <Plus className="size-4" /> Agregar
         </Button>
       </div>
-      <AvisoError texto={error} />
+      {!borrando && <AvisoError texto={error} />}
       {!datos ? (
-        !error && <Vacio>Cargando…</Vacio>
+        !error && <Esqueleto filas={2} />
       ) : datos.length === 0 ? (
-        <Vacio>La cinta está vacía.</Vacio>
+        <EstadoVacio icono={<Rss />} titulo="La cinta está vacía" descripcion="Agrega un aviso arriba: sale al pie de todas las vistas." />
       ) : (
-        <ul className="divide-y divide-border">
-          {datos.map((c: Cinta) => (
-            <li key={c.id} className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
-              <Etiqueta>{NOMBRE_TIPO[c.tipo]}</Etiqueta>
+        <ul>
+          {datos.map((c) => (
+            <li key={c.id} className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2.5 text-sm last:border-b-0 hover:bg-muted/30">
+              <Chip tono={TIPO[c.tipo].tono}>{TIPO[c.tipo].texto}</Chip>
               <span className={`min-w-0 flex-1 ${c.activo ? '' : 'text-muted-foreground line-through'}`}>{c.texto}</span>
-              <label className="flex min-h-11 items-center gap-1.5 text-xs sm:min-h-0">
-                <input type="checkbox" className="size-4" checked={c.activo} disabled={ocupado} onChange={(e) => void ejecutar(() => guardarCinta({ ...c, activo: e.target.checked }))} />
-                Visible
-              </label>
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                className="size-11 text-muted-foreground hover:text-destructive sm:size-8"
-                aria-label="Borrar aviso de la cinta"
-                disabled={ocupado}
-                onClick={() => c.id && window.confirm('¿Borrar este aviso de la cinta?') && void ejecutar(() => borrarCinta(c.id as string))}
-              >
-                <Trash2 className="size-4" />
-              </Button>
+              {!c.activo && <Chip>Oculto</Chip>}
+              <div className="flex gap-1.5">
+                <BotonIcono
+                  etiqueta={c.activo ? 'Ocultar de la cinta' : 'Mostrar en la cinta'}
+                  disabled={ocupado}
+                  onClick={() => void ejecutar(() => guardarCinta({ ...c, activo: !c.activo }))}
+                >
+                  {c.activo ? <EyeOff /> : <Eye />}
+                </BotonIcono>
+                <BotonIcono etiqueta="Borrar aviso" peligro onClick={() => setBorrando(c)}>
+                  <Trash2 />
+                </BotonIcono>
+              </div>
             </li>
           ))}
         </ul>
       )}
-    </Seccion>
+      {borrando?.id && (
+        <ConfirmarBorrado
+          objeto="el aviso de la cinta"
+          nombre={borrando.texto}
+          onBorrar={() => borrarCinta(borrando.id as string)}
+          onCerrar={() => setBorrando(null)}
+          onBorrado={async () => {
+            setBorrando(null);
+            await recargar();
+          }}
+        />
+      )}
+    </Panel>
   );
 }

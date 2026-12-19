@@ -11,19 +11,21 @@ import { leerSesionEstable } from '@/lib/datos/actions';
 import { pantallas, type PantallaTv } from '@/lib/datos/simon';
 import { useRegistrarTitulo } from '@/components/layout/header/PageTitleContext';
 import { CustomSelect } from '@/components/ui/custom-select';
-import { AvisoError, Vacio } from '@/components/panel';
+import { AvisoError, Esqueleto, EstadoVacio } from '@/components/panel';
 import { ControlTv } from '../components/ControlTv';
-import { VistasTv } from '../components/VistasTv';
 import { ServiciosTv } from '../components/ServiciosTv';
-import { ContenidoTv } from '../components/ContenidoTv';
+import { MetaTv } from '../components/contenido/MetaTv';
+import { AnunciosTv } from '../components/contenido/AnunciosTv';
+import { ActividadesTv } from '../components/contenido/ActividadesTv';
 import { CompararTv } from '../components/CompararTv';
 import { ConfiguracionTv } from '../components/ConfiguracionTv';
 
 const PESTANAS = [
   { id: 'control', label: 'Control' },
-  { id: 'vistas', label: 'Vistas' },
   { id: 'servicios', label: 'Servicios' },
-  { id: 'contenido', label: 'Contenido' },
+  { id: 'meta', label: 'Meta del mes' },
+  { id: 'anuncios', label: 'Anuncios' },
+  { id: 'actividades', label: 'Actividades' },
   { id: 'comparar', label: 'Comparar' },
   { id: 'configuracion', label: 'Configuración' },
 ] as const;
@@ -101,20 +103,28 @@ function Contenido() {
               label="Pantalla"
               value={pantalla.codigo}
               onChange={(codigo) => ir({ tv: codigo })}
-              options={lista.map((p) => ({ value: p.codigo, label: `${p.codigo}${p.activa ? '' : ' (inactiva)'}` }))}
+              options={lista.map((p) => ({
+                value: p.codigo,
+                label: `${p.codigo}${p.activa ? '' : ' (inactiva)'}`,
+              }))}
             />
           </div>
         )}
         {!lista ? (
-          !error && <Vacio>Cargando…</Vacio>
+          !error && <Esqueleto filas={4} />
         ) : !pantalla ? (
-          <Vacio>No hay pantallas registradas. Se crean desde Administración al vincular una TV.</Vacio>
+          <EstadoVacio
+            icono={<Tv />}
+            titulo="No hay pantallas registradas"
+            descripcion="Se crean desde Administración → Usuarios y roles, al vincular la cuenta de una TV."
+          />
         ) : (
           <>
-            {seccion === 'control' && <ControlTv key={pantalla.id} pantalla={pantalla} />}
-            {seccion === 'vistas' && <VistasTv key={pantalla.id} pantalla={pantalla} esGerencia={esGerencia} />}
+            {seccion === 'control' && <ControlTv key={pantalla.id} pantalla={pantalla} esGerencia={esGerencia} />}
             {seccion === 'servicios' && <ServiciosTv key={pantalla.id} pantalla={pantalla} />}
-            {seccion === 'contenido' && <ContenidoTv />}
+            {seccion === 'meta' && <MetaTv />}
+            {seccion === 'anuncios' && <AnunciosTv />}
+            {seccion === 'actividades' && <ActividadesTv />}
             {seccion === 'comparar' && <CompararTv key={pantalla.id} pantalla={pantalla} />}
             {seccion === 'configuracion' && <ConfiguracionTv esGerencia={esGerencia} />}
           </>

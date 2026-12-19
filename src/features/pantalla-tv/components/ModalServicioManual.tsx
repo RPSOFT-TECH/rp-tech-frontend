@@ -13,15 +13,7 @@ import { CustomSelect } from '@/components/ui/custom-select';
 import { SelectorFecha } from '@/components/ui/selector-fecha';
 import { buscar_clientes } from '@/lib/datos/actions';
 import { AvisoError } from '@/components/panel';
-import {
-  ESTADOS_MANUAL,
-  PRIORIDADES,
-  guardarServicio,
-  type CatalogosTv,
-  type EstadoManual,
-  type Opcion,
-  type ServicioManual,
-} from '@/lib/datos/simon';
+import { ESTADOS_MANUAL, PRIORIDADES, guardarServicio, type CatalogosTv, type EstadoManual, type Opcion, type ServicioManual } from '@/lib/datos/simon';
 
 export const NOMBRE_ESTADO_MANUAL: Record<EstadoManual, string> = {
   programado: 'Programado',
@@ -60,20 +52,62 @@ export function ModalServicioManual({
   const elegir = (id: string) => (id === NINGUNO ? null : id);
 
   return (
-    <Modal abierto tamano="xl" onCerrar={onCerrar} titulo={s.id ? 'Editar servicio manual' : 'Nuevo servicio manual'} descripcion="Sale en la TV con la fuente manual o ambas.">
+    <Modal
+      abierto
+      tamano="xl"
+      onCerrar={onCerrar}
+      titulo={s.id ? 'Editar servicio manual' : 'Nuevo servicio manual'}
+      descripcion="Sale en la TV con la fuente manual o ambas."
+    >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <CampoCliente valor={s} onCambiar={cambiar} />
         </div>
-        <SelectorFecha id="servicio_fecha" label="Fecha (vacía = por agendar)" value={s.fecha ?? ''} onChange={(v) => cambiar({ fecha: v || null, hora: v ? s.hora : null })} />
+        <SelectorFecha
+          id="servicio_fecha"
+          label="Fecha (vacía = por agendar)"
+          value={s.fecha ?? ''}
+          onChange={(v) => cambiar({ fecha: v || null, hora: v ? s.hora : null })}
+        />
         <div className="space-y-1.5">
           <Label htmlFor="servicio_hora">Hora</Label>
-          <Input id="servicio_hora" type="time" value={s.hora ?? ''} disabled={!s.fecha} onChange={(e) => cambiar({ hora: e.target.value || null })} className="min-h-11 w-32" />
+          <Input
+            id="servicio_hora"
+            type="time"
+            value={s.hora ?? ''}
+            disabled={!s.fecha}
+            onChange={(e) => cambiar({ hora: e.target.value || null })}
+            className="min-h-11 w-32"
+          />
         </div>
-        <CustomSelect id="servicio_tipo" label="Tipo de servicio" value={s.tipo_servicio_id ?? NINGUNO} onChange={(v) => cambiar({ tipo_servicio_id: elegir(v) })} options={opciones(catalogos.tipos)} />
-        <CustomSelect id="servicio_linea" label="Máquina" value={s.linea_id ?? NINGUNO} onChange={(v) => cambiar({ linea_id: elegir(v) })} options={opciones(catalogos.lineas)} />
-        <CustomSelect id="servicio_modalidad" label="Modalidad" value={s.modalidad_id ?? NINGUNO} onChange={(v) => cambiar({ modalidad_id: elegir(v) })} options={opciones(catalogos.modalidades)} />
-        <CustomSelect id="servicio_ciudad" label="Ciudad" value={s.ciudad_id ?? NINGUNO} onChange={(v) => cambiar({ ciudad_id: elegir(v) })} options={opciones(catalogos.ciudades, 'La del cliente')} />
+        <CustomSelect
+          id="servicio_tipo"
+          label="Tipo de servicio"
+          value={s.tipo_servicio_id ?? NINGUNO}
+          onChange={(v) => cambiar({ tipo_servicio_id: elegir(v) })}
+          options={opciones(catalogos.tipos)}
+        />
+        <CustomSelect
+          id="servicio_linea"
+          label="Máquina"
+          value={s.linea_id ?? NINGUNO}
+          onChange={(v) => cambiar({ linea_id: elegir(v) })}
+          options={opciones(catalogos.lineas)}
+        />
+        <CustomSelect
+          id="servicio_modalidad"
+          label="Modalidad"
+          value={s.modalidad_id ?? NINGUNO}
+          onChange={(v) => cambiar({ modalidad_id: elegir(v) })}
+          options={opciones(catalogos.modalidades)}
+        />
+        <CustomSelect
+          id="servicio_ciudad"
+          label="Ciudad"
+          value={s.ciudad_id ?? NINGUNO}
+          onChange={(v) => cambiar({ ciudad_id: elegir(v) })}
+          options={opciones(catalogos.ciudades, 'La del cliente')}
+        />
         <CustomSelect
           id="servicio_tecnico"
           label="Técnico"
@@ -96,14 +130,25 @@ export function ModalServicioManual({
           label="Prioridad"
           value={s.prioridad}
           onChange={(v) => cambiar({ prioridad: v })}
-          options={PRIORIDADES.map((p) => ({ value: p, label: NOMBRE_PRIORIDAD[p] }))}
+          options={PRIORIDADES.map((p) => ({
+            value: p,
+            label: NOMBRE_PRIORIDAD[p],
+          }))}
         />
         <CustomSelect
           id="servicio_estado"
           label="Estado"
           value={s.estado}
-          onChange={(v) => cambiar({ estado: v as EstadoManual, motivo_espera_id: v === 'en_espera' ? s.motivo_espera_id : null })}
-          options={ESTADOS_MANUAL.map((e) => ({ value: e, label: NOMBRE_ESTADO_MANUAL[e] }))}
+          onChange={(v) =>
+            cambiar({
+              estado: v as EstadoManual,
+              motivo_espera_id: v === 'en_espera' ? s.motivo_espera_id : null,
+            })
+          }
+          options={ESTADOS_MANUAL.map((e) => ({
+            value: e,
+            label: NOMBRE_ESTADO_MANUAL[e],
+          }))}
         />
         {s.estado === 'en_espera' && (
           <CustomSelect
@@ -175,7 +220,11 @@ function CampoCliente({ valor, onCambiar }: { valor: ServicioManual; onCambiar: 
             className="size-9"
             aria-label="Quitar cliente"
             onClick={() => {
-              onCambiar({ cliente_id: null, cliente_nombre: null, cliente_texto: null });
+              onCambiar({
+                cliente_id: null,
+                cliente_nombre: null,
+                cliente_texto: null,
+              });
               setTexto('');
             }}
           >
@@ -207,7 +256,11 @@ function CampoCliente({ valor, onCambiar }: { valor: ServicioManual; onCambiar: 
                     aria-selected={false}
                     className="min-h-11 w-full px-3 py-2 text-left hover:bg-accent"
                     onClick={() => {
-                      onCambiar({ cliente_id: c.id, cliente_nombre: c.razon_social, cliente_texto: null });
+                      onCambiar({
+                        cliente_id: c.id,
+                        cliente_nombre: c.razon_social,
+                        cliente_texto: null,
+                      });
                       setSugerencias([]);
                     }}
                   >

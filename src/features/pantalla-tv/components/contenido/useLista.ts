@@ -43,5 +43,5 @@ export function useLista<T>(leer: () => Promise<Resultado<T>>) {
     return true;
   };
 
-  return { datos, error, setError, ocupado, ejecutar };
+  return { datos, error, setError, ocupado, ejecutar, recargar };
 }

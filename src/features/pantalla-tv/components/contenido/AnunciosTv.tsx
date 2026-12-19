@@ -4,17 +4,28 @@
 // responsables y vigencia. Inactivos o vencidos no salen en la TV.
 
 import { useState } from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Archive, CalendarClock, Eye, EyeOff, Megaphone, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Modal } from '@/components/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { AvisoError, Etiqueta, Seccion, Vacio, fechaHora } from '@/components/panel';
+import { AvisoError, BotonIcono, Chip, Esqueleto, EstadoVacio, FranjaEstado, Panel, fechaHora } from '@/components/panel';
+import { ConfirmarBorrado } from '@/components/panel/ConfirmarBorrado';
+import { CintaTv } from './CintaTv';
 import { anuncios, borrarAnuncio, guardarAnuncio, type AnuncioTv } from '@/lib/datos/simon';
 import { useLista } from './useLista';
 
-const NUEVO: AnuncioTv = { id: null, etiqueta: null, titulo: '', descripcion: null, responsables: [], desde: null, hasta: null, activo: true };
+const NUEVO: AnuncioTv = {
+  id: null,
+  etiqueta: null,
+  titulo: '',
+  descripcion: null,
+  responsables: [],
+  desde: null,
+  hasta: null,
+  activo: true,
+};
 
 /** datetime-local ↔ ISO: el campo trabaja en la hora del navegador (Lima). */
 const aCampo = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
@@ -29,75 +40,143 @@ function vigencia(a: AnuncioTv): string | null {
 }
 
 export function AnunciosTv() {
-  const { datos, error, setError, ocupado, ejecutar } = useLista(anuncios);
+  const { datos, error, setError, ocupado, ejecutar, recargar } = useLista(anuncios);
   const [editando, setEditandoBase] = useState<AnuncioTv | null>(null);
+  const [borrando, setBorrando] = useState<AnuncioTv | null>(null);
   const setEditando = (a: AnuncioTv | null) => {
     setError(null);
     setEditandoBase(a);
   };
+  const enTv = (datos ?? []).filter((a) => !vigencia(a)).length;
+  const programados = (datos ?? []).filter((a) => vigencia(a) === 'Programado').length;
 
   return (
-    <Seccion
-      titulo="Anuncios"
-      extra={
-        <Button type="button" size="sm" className="min-h-11 sm:min-h-7" onClick={() => setEditando(NUEVO)}>
-          <Plus className="size-3.5" /> Nuevo anuncio
-        </Button>
-      }
-    >
-      {!editando && <AvisoError texto={error} />}
-      {!datos ? (
-        !error && <Vacio>Cargando…</Vacio>
-      ) : datos.length === 0 ? (
-        <Vacio>No hay anuncios.</Vacio>
-      ) : (
-        <ul className="divide-y divide-border">
-          {datos.map((a) => {
-            const estado = vigencia(a);
-            return (
-              <li key={a.id} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {a.etiqueta && <Etiqueta className="bg-primary/10 text-primary">{a.etiqueta}</Etiqueta>}
-                    <span className="font-semibold">{a.titulo}</span>
-                    {estado ? <Etiqueta className="bg-muted text-muted-foreground">{estado}</Etiqueta> : <Etiqueta className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">En la TV</Etiqueta>}
+    <div className="space-y-4">
+      <FranjaEstado
+        datos={[
+          {
+            etiqueta: 'En la TV ahora',
+            valor: enTv,
+            detalle: 'Activos y vigentes',
+            icono: <Megaphone />,
+            tono: enTv > 0 ? 'exito' : 'neutro',
+          },
+          {
+            etiqueta: 'Programados',
+            valor: programados,
+            detalle: 'Empiezan más adelante',
+            icono: <CalendarClock />,
+          },
+          {
+            etiqueta: 'Registrados',
+            valor: datos?.length ?? 0,
+            detalle: 'Incluye vencidos e inactivos',
+            icono: <Archive />,
+          },
+        ]}
+      />
+      <Panel
+        titulo="Anuncios"
+        icono={<Megaphone />}
+        descripcion="Salen en la vista Anuncios mientras estén activos y dentro de su vigencia."
+        sinRelleno
+        acciones={
+          <Button type="button" className="min-h-11 sm:min-h-9" onClick={() => setEditando(NUEVO)}>
+            <Plus className="size-4" /> Nuevo anuncio
+          </Button>
+        }
+      >
+        {!editando && !borrando && <AvisoError texto={error} />}
+        {!datos ? (
+          !error && <Esqueleto filas={3} />
+        ) : datos.length === 0 ? (
+          <EstadoVacio
+            icono={<Megaphone />}
+            titulo="Sin anuncios"
+            descripcion="Avisos para el equipo: capacitaciones, cambios de horario, logros."
+            accion={
+              <Button type="button" variant="outline" className="min-h-11 sm:min-h-9" onClick={() => setEditando(NUEVO)}>
+                <Plus className="size-4" /> Crear el primero
+              </Button>
+            }
+          />
+        ) : (
+          <ul>
+            {datos.map((a) => {
+              const estado = vigencia(a);
+              return (
+                <li key={a.id} className="flex flex-wrap items-start gap-3 border-b border-border px-4 py-3 last:border-b-0 hover:bg-muted/30">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Chip tono={estado ? (estado === 'Programado' ? 'info' : 'neutro') : 'exito'}>{estado ?? 'En la TV'}</Chip>
+                      {a.etiqueta && <Chip tono="primario">{a.etiqueta}</Chip>}
+                    </div>
+                    <p className="mt-1 font-semibold text-pretty">{a.titulo}</p>
+                    {a.descripcion && <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{a.descripcion}</p>}
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {a.responsables.length > 0 && <>Responsables: {a.responsables.join(', ')} · </>}
+                      {a.desde ? `Desde ${fechaHora(a.desde)}` : 'Desde ya'}
+                      {a.hasta ? ` · hasta ${fechaHora(a.hasta)}` : ' · sin fecha de fin'}
+                    </p>
                   </div>
-                  {a.descripcion && <p className="line-clamp-2 text-xs text-muted-foreground">{a.descripcion}</p>}
-                  <p className="text-[11px] text-muted-foreground">
-                    {a.responsables.length > 0 && `Responsables: ${a.responsables.join(', ')} · `}
-                    {a.desde ? `Desde ${fechaHora(a.desde)}` : 'Desde ya'}
-                    {a.hasta && ` · hasta ${fechaHora(a.hasta)}`}
-                  </p>
-                </div>
-                <div className="flex gap-1">
-                  <Button type="button" size="icon" variant="ghost" className="size-11 sm:size-8" aria-label="Editar anuncio" onClick={() => setEditando(a)}>
-                    <Pencil className="size-4" />
-                  </Button>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    className="size-11 text-muted-foreground hover:text-destructive sm:size-8"
-                    aria-label="Borrar anuncio"
-                    disabled={ocupado}
-                    onClick={() => a.id && window.confirm(`¿Borrar el anuncio "${a.titulo}"?`) && void ejecutar(() => borrarAnuncio(a.id as string))}
-                  >
-                    <Trash2 className="size-4" />
-                  </Button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                  <div className="flex gap-1.5">
+                    <BotonIcono
+                      etiqueta={a.activo ? 'Desactivar anuncio' : 'Activar anuncio'}
+                      disabled={ocupado}
+                      onClick={() => void ejecutar(() => guardarAnuncio({ ...a, activo: !a.activo }))}
+                    >
+                      {a.activo ? <EyeOff /> : <Eye />}
+                    </BotonIcono>
+                    <BotonIcono etiqueta="Editar anuncio" onClick={() => setEditando(a)}>
+                      <Pencil />
+                    </BotonIcono>
+                    <BotonIcono etiqueta="Borrar anuncio" peligro onClick={() => setBorrando(a)}>
+                      <Trash2 />
+                    </BotonIcono>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Panel>
+      <CintaTv />
       {editando && (
-        <ModalAnuncio inicial={editando} error={error} onCerrar={() => setEditando(null)} onGuardar={async (a) => (await ejecutar(() => guardarAnuncio(a))) && setEditando(null)} />
+        <ModalAnuncio
+          inicial={editando}
+          error={error}
+          onCerrar={() => setEditando(null)}
+          onGuardar={async (a) => (await ejecutar(() => guardarAnuncio(a))) && setEditando(null)}
+        />
       )}
-    </Seccion>
+      {borrando?.id && (
+        <ConfirmarBorrado
+          objeto="el anuncio"
+          nombre={borrando.titulo}
+          consecuencia="Deja de salir en la TV."
+          onBorrar={() => borrarAnuncio(borrando.id as string)}
+          onCerrar={() => setBorrando(null)}
+          onBorrado={async () => {
+            setBorrando(null);
+            await recargar();
+          }}
+        />
+      )}
+    </div>
   );
 }
 
-function ModalAnuncio({ inicial, error, onCerrar, onGuardar }: { inicial: AnuncioTv; error: string | null; onCerrar: () => void; onGuardar: (a: AnuncioTv) => Promise<unknown> }) {
+function ModalAnuncio({
+  inicial,
+  error,
+  onCerrar,
+  onGuardar,
+}: {
+  inicial: AnuncioTv;
+  error: string | null;
+  onCerrar: () => void;
+  onGuardar: (a: AnuncioTv) => Promise<unknown>;
+}) {
   const [a, setA] = useState(inicial);
   const [responsables, setResponsables] = useState(inicial.responsables.join(', '));
   const [guardando, setGuardando] = useState(false);
@@ -111,7 +190,14 @@ function ModalAnuncio({ inicial, error, onCerrar, onGuardar }: { inicial: Anunci
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="anuncio_etiqueta">Etiqueta (opcional)</Label>
-          <Input id="anuncio_etiqueta" value={a.etiqueta ?? ''} maxLength={40} placeholder="Capacitación, Aviso…" onChange={(e) => cambiar({ etiqueta: e.target.value })} className="min-h-11" />
+          <Input
+            id="anuncio_etiqueta"
+            value={a.etiqueta ?? ''}
+            maxLength={40}
+            placeholder="Capacitación, Aviso…"
+            onChange={(e) => cambiar({ etiqueta: e.target.value })}
+            className="min-h-11"
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="anuncio_responsables">Responsables (separados por coma)</Label>
@@ -123,11 +209,23 @@ function ModalAnuncio({ inicial, error, onCerrar, onGuardar }: { inicial: Anunci
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="anuncio_desde">Desde (opcional)</Label>
-          <Input id="anuncio_desde" type="datetime-local" value={aCampo(a.desde)} onChange={(e) => cambiar({ desde: deCampo(e.target.value) })} className="min-h-11" />
+          <Input
+            id="anuncio_desde"
+            type="datetime-local"
+            value={aCampo(a.desde)}
+            onChange={(e) => cambiar({ desde: deCampo(e.target.value) })}
+            className="min-h-11"
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="anuncio_hasta">Hasta (opcional)</Label>
-          <Input id="anuncio_hasta" type="datetime-local" value={aCampo(a.hasta)} onChange={(e) => cambiar({ hasta: deCampo(e.target.value) })} className="min-h-11" />
+          <Input
+            id="anuncio_hasta"
+            type="datetime-local"
+            value={aCampo(a.hasta)}
+            onChange={(e) => cambiar({ hasta: deCampo(e.target.value) })}
+            className="min-h-11"
+          />
         </div>
         <label className="flex min-h-11 items-center gap-2 text-sm sm:col-span-2">
           <input type="checkbox" className="size-4" checked={a.activo} onChange={(e) => cambiar({ activo: e.target.checked })} />
@@ -147,7 +245,13 @@ function ModalAnuncio({ inicial, error, onCerrar, onGuardar }: { inicial: Anunci
           disabled={guardando}
           onClick={async () => {
             setGuardando(true);
-            await onGuardar({ ...a, responsables: responsables.split(',').map((r) => r.trim()).filter(Boolean) });
+            await onGuardar({
+              ...a,
+              responsables: responsables
+                .split(',')
+                .map((r) => r.trim())
+                .filter(Boolean),
+            });
             setGuardando(false);
           }}
         >
