@@ -6,6 +6,8 @@ import { toast } from 'sonner';
 import { actualizar_parametros, leerSesionEstable, parametros_actuales } from '@/lib/datos/actions';
 import { Button } from '@/components/ui';
 import { Switch } from '@/components/ui/switch';
+import { FileImage, Hash, Mail, MessageSquareText, ShieldCheck } from 'lucide-react';
+import { Chip, Esqueleto } from '@/components/panel';
 import { claseCampo } from '../comun/clases';
 import { MenuLateral, type OpcionMenu } from '../comun/MenuLateral';
 import { CorreoAdmin } from './CorreoAdmin';
@@ -33,6 +35,14 @@ function foto(d: Parametros): string {
 }
 
 type SeccionParametros = 'reporte' | 'textos' | 'correo' | 'garantia' | 'numeracion';
+
+const ICONOS: Record<SeccionParametros, ReactNode> = {
+  reporte: <FileImage />,
+  textos: <MessageSquareText />,
+  correo: <Mail />,
+  garantia: <ShieldCheck />,
+  numeracion: <Hash />,
+};
 
 // Lo que más se usa arriba; la numeración casi nunca se toca.
 const SECCIONES: (OpcionMenu<SeccionParametros> & { ayuda: string })[] = [
@@ -64,13 +74,9 @@ export function ParametrosAdmin() {
   const [marcas, setMarcas] = useState<(string | null)[]>([null, null]);
   const [colorPdf, setColorPdf] = useState('#8a3d8f');
 
-  useEffect(() => {
-    let vigente = true;
-    parametros_actuales().then((datos) => {
-      if (!vigente || !datos) {
-        if (vigente) setListo(true);
-        return;
-      }
+  const [original, setOriginal] = useState<Parametros | null>(null);
+
+  const aplicar = (datos: Parametros) => {
       setFormatoCaso(datos.formato_caso);
       setFormatoReporte(datos.formato_reporte);
       setGarantia(String(datos.garantia_meses));
@@ -86,8 +92,16 @@ export function ParametrosAdmin() {
       setCorreos(unir(datos.pdf.correos));
       setRedes(unir(datos.pdf.redes));
       setMarcas([datos.pdf.marcas?.[0] ?? null, datos.pdf.marcas?.[1] ?? null]);
-      if (datos.pdf.color) setColorPdf(datos.pdf.color);
+      setColorPdf(datos.pdf.color || '#8a3d8f');
       setGuardadoComo(foto(datos));
+      setOriginal(datos);
+  };
+
+  useEffect(() => {
+    let vigente = true;
+    parametros_actuales().then((datos) => {
+      if (!vigente) return;
+      if (datos) aplicar(datos);
       setListo(true);
     });
     return () => {
@@ -144,7 +158,9 @@ export function ParametrosAdmin() {
       return;
     }
     toast.success('Parámetros guardados');
-    setGuardadoComo(actual);
+    const nuevos = await parametros_actuales();
+    if (nuevos) aplicar(nuevos);
+    else setGuardadoComo(actual);
   };
 
   const actual = JSON.stringify([
@@ -153,7 +169,7 @@ export function ParametrosAdmin() {
   ]);
   const cambios = listo && actual !== guardadoComo;
 
-  if (!listo) return <p className="text-sm text-muted-foreground">Cargando parámetros...</p>;
+  if (!listo) return <Esqueleto filas={5} />;
 
   const colorValido = /^#[0-9a-f]{6}$/i.test(colorPdf) ? colorPdf : '#2563eb';
   const elegida = SECCIONES.find((x) => x.id === seccion) ?? SECCIONES[0];
@@ -171,9 +187,14 @@ export function ParametrosAdmin() {
             void guardar();
           }}
         >
-          <header className="border-b border-border px-4 py-3 sm:px-5">
-            <h3 className="text-base font-semibold">{elegida.label}</h3>
-            <p className="text-sm text-muted-foreground">{elegida.ayuda}</p>
+          <header className="flex items-start gap-2.5 border-b border-border px-4 py-3 sm:px-5">
+            <span aria-hidden="true" className="mt-0.5 text-primary [&_svg]:size-[18px]">
+              {ICONOS[elegida.id]}
+            </span>
+            <div>
+              <h3 className="text-[15px] leading-tight font-bold">{elegida.label}</h3>
+              <p className="mt-0.5 text-xs text-muted-foreground">{elegida.ayuda}</p>
+            </div>
           </header>
 
           <div className="divide-y divide-border">
@@ -294,7 +315,12 @@ export function ParametrosAdmin() {
           </div>
 
           <footer className="sticky bottom-0 flex items-center justify-end gap-3 border-t border-border bg-card/95 px-4 py-3 backdrop-blur sm:px-5">
-            {cambios && <span className="text-sm text-estado-esp-fg">Hay cambios sin guardar</span>}
+            {cambios ? <Chip tono="alerta">Hay cambios sin guardar</Chip> : <span className="text-xs text-muted-foreground">Todo guardado</span>}
+            {cambios && original && (
+              <Button type="button" variant="outline" className="h-11 px-4 md:h-10" onClick={() => aplicar(original)}>
+                Descartar
+              </Button>
+            )}
             <Button type="submit" className="h-11 px-5 md:h-10" disabled={!cambios}>
               Guardar
             </Button>
