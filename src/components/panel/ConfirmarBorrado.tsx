@@ -1,7 +1,8 @@
 'use client';
 
 // Confirmación antes de borrar, con el nombre de lo que se borra. Si el
-// borrado falla, el mensaje queda dentro de la ventana.
+// borrado falla, el mensaje queda dentro de la ventana; si hay una salida
+// (por ejemplo, desactivar lo que ya está en uso), el botón pasa a ofrecerla.
 
 import { useState } from 'react';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
@@ -14,6 +15,7 @@ export function ConfirmarBorrado({
   onBorrar,
   onCerrar,
   onBorrado,
+  alternativa,
 }: {
   /** "el anuncio", "la meta"… */
   objeto: string;
@@ -22,13 +24,15 @@ export function ConfirmarBorrado({
   onBorrar: () => Promise<Resultado<true>>;
   onCerrar: () => void;
   onBorrado: () => void;
+  /** Se ofrece cuando el borrado falla, en lugar de volver a intentar. */
+  alternativa?: { etiqueta: string; accion: () => Promise<Resultado<true>>; onHecho: () => void };
 }) {
   const [error, setError] = useState<string | null>(null);
   const [borrando, setBorrando] = useState(false);
+  const ofrecerAlternativa = !!error && !!alternativa;
   return (
     <ConfirmModal
       open
-      variant="destructive"
       title={`¿Borrar ${objeto}?`}
       description={
         <>
@@ -41,14 +45,15 @@ export function ConfirmarBorrado({
           )}
         </>
       }
-      confirmLabel="Borrar"
+      variant={ofrecerAlternativa ? 'warning' : 'destructive'}
+      confirmLabel={ofrecerAlternativa ? alternativa.etiqueta : 'Borrar'}
       loading={borrando}
       onClose={onCerrar}
       onConfirm={async () => {
         setBorrando(true);
-        const r = await onBorrar();
+        const r = ofrecerAlternativa ? await alternativa.accion() : await onBorrar();
         setBorrando(false);
-        if (r.ok) onBorrado();
+        if (r.ok) (ofrecerAlternativa ? alternativa.onHecho : onBorrado)();
         else setError(r.error);
       }}
     />
