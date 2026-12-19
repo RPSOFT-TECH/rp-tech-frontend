@@ -463,6 +463,35 @@ export async function mover_catalogo(codigo: string, id: string, direccion: 'sub
   return b.error ? fallo(mensaje(b.error)) : ok(true);
 }
 
+/** Dónde se usa un valor de catálogo, según la tabla que lo referencia. */
+const USOS_CATALOGO: Record<string, string> = {
+  casos: 'casos',
+  equipos: 'equipos de clientes',
+  sedes: 'direcciones de clientes',
+  modelos_equipo: 'modelos de equipo',
+  reporte_repuestos: 'reportes',
+  simon_servicios_manuales: 'servicios de la TV',
+  simon_configuracion: 'la configuración de la TV',
+};
+
+/**
+ * Borra un valor de catálogo. Si ya se usa en otro registro, la base lo
+ * rechaza (llave foránea): se explica dónde y que conviene desactivarlo.
+ */
+export async function borrar_valor_catalogo(codigo: string, id: string): Promise<Resultado<true>> {
+  if (!esCodigo(codigo)) return fallo('El catálogo no existe.');
+  const { data, error } = await supabase().from(codigo).delete().eq('id', id).select('id');
+  if (error) {
+    if (error.code === '23503') {
+      const tabla = /table "([a-z_]+)"/.exec(`${error.details ?? ''} ${error.message}`)?.[1] ?? '';
+      const donde = USOS_CATALOGO[tabla] ?? 'otros registros';
+      return fallo(`No se puede borrar: ya se usa en ${donde}. Desactívalo para que no se ofrezca más; lo antiguo lo conserva.`);
+    }
+    return fallo(mensaje(error));
+  }
+  return data?.length ? ok(true) : fallo('No se borró: solo Gerencia puede borrar valores de catálogo.');
+}
+
 export async function cambiar_activo_catalogo(codigo: string, id: string, activo: boolean): Promise<Resultado<true>> {
   if (!esCodigo(codigo)) return fallo('El catálogo no existe.');
   const { data, error } = await supabase().from(codigo).update({ activo }).eq('id', id).select('id').maybeSingle();

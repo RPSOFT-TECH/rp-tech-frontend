@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   UserCheck,
   Wrench,
+  Tv,
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -38,6 +39,7 @@ const ICONOS: Record<string, LucideIcon> = {
   '/agenda': Calendar,
   '/historico': Archive,
   '/asistencia': UserCheck,
+  '/pantalla-tv': Tv,
 };
 
 function hrefActivo(menu: MenuItem[], pathname: string): string | null {

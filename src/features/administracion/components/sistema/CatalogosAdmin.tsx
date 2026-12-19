@@ -3,7 +3,10 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import {
+  borrar_valor_catalogo,
   cambiar_activo_catalogo,
+  es_superadmin,
+  tiene_rol,
   CODIGOS_CATALOGO,
   crear_valor_catalogo,
   listar_catalogo,
@@ -12,7 +15,9 @@ import {
   type CodigoCatalogo,
   type ItemCatalogo,
 } from '@/lib/datos/actions';
-import { ChevronDown, ChevronUp, Plus } from 'lucide-react';
+import { ChevronDown, ChevronUp, ListOrdered, Plus, Trash2 } from 'lucide-react';
+import { BotonIcono, Chip, Esqueleto, EstadoVacio, Panel } from '@/components/panel';
+import { ConfirmarBorrado } from '@/components/panel/ConfirmarBorrado';
 import { Button } from '@/components/ui';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
@@ -76,11 +81,14 @@ export function CatalogosAdmin() {
   );
 }
 
-// Valores de un catálogo: orden, nombre y activo. Cada cambio se guarda solo.
+// Valores de un catálogo: orden, nombre, activo y borrar. Los cambios de
+// nombre y activo se guardan solos; borrar pide confirmación.
 function CatalogoValores({ codigo, onTotal }: { codigo: CodigoCatalogo; onTotal: (total: number) => void }) {
-  const [items, setItems] = useState<ItemCatalogo[]>([]);
+  const [items, setItems] = useState<ItemCatalogo[] | null>(null);
   const [marca, setMarca] = useState(0);
   const [busqueda, setBusqueda] = useState('');
+  const [borrando, setBorrando] = useState<ItemCatalogo | null>(null);
+  const puedeBorrar = es_superadmin() || tiene_rol('gerente');
 
   useEffect(() => {
     let vigente = true;
@@ -101,57 +109,105 @@ function CatalogoValores({ codigo, onTotal }: { codigo: CodigoCatalogo; onTotal:
     else recargar();
   };
 
+  const lista = items ?? [];
   const texto = plano(busqueda.trim());
-  const visibles = texto ? items.filter((item) => plano(`${item.nombre} ${item.codigo ?? ''}`).includes(texto)) : items;
+  const visibles = texto ? lista.filter((item) => plano(`${item.nombre} ${item.codigo ?? ''}`).includes(texto)) : lista;
+  const activos = lista.filter((item) => item.activo).length;
 
   return (
-    <section className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-      <header className="space-y-3 border-b border-border p-4">
-        <div>
-          <h3 className="text-base font-semibold">{NOMBRES[codigo]}</h3>
-          <p className="text-sm text-muted-foreground">
-            Se ofrecen en este orden en los formularios. Los cambios se guardan solos. Los inactivos no se ofrecen, pero se conservan en los casos antiguos.
-          </p>
-        </div>
+    <Panel
+      titulo={NOMBRES[codigo]}
+      icono={<ListOrdered />}
+      descripcion="Se ofrecen en este orden en los formularios. Nombre y activo se guardan solos; los inactivos no se ofrecen, pero se conservan en lo antiguo."
+      acciones={
+        items && (
+          <>
+            <Chip>{lista.length} valores</Chip>
+            <Chip tono="exito">{activos} activos</Chip>
+          </>
+        )
+      }
+      sinRelleno
+    >
+      <div className="space-y-3 border-b border-border bg-muted/30 px-4 py-3">
         <AltaCatalogo codigo={codigo} onCreado={recargar} />
-        {items.length > 8 && <Buscador valor={busqueda} onCambio={setBusqueda} placeholder={`Buscar en ${NOMBRES[codigo].toLowerCase()}`} />}
-      </header>
-      {visibles.length === 0 ? (
-        <p className="p-6 text-center text-sm text-muted-foreground">{items.length === 0 ? 'Este catálogo aún no tiene valores.' : 'Nada coincide con la búsqueda.'}</p>
+        {lista.length > 8 && <Buscador valor={busqueda} onCambio={setBusqueda} placeholder={`Buscar en ${NOMBRES[codigo].toLowerCase()}`} />}
+      </div>
+      {!items ? (
+        <Esqueleto filas={4} />
+      ) : visibles.length === 0 ? (
+        <EstadoVacio
+          icono={<ListOrdered />}
+          titulo={lista.length === 0 ? 'Este catálogo aún no tiene valores' : 'Nada coincide con la búsqueda'}
+          descripcion={lista.length === 0 ? 'Agrega el primero arriba: se ofrecerá en los formularios en ese orden.' : 'Prueba con otra palabra.'}
+        />
       ) : (
-        <ul>
+        <ol>
           {visibles.map((item, indice) => (
             <FilaCatalogo
               key={item.id}
               codigo={codigo}
               item={item}
+              numero={lista.indexOf(item) + 1}
               // Con búsqueda el orden visible no es el real: no se mueve.
               puedeSubir={!texto && indice > 0}
               puedeBajar={!texto && indice < visibles.length - 1}
               onMover={(direccion) => void mover(item.id, direccion)}
               onGuardado={recargar}
+              onBorrar={puedeBorrar ? () => setBorrando(item) : undefined}
             />
           ))}
-        </ul>
+        </ol>
       )}
-    </section>
+      {borrando && (
+        <ConfirmarBorrado
+          objeto="este valor"
+          nombre={borrando.nombre}
+          consecuencia="Si ya se usó en casos, equipos o reportes no se borrará: te diremos dónde y podrás desactivarlo."
+          onBorrar={() => borrar_valor_catalogo(codigo, borrando.id)}
+          onCerrar={() => setBorrando(null)}
+          onBorrado={() => {
+            setBorrando(null);
+            toast.success('Valor borrado');
+            recargar();
+          }}
+          alternativa={
+            borrando.activo
+              ? {
+                  etiqueta: 'Desactivar',
+                  accion: () => cambiar_activo_catalogo(codigo, borrando.id, false),
+                  onHecho: () => {
+                    setBorrando(null);
+                    toast.success('Valor desactivado: ya no se ofrece en los formularios');
+                    recargar();
+                  },
+                }
+              : undefined
+          }
+        />
+      )}
+    </Panel>
   );
 }
 
 function FilaCatalogo({
   codigo,
   item,
+  numero,
   puedeSubir,
   puedeBajar,
   onMover,
   onGuardado,
+  onBorrar,
 }: {
   codigo: CodigoCatalogo;
   item: ItemCatalogo;
+  numero: number;
   puedeSubir: boolean;
   puedeBajar: boolean;
   onMover: (direccion: 'subir' | 'bajar') => void;
   onGuardado: () => void;
+  onBorrar?: () => void;
 }) {
   const [nombre, setNombre] = useState(item.nombre);
   const [activo, setActivo] = useState(item.activo);
@@ -176,27 +232,33 @@ function FilaCatalogo({
   };
 
   return (
-    <li className={cn('flex flex-wrap items-center gap-3 border-b border-border px-4 py-2 last:border-b-0', !activo && 'bg-muted/40')}>
+    <li
+      className={cn(
+        'flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-2 transition-colors duration-150 last:border-b-0 hover:bg-muted/30',
+        !activo && 'bg-muted/40',
+      )}
+    >
       <div className="flex flex-col">
         <button
           type="button"
-          aria-label="Subir"
+          aria-label={`Subir ${item.nombre}`}
           disabled={!puedeSubir}
           onClick={() => onMover('subir')}
-          className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
+          className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
         >
           <ChevronUp className="size-4" />
         </button>
         <button
           type="button"
-          aria-label="Bajar"
+          aria-label={`Bajar ${item.nombre}`}
           disabled={!puedeBajar}
           onClick={() => onMover('bajar')}
-          className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
+          className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
         >
           <ChevronDown className="size-4" />
         </button>
       </div>
+      <span className="w-7 text-xs text-muted-foreground tabular-nums">#{numero}</span>
       <div className="min-w-0 flex-1">
         <input
           aria-label={`Nombre de ${item.nombre}`}
@@ -204,7 +266,10 @@ function FilaCatalogo({
           onChange={(e) => setNombre(e.target.value)}
           onBlur={() => void guardarNombre()}
           onKeyDown={salirConEnter}
-          className="h-9 w-full rounded-md border border-transparent bg-transparent px-2 font-semibold outline-none hover:border-input focus-visible:border-primary focus-visible:bg-card"
+          className={cn(
+            'h-9 w-full rounded-md border border-transparent bg-transparent px-2 font-semibold outline-none hover:border-input focus-visible:border-primary focus-visible:bg-card',
+            !activo && 'text-muted-foreground',
+          )}
         />
         {esRepuesto && (
           <p className="px-2 text-xs text-muted-foreground">
@@ -213,10 +278,17 @@ function FilaCatalogo({
         )}
       </div>
       <IndicadorGuardado estado={estado} />
-      <label className="flex cursor-pointer items-center gap-2 text-sm">
+      <label className="flex min-h-11 cursor-pointer items-center gap-2 sm:min-h-0">
         <Switch checked={activo} onCheckedChange={(v) => void cambiarActivo(v)} aria-label={`Activo: ${item.nombre}`} />
-        <span className="w-14">{activo ? 'Activo' : 'Inactivo'}</span>
+        <Chip tono={activo ? 'exito' : 'neutro'} className="w-16 justify-center">
+          {activo ? 'Activo' : 'Inactivo'}
+        </Chip>
       </label>
+      {onBorrar && (
+        <BotonIcono etiqueta={`Borrar ${item.nombre}`} peligro onClick={onBorrar}>
+          <Trash2 />
+        </BotonIcono>
+      )}
     </li>
   );
 }

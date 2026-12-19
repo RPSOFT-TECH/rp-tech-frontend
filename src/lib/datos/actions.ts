@@ -107,6 +107,7 @@ export {
   guardar_correo_config,
   probar_correo,
   quitar_correo_config,
+  borrar_valor_catalogo,
   cambiar_activo_catalogo,
   CODIGOS_CATALOGO,
   crear_valor_catalogo,
