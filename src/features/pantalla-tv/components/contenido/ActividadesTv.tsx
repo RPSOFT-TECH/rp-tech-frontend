@@ -90,6 +90,12 @@ export function ActividadesTv() {
   return (
     <div className="space-y-4">
       <FranjaEstado
+        titulo={
+          <>
+            <ListChecks />
+            <span>Resumen de actividades</span>
+          </>
+        }
         datos={[
           {
             etiqueta: 'En curso',
@@ -141,7 +147,10 @@ export function ActividadesTv() {
           />
         ) : (
           <div role="table" aria-label="Actividades internas">
-            <div role="row" className={`hidden gap-3 border-b border-border bg-muted/40 px-4 py-2 text-xs font-semibold text-muted-foreground md:grid ${COLS}`}>
+            <div
+              role="row"
+              className={`hidden gap-3 border-b border-border bg-muted/40 px-4 py-2.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase md:grid ${COLS}`}
+            >
               <span role="columnheader">Técnico</span>
               <span role="columnheader">Actividad</span>
               <span role="columnheader">Estado</span>

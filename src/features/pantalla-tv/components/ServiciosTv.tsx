@@ -90,6 +90,12 @@ function VistaPreviaServicios({ pantalla }: { pantalla: PantallaTv }) {
     <>
       {datos && (
         <FranjaEstado
+          titulo={
+            <>
+              <ClipboardList />
+              <span>Resumen de servicios</span>
+            </>
+          }
           datos={[
             {
               etiqueta: 'Servicios del día',
@@ -161,7 +167,7 @@ function VistaPreviaServicios({ pantalla }: { pantalla: PantallaTv }) {
           <div role="table" aria-label="Servicios que muestra la TV">
             <div
               role="row"
-              className={`hidden gap-3 border-b border-border bg-muted/40 px-4 py-2 text-xs font-semibold text-muted-foreground md:grid ${COLUMNAS}`}
+              className={`hidden gap-3 border-b border-border bg-muted/40 px-4 py-2.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase md:grid ${COLUMNAS}`}
             >
               <span role="columnheader">Hora</span>
               <span role="columnheader">Cliente</span>

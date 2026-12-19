@@ -63,6 +63,12 @@ export function MetaTv() {
   return (
     <div className="space-y-4">
       <FranjaEstado
+        titulo={
+          <>
+            <Target />
+            <span>Resumen de metas</span>
+          </>
+        }
         datos={[
           {
             etiqueta: 'Metas del mes',

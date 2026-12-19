@@ -54,6 +54,12 @@ export function CompararTv({ pantalla }: { pantalla: PantallaTv }) {
       ) : (
         <>
           <FranjaEstado
+            titulo={
+              <>
+                <Database />
+                <span>Comparar fuentes</span>
+              </>
+            }
             datos={[
               {
                 etiqueta: 'En RP-TECH',
