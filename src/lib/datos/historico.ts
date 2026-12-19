@@ -41,7 +41,8 @@ export interface RepuestoHistorico {
   codigo: string | null;
   descripcion: string;
   cantidad: number;
-  tipo: 'venta' | 'descarte' | 'garantia';
+  /** null cuando el papel no marca Venta, Descarte ni Garantía. */
+  tipo: 'venta' | 'descarte' | 'garantia' | null;
 }
 
 export interface HistoricoDetalle extends HistoricoLista {
@@ -299,6 +300,17 @@ export async function editar_historico(id: string, cambios: CambiosHistorico): P
   if (error.code === '23505') return fallo('Ese N° de talonario ya lo tiene otro reporte.');
   if (error.code === '23514') return fallo('Uno de los valores elegidos no es válido.');
   if (['22007', '22008', '22P02', '22003'].includes(error.code ?? '')) return fallo('Revisa el formato de las fechas, horas y números.');
+  if (error.code === '42501') return fallo('Solo el Gerente o el Coordinador corrigen reportes del histórico.');
+  return fallo(mensaje(error));
+}
+
+/** Reemplaza la lista completa de repuestos del reporte (editar_historico_repuestos). */
+export async function editar_historico_repuestos(
+  id: string,
+  repuestos: { codigo: string | null; descripcion: string; cantidad: number; tipo: RepuestoHistorico['tipo'] }[],
+): Promise<Resultado<true>> {
+  const { error } = await supabase().rpc('editar_historico_repuestos', { p_reporte: id, p_repuestos: repuestos });
+  if (!error) return ok(true);
   if (error.code === '42501') return fallo('Solo el Gerente o el Coordinador corrigen reportes del histórico.');
   return fallo(mensaje(error));
 }

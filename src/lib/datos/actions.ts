@@ -145,6 +145,7 @@ export type { AltaUsuario, CodigoCatalogo, EmpresaPermisos, EstadoRol, ItemCatal
 export {
   CAMPOS_EDITABLES,
   editar_historico,
+  editar_historico_repuestos,
   firmar_escaneo,
   historico_detalle,
   historico_lista,

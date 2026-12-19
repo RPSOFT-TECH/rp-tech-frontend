@@ -367,7 +367,7 @@ function DetalleHistoricoContenido() {
                       {p.descripcion}
                     </span>
                     <span className="shrink-0 text-muted-foreground tabular-nums">
-                      {p.cantidad} · {TIPO_REPUESTO[p.tipo]}
+                      {p.cantidad} · {p.tipo ? TIPO_REPUESTO[p.tipo] : 'Sin marcar'}
                     </span>
                   </li>
                 ))}

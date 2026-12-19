@@ -8,7 +8,8 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Button, CustomSelect, Input, Textarea } from '@/components/ui';
 import { cn } from '@/lib/utils';
-import { editar_historico, type CambiosHistorico, type CampoEditable, type HistoricoDetalle } from '@/lib/datos/actions';
+import { editar_historico, editar_historico_repuestos, type CambiosHistorico, type CampoEditable, type HistoricoDetalle } from '@/lib/datos/actions';
+import { RepuestosEditables, normalizarFila, type FilaRepuesto } from './RepuestosEditables';
 
 type Tipo = 'texto' | 'largo' | 'fecha' | 'hora' | 'numero' | 'opcion' | 'sino';
 interface Campo {
@@ -153,6 +154,15 @@ function validar(valores: Record<string, string>): string | null {
   return null;
 }
 
+function validarRepuestos(filas: FilaRepuesto[]): string | null {
+  for (const [i, f] of filas.entries()) {
+    if (!f.descripcion.trim()) return `Repuesto ${i + 1}: escribe la descripción o quita la fila.`;
+    const n = Number(f.cantidad.replace(',', '.'));
+    if (!Number.isFinite(n) || n <= 0) return `Repuesto ${i + 1}: la cantidad debe ser mayor que cero.`;
+  }
+  return null;
+}
+
 function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <fieldset className="rounded-xl border border-border p-4">
@@ -167,18 +177,42 @@ export function EditarHistorico({ reporte, onCancelar, onGuardado }: { reporte: 
   const [valores, setValores] = useState<Record<string, string>>(original);
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
+  const repuestosOriginales = useMemo<FilaRepuesto[]>(
+    () =>
+      reporte.repuestos.map((r) => ({
+        clave: `o${r.orden}`,
+        codigo: r.codigo ?? '',
+        descripcion: r.descripcion,
+        cantidad: String(r.cantidad),
+        tipo: r.tipo ?? '',
+      })),
+    [reporte],
+  );
+  const [repuestos, setRepuestos] = useState<FilaRepuesto[]>(repuestosOriginales);
 
   const cambiados = TODOS.filter((c) => valores[c.campo].trim() !== original[c.campo].trim());
-  const poner = (campo: string, texto: string) => setValores((v) => ({ ...v, [campo]: texto }));
+  const repuestosCambiaron = JSON.stringify(repuestos.map(normalizarFila)) !== JSON.stringify(repuestosOriginales.map(normalizarFila));
+  const totalCambios = cambiados.length + (repuestosCambiaron ? 1 : 0);
+  // Cualquier cambio quita el aviso anterior: ya no describe lo que se ve.
+  const poner = (campo: string, texto: string) => {
+    setError(null);
+    setValores((v) => ({ ...v, [campo]: texto }));
+  };
+  const cambiarRepuestos = (filas: FilaRepuesto[]) => {
+    setError(null);
+    setRepuestos(filas);
+  };
 
   const guardar = async () => {
-    const problema = validar(valores);
+    const problema = validar(valores) ?? validarRepuestos(repuestos);
     if (problema) return setError(problema);
     const cambios: CambiosHistorico = Object.fromEntries(cambiados.map((c) => [c.campo, aValor(c, valores[c.campo])]));
     setGuardando(true);
     const r = await editar_historico(reporte.id, cambios);
+    const rr = r.ok && repuestosCambiaron ? await editar_historico_repuestos(reporte.id, repuestos.map(normalizarFila)) : r;
     setGuardando(false);
     if (!r.ok) return setError(r.error);
+    if (!rr.ok) return setError(`Los datos se guardaron, pero los repuestos no: ${rr.error}`);
     setError(null);
     onGuardado();
   };
@@ -239,9 +273,10 @@ export function EditarHistorico({ reporte, onCancelar, onGuardado }: { reporte: 
           {g.campos.map(control)}
         </Grupo>
       ))}
-      <p className="text-xs text-muted-foreground">
-        Lo que envió SIREP no se borra: queda guardado, y cada corrección se registra con quién y cuándo. Los repuestos todavía no se editan aquí.
-      </p>
+      <Grupo titulo={`Repuestos requeridos${repuestosCambiaron ? ' · cambiado' : ''}`}>
+        <RepuestosEditables filas={repuestos} onCambiar={cambiarRepuestos} />
+      </Grupo>
+      <p className="text-xs text-muted-foreground">Lo que envió SIREP no se borra: queda guardado, y cada corrección se registra con quién y cuándo.</p>
       <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-2 border-t border-border bg-card/95 py-3 backdrop-blur-sm">
         {error ? (
           <p role="alert" className="mr-auto text-sm text-destructive">
@@ -249,13 +284,13 @@ export function EditarHistorico({ reporte, onCancelar, onGuardado }: { reporte: 
           </p>
         ) : (
           <p className="mr-auto text-sm text-muted-foreground">
-            {cambiados.length === 0 ? 'Sin cambios.' : `${cambiados.length} ${cambiados.length === 1 ? 'campo cambiado' : 'campos cambiados'}.`}
+            {totalCambios === 0 ? 'Sin cambios.' : `${totalCambios} ${totalCambios === 1 ? 'cambio' : 'cambios'} sin guardar.`}
           </p>
         )}
         <Button type="button" variant="outline" className="min-h-11 sm:min-h-9" disabled={guardando} onClick={onCancelar}>
           Cancelar
         </Button>
-        <Button type="submit" className="min-h-11 sm:min-h-9" disabled={guardando || cambiados.length === 0}>
+        <Button type="submit" className="min-h-11 sm:min-h-9" disabled={guardando || totalCambios === 0}>
           {guardando ? 'Guardando…' : 'Guardar cambios'}
         </Button>
       </div>
