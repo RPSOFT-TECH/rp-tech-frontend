@@ -5,7 +5,7 @@
 
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import type { EstadoMemorandum, EstadoMensaje, EstadoTardanza, TipoMensaje, TramoSinot } from '@/lib/datos/sinot';
+import type { EstadoMemorandum, EstadoMensaje, EstadoTardanza, TipoMensaje, TramoSinot, EstadoMeta } from '@/lib/datos/sinot';
 
 export const TRAMO: Record<TramoSinot, { texto: string; clase: string }> = {
   a_tiempo: {
@@ -57,9 +57,20 @@ export const TIPO_MENSAJE: Record<TipoMensaje, string> = {
 export const ESTADO_MENSAJE: Record<EstadoMensaje, string> = {
   por_aprobar: 'Por aprobar',
   por_enviar: 'Por enviar',
+  enviando: 'Enviando',
   enviado: 'Enviado',
   fallido: 'Falló',
+  incierto: 'Por verificar',
   anulado: 'Anulado',
+};
+
+/** Lo que Meta informa por el webhook después del envío. */
+export const ESTADO_META: Record<EstadoMeta, string> = {
+  aceptado: 'Aceptado por Meta',
+  enviado: 'Enviado por Meta',
+  entregado: 'Entregado',
+  leido: 'Leído',
+  fallido: 'No entregado',
 };
 
 export const ESTADO_MEMORANDUM: Record<EstadoMemorandum, string> = {

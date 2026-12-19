@@ -10,7 +10,9 @@ import { obtenerUsuarioActual } from './sesion';
 
 export type TramoSinot = 'leve' | 'grave' | 'muy_grave' | 'fuera_de_hora' | 'a_tiempo';
 export type EstadoTardanza = 'vigente' | 'por_decidir' | 'autorizada' | 'no_autorizada' | 'anulada';
-export type EstadoMensaje = 'por_aprobar' | 'por_enviar' | 'enviado' | 'fallido' | 'anulado';
+export type EstadoMensaje = 'por_aprobar' | 'por_enviar' | 'enviando' | 'enviado' | 'fallido' | 'incierto' | 'anulado';
+export type EstadoMeta = 'aceptado' | 'enviado' | 'entregado' | 'leido' | 'fallido';
+export type ProveedorWhatsApp = 'manual' | 'api_meta';
 export type TipoMensaje = 'aviso' | 'advertencia' | 'memorandum' | 'correccion';
 export type EstadoMemorandum = 'por_validar' | 'por_imprimir' | 'impreso' | 'entregado' | 'firme' | 'sin_efecto' | 'anulado';
 export type TipoNovedad = 'permiso' | 'vacaciones' | 'licencia' | 'feriado' | 'falta' | 'ingreso_en_cliente';
@@ -42,6 +44,14 @@ export interface MensajeSinot {
   estado: EstadoMensaje;
   creado_en: string;
   enviado_en: string | null;
+  proveedor: ProveedorWhatsApp | null;
+  id_externo: string | null;
+  intentos: number;
+  error: string | null;
+  estado_meta: EstadoMeta | null;
+  entregado_en: string | null;
+  leido_en: string | null;
+  error_meta: string | null;
 }
 
 export interface MemorandumSinot {
@@ -77,6 +87,18 @@ export interface ConfiguracionSinot {
   modo_envio: 'revision' | 'automatico';
   proveedor_whatsapp: 'manual' | 'api_meta';
   formato_numeracion: string;
+  /** Con el número de prueba de Meta solo se envía a estos destinos (máximo 5). */
+  whatsapp_modo_prueba: boolean;
+  whatsapp_destinos_prueba: string[];
+}
+
+export const MAX_DESTINOS_PRUEBA = 5;
+
+/** Deja solo dígitos y agrega el 51 a un celular peruano de 9 dígitos. */
+export function normalizarTelefono(valor: string): string | null {
+  const digitos = valor.replace(/\D/g, '');
+  if (/^9\d{8}$/.test(digitos)) return `51${digitos}`;
+  return /^\d{10,15}$/.test(digitos) ? digitos : null;
 }
 
 export interface ReglaSinot {
@@ -89,6 +111,9 @@ export interface PlantillaSinot {
   id: string;
   tipo: TipoMensaje;
   texto_plantilla: string;
+  /** Nombre e idioma de la plantilla aprobada en Meta (proveedor api_meta). */
+  plantilla_meta_nombre: string | null;
+  plantilla_meta_idioma: string | null;
 }
 
 export interface DatosMemorandum {
@@ -143,7 +168,8 @@ function aTardanza(f: Fila): TardanzaSinot {
   };
 }
 
-const SELECT_MENSAJE = 'id, persona_id, tipo, texto, telefono, estado, creado_en, enviado_en, persona:asistencia_personas(nombre_mostrar, cargo)';
+const SELECT_MENSAJE =
+  'id, persona_id, tipo, texto, telefono, estado, creado_en, enviado_en, proveedor, id_externo, intentos, error, estado_meta, entregado_en, leido_en, error_meta, persona:asistencia_personas(nombre_mostrar, cargo)';
 
 function aMensaje(f: Fila): MensajeSinot {
   return {
@@ -156,6 +182,14 @@ function aMensaje(f: Fila): MensajeSinot {
     estado: f.estado as EstadoMensaje,
     creado_en: String(f.creado_en),
     enviado_en: (f.enviado_en as string | null) ?? null,
+    proveedor: (f.proveedor as ProveedorWhatsApp | null) ?? null,
+    id_externo: (f.id_externo as string | null) ?? null,
+    intentos: Number(f.intentos ?? 0),
+    error: (f.error as string | null) ?? null,
+    estado_meta: (f.estado_meta as EstadoMeta | null) ?? null,
+    entregado_en: (f.entregado_en as string | null) ?? null,
+    leido_en: (f.leido_en as string | null) ?? null,
+    error_meta: (f.error_meta as string | null) ?? null,
   };
 }
 
@@ -193,15 +227,19 @@ export interface BandejaSinot {
   porDecidir: TardanzaSinot[];
   mensajes: MensajeSinot[];
   modoEnvio: ConfiguracionSinot['modo_envio'];
+  proveedor: ProveedorWhatsApp;
 }
+
+/** Estados de mensaje que todavía piden una acción de Coordinación. */
+export const MENSAJES_PENDIENTES: EstadoMensaje[] = ['por_aprobar', 'por_enviar', 'enviando', 'fallido', 'incierto'];
 
 export async function bandeja(fecha: string): Promise<Resultado<BandejaSinot>> {
   const sb = supabase();
   const [dia, decidir, msgs, cfg] = await Promise.all([
     sb.from('sinot_tardanzas').select(SELECT_TARDANZA).eq('fecha', fecha).neq('estado', 'anulada').order('hora_ingreso'),
     sb.from('sinot_tardanzas').select(SELECT_TARDANZA).eq('estado', 'por_decidir').order('fecha').order('hora_ingreso'),
-    sb.from('sinot_mensajes').select(SELECT_MENSAJE).in('estado', ['por_aprobar', 'por_enviar']).order('creado_en').order('id'),
-    sb.from('sinot_configuracion').select('modo_envio').maybeSingle(),
+    sb.from('sinot_mensajes').select(SELECT_MENSAJE).in('estado', MENSAJES_PENDIENTES).order('creado_en').order('id'),
+    sb.from('sinot_configuracion').select('modo_envio, proveedor_whatsapp').maybeSingle(),
   ]);
   const error = dia.error ?? decidir.error ?? msgs.error;
   if (error) return fallo(mensaje(error));
@@ -210,6 +248,7 @@ export async function bandeja(fecha: string): Promise<Resultado<BandejaSinot>> {
     porDecidir: (decidir.data ?? []).map((f) => aTardanza(f as Fila)),
     mensajes: (msgs.data ?? []).map((f) => aMensaje(f as Fila)),
     modoEnvio: ((cfg.data as { modo_envio?: string } | null)?.modo_envio as ConfiguracionSinot['modo_envio']) ?? 'revision',
+    proveedor: (cfg.data as { proveedor_whatsapp?: string } | null)?.proveedor_whatsapp === 'api_meta' ? 'api_meta' : 'manual',
   });
 }
 
@@ -229,25 +268,134 @@ export async function reprocesar(fecha: string): Promise<Resultado<true>> {
   return error ? fallo(mensaje(error)) : ok(true);
 }
 
-/** Enlace de WhatsApp (proveedor manual): abre el chat con el número y el texto. */
-export function enlaceWhatsApp(telefono: string | null, texto: string): string | null {
-  const digitos = (telefono ?? '').replace(/\D/g, '');
-  if (digitos.length < 9) return null;
-  const numero = digitos.length === 9 ? `51${digitos}` : digitos;
-  return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
+// ---------------------------------------------------------------------------
+// Mensajes de WhatsApp. sinot_mensajes es de solo lectura para el navegador:
+// cada cambio pasa por una función de la base o por la Edge Function
+// sinot-whatsapp, que validan rol, estado, teléfono y lista de prueba.
+// ---------------------------------------------------------------------------
+
+/** Textos para los códigos que devuelven las funciones de mensajes. */
+const ERRORES_MENSAJE: Array<[RegExp, string]> = [
+  [/requiere_aprobacion/, 'El mensaje debe aprobarse antes de enviarse.'],
+  [/ya_tiene_id_externo|ya_enviado/, 'Este mensaje ya se envió.'],
+  [/telefono_faltante|sin_telefono/, 'La persona no tiene teléfono de WhatsApp registrado.'],
+  [/telefono_invalido/, 'El teléfono de la persona no es válido.'],
+  [/destino_no_autorizado/, 'Ese número no está en la lista de destinos de prueba.'],
+  [/lista_pruebas_no_configurada/, 'Falta configurar los números de prueba de WhatsApp.'],
+  [/plantilla_meta_incompleta|plantilla_no_configurada/, 'La plantilla de Meta de este tipo de mensaje no está configurada.'],
+  [/envio_en_curso/, 'El mensaje se está enviando. Espera unos segundos.'],
+  [/envio_incierto/, 'No se sabe si el mensaje salió. Revísalo y concílialo.'],
+  [/limite_reintentos/, 'Ya se usó el reintento de este mensaje.'],
+  [/proveedor_incompatible/, 'Este mensaje no corresponde al modo de envío configurado.'],
+  [/whatsapp_no_configurado/, 'WhatsApp todavía no está configurado en el servidor.'],
+  [/estado_incompatible|estado_invalido/, 'El mensaje cambió de estado. Actualiza la bandeja.'],
+];
+
+function textoErrorMensaje(texto: string): string {
+  const encontrado = ERRORES_MENSAJE.find(([patron]) => patron.test(texto));
+  return encontrado ? encontrado[1] : mensaje({ message: texto });
 }
 
-export async function cambiarMensaje(id: string, estado: 'por_enviar' | 'enviado' | 'anulado'): Promise<Resultado<true>> {
-  const cambios: Record<string, unknown> = {
-    estado,
-    actualizado_en: new Date().toISOString(),
-  };
-  if (estado === 'enviado') {
-    cambios.enviado_en = new Date().toISOString();
-    cambios.enviado_por = obtenerUsuarioActual()?.usuario.id ?? null;
+async function rpcMensaje(nombre: string, args: Record<string, unknown>): Promise<Resultado<Record<string, unknown>>> {
+  const { data, error } = await supabase().rpc(nombre, args);
+  if (error) {
+    return fallo(/permission denied|row-level/i.test(error.message) ? mensaje(error) : textoErrorMensaje(error.message));
   }
-  const { error } = await supabase().from('sinot_mensajes').update(cambios).eq('id', id);
-  return error ? fallo(mensaje(error)) : ok(true);
+  return ok((data ?? {}) as Record<string, unknown>);
+}
+
+export async function aprobarMensaje(id: string): Promise<Resultado<true>> {
+  const r = await rpcMensaje('sinot_mensaje_aprobar', { p_mensaje_id: id });
+  return r.ok ? ok(true) : r;
+}
+
+export async function anularMensaje(id: string, motivo: string): Promise<Resultado<true>> {
+  const r = await rpcMensaje('sinot_mensaje_anular', { p_mensaje_id: id, p_motivo: motivo.trim() || null });
+  return r.ok ? ok(true) : r;
+}
+
+/** Proveedor manual: devuelve el enlace wa.me. No marca el mensaje como enviado. */
+export async function prepararEnvioManual(id: string): Promise<Resultado<string>> {
+  const r = await rpcMensaje('sinot_mensaje_preparar_manual', { p_mensaje_id: id });
+  if (!r.ok) return r;
+  const digitos = String(r.datos.telefono_digitos ?? '').replace(/\D/g, '');
+  if (!digitos) return fallo('La persona no tiene teléfono de WhatsApp registrado.');
+  return ok(`https://wa.me/${digitos}?text=${encodeURIComponent(String(r.datos.texto ?? ''))}`);
+}
+
+/** Proveedor manual: la persona confirma que ya mandó el mensaje desde su WhatsApp. */
+export async function confirmarEnvioManual(id: string): Promise<Resultado<true>> {
+  const r = await rpcMensaje('sinot_mensaje_confirmar_manual', { p_mensaje_id: id, p_id_externo: null });
+  return r.ok ? ok(true) : r;
+}
+
+/** Proveedor api_meta: la Edge Function envía la plantilla y guarda el id de Meta. */
+export async function enviarPorApi(id: string): Promise<Resultado<true>> {
+  const { data, error } = await supabase().functions.invoke('sinot-whatsapp', {
+    body: { accion: 'enviar', mensaje_id: id },
+  });
+  if (error) {
+    let codigo = error.message;
+    try {
+      const cuerpo = await (error as { context?: Response }).context?.json();
+      if (cuerpo?.error) codigo = `${cuerpo.error} ${typeof cuerpo.detalle === 'string' ? cuerpo.detalle : ''}`;
+      if (cuerpo?.error === 'meta_error' && cuerpo?.detalle?.mensaje) {
+        return fallo(`Meta rechazó el mensaje: ${String(cuerpo.detalle.mensaje)}`);
+      }
+    } catch {
+      // sin cuerpo legible: queda el mensaje del cliente
+    }
+    return fallo(textoErrorMensaje(codigo));
+  }
+  return (data as { ok?: boolean } | null)?.ok === false ? fallo('No se pudo enviar el mensaje.') : ok(true);
+}
+
+/** Un mensaje fallido vuelve a "por enviar" una sola vez. */
+export async function reintentarMensaje(id: string): Promise<Resultado<true>> {
+  const r = await rpcMensaje('sinot_mensaje_reintentar', { p_mensaje_id: id });
+  return r.ok ? ok(true) : r;
+}
+
+/** Envío incierto: Coordinación revisa en Meta o con la persona y decide. */
+export async function resolverIncierto(id: string, resolucion: 'enviado' | 'fallido', motivo: string): Promise<Resultado<true>> {
+  const r = await rpcMensaje('sinot_mensaje_resolver_incierto', {
+    p_mensaje_id: id,
+    p_resolucion: resolucion,
+    p_motivo: motivo.trim(),
+    p_id_externo: null,
+  });
+  return r.ok ? ok(true) : r;
+}
+
+// ---------------------------------------------------------------------------
+// Lista de mensajes (todos los estados), para seguir lo que informa Meta
+// ---------------------------------------------------------------------------
+export type FiltroMensajes = 'todos' | 'pendientes' | 'enviados' | 'fallidos' | 'anulados';
+
+const ESTADOS_FILTRO: Record<Exclude<FiltroMensajes, 'todos'>, EstadoMensaje[]> = {
+  pendientes: MENSAJES_PENDIENTES,
+  enviados: ['enviado'],
+  fallidos: ['fallido', 'incierto'],
+  anulados: ['anulado'],
+};
+
+export const MENSAJES_POR_PAGINA = 25;
+
+export interface PaginaMensajes {
+  mensajes: MensajeSinot[];
+  total: number;
+}
+
+export async function listarMensajes(filtro: FiltroMensajes, pagina: number): Promise<Resultado<PaginaMensajes>> {
+  let consulta = supabase().from('sinot_mensajes').select(SELECT_MENSAJE, { count: 'exact' });
+  if (filtro !== 'todos') consulta = consulta.in('estado', ESTADOS_FILTRO[filtro]);
+  const desde = pagina * MENSAJES_POR_PAGINA;
+  const { data, error, count } = await consulta
+    .order('creado_en', { ascending: false })
+    .order('id')
+    .range(desde, desde + MENSAJES_POR_PAGINA - 1);
+  if (error) return fallo(mensaje(error));
+  return ok({ mensajes: (data ?? []).map((f) => aMensaje(f as Fila)), total: count ?? 0 });
 }
 
 // ---------------------------------------------------------------------------
@@ -336,6 +484,37 @@ export async function validarMemorandum(id: string): Promise<Resultado<true>> {
     return fallo(mensaje({ message: texto }));
   }
   return (data as { ok?: boolean } | null)?.ok === false ? fallo('No se pudo validar el memorándum.') : ok(true);
+}
+
+/**
+ * La impresión la confirma el agente de recepción. Si falla, Gerencia la
+ * registra a mano: RLS solo deja escribir sinot_memorandums a Gerencia y el
+ * cambio queda en la auditoría.
+ */
+export async function registrarImpresionManual(id: string): Promise<Resultado<true>> {
+  const sesion = obtenerUsuarioActual();
+  if (!sesion) return fallo('Tu sesión venció. Vuelve a iniciar sesión.');
+  const ahora = new Date().toISOString();
+  const sb = supabase();
+  const { data, error } = await sb
+    .from('sinot_memorandums')
+    .update({ estado: 'impreso', impreso_en: ahora, actualizado_en: ahora })
+    .eq('id', id)
+    .eq('estado', 'por_imprimir')
+    .select('id, empresa_id');
+  if (error) return fallo(mensaje(error));
+  const fila = data?.[0] as { empresa_id?: string } | undefined;
+  if (!fila) return fallo('No se registró: el memorándum ya no está por imprimir o tu rol no lo permite.');
+  const { error: errorEvento } = await sb.from('sinot_eventos').insert({
+    empresa_id: fila.empresa_id,
+    tabla: 'sinot_memorandums',
+    registro_id: id,
+    accion: 'memorandum_impreso_manual',
+    antes: { estado: 'por_imprimir' },
+    despues: { estado: 'impreso', impreso_en: ahora },
+    usuario_id: sesion.usuario.id,
+  });
+  return errorEvento ? fallo(mensaje(errorEvento)) : ok(true);
 }
 
 export async function anularMemorandum(id: string, motivo: string): Promise<Resultado<true>> {
@@ -441,38 +620,82 @@ export interface AjustesSinot {
 export async function ajustes(): Promise<Resultado<AjustesSinot>> {
   const sb = supabase();
   const [c, r, p] = await Promise.all([
-    sb.from('sinot_configuracion').select('periodo_conteo, hora_envio, modo_envio, proveedor_whatsapp, formato_numeracion').maybeSingle(),
+    sb
+      .from('sinot_configuracion')
+      .select('periodo_conteo, hora_envio, modo_envio, proveedor_whatsapp, formato_numeracion, whatsapp_modo_prueba, whatsapp_destinos_prueba')
+      .maybeSingle(),
     sb.from('sinot_reglas').select('id, vez, accion').eq('conducta', 'tardanza').order('vez'),
-    sb.from('sinot_plantillas').select('id, tipo, texto_plantilla').order('tipo'),
+    sb.from('sinot_plantillas').select('id, tipo, texto_plantilla, plantilla_meta_nombre, plantilla_meta_idioma').order('tipo'),
   ]);
   const error = c.error ?? r.error ?? p.error;
   if (error) return fallo(mensaje(error));
   const cfg = c.data as (ConfiguracionSinot & { hora_envio: string }) | null;
   return ok({
-    configuracion: cfg ? { ...cfg, hora_envio: String(cfg.hora_envio).slice(0, 5) } : null,
+    configuracion: cfg
+      ? { ...cfg, hora_envio: String(cfg.hora_envio).slice(0, 5), whatsapp_destinos_prueba: cfg.whatsapp_destinos_prueba ?? [] }
+      : null,
     reglas: (r.data ?? []) as ReglaSinot[],
     plantillas: (p.data ?? []) as PlantillaSinot[],
   });
 }
 
+/** Valida lo que se guardaría; devuelve el texto del primer problema. */
+export function validarAjustes(a: AjustesSinot): string | null {
+  const c = a.configuracion;
+  if (c) {
+    if (!c.formato_numeracion.trim()) return 'El formato de numeración es obligatorio.';
+    if (c.whatsapp_destinos_prueba.length > MAX_DESTINOS_PRUEBA) return `Máximo ${MAX_DESTINOS_PRUEBA} números de prueba.`;
+    if (c.whatsapp_destinos_prueba.some((t) => !normalizarTelefono(t))) return 'Hay un número de prueba que no es válido.';
+    if (c.proveedor_whatsapp === 'api_meta' && c.whatsapp_modo_prueba && c.whatsapp_destinos_prueba.length === 0) {
+      return 'Con el número de prueba de Meta agrega al menos un número de destino.';
+    }
+    if (c.proveedor_whatsapp === 'api_meta' && a.plantillas.some((p) => !p.plantilla_meta_nombre?.trim())) {
+      return 'Para enviar por la API, cada plantilla necesita su nombre en Meta.';
+    }
+  }
+  if (a.plantillas.some((p) => !p.texto_plantilla.trim())) return 'Las plantillas no pueden quedar vacías.';
+  return null;
+}
+
+/** Sin fila devuelta, RLS no dejó cambiar nada: no es un guardado. */
+const SIN_PERMISO = 'No se guardó: solo Gerencia puede cambiar la configuración de SINOT.';
+
 export async function guardarAjustes(a: AjustesSinot): Promise<Resultado<true>> {
+  const problema = validarAjustes(a);
+  if (problema) return fallo(problema);
   const sb = supabase();
   if (a.configuracion) {
-    const { error } = await sb
+    const c = a.configuracion;
+    const { data, error } = await sb
       .from('sinot_configuracion')
-      .update({ ...a.configuracion, actualizado_en: new Date().toISOString() })
-      .eq('empresa_id', obtenerUsuarioActual()?.empresa.id ?? '');
+      .update({
+        ...c,
+        formato_numeracion: c.formato_numeracion.trim(),
+        whatsapp_destinos_prueba: c.whatsapp_destinos_prueba.map((t) => normalizarTelefono(t) as string),
+        actualizado_en: new Date().toISOString(),
+      })
+      .eq('empresa_id', obtenerUsuarioActual()?.empresa.id ?? '')
+      .select('empresa_id');
     if (error) return fallo(mensaje(error));
+    if (!data?.length) return fallo(SIN_PERMISO);
   }
   for (const regla of a.reglas) {
-    const { error } = await sb.from('sinot_reglas').update({ accion: regla.accion }).eq('id', regla.id);
+    const { data, error } = await sb.from('sinot_reglas').update({ accion: regla.accion }).eq('id', regla.id).select('id');
     if (error) return fallo(mensaje(error));
+    if (!data?.length) return fallo(SIN_PERMISO);
   }
   for (const plantilla of a.plantillas) {
-    const texto = plantilla.texto_plantilla.trim();
-    if (!texto) return fallo('Las plantillas no pueden quedar vacías.');
-    const { error } = await sb.from('sinot_plantillas').update({ texto_plantilla: texto }).eq('id', plantilla.id);
+    const { data, error } = await sb
+      .from('sinot_plantillas')
+      .update({
+        texto_plantilla: plantilla.texto_plantilla.trim(),
+        plantilla_meta_nombre: plantilla.plantilla_meta_nombre?.trim() || null,
+        plantilla_meta_idioma: plantilla.plantilla_meta_idioma?.trim() || 'es_PE',
+      })
+      .eq('id', plantilla.id)
+      .select('id');
     if (error) return fallo(mensaje(error));
+    if (!data?.length) return fallo(SIN_PERMISO);
   }
   return ok(true);
 }

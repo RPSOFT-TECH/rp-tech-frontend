@@ -17,6 +17,7 @@ import {
   entregarMemorandum,
   explicacionMemorandum,
   memorandums,
+  registrarImpresionManual,
   resultadoMemorandum,
   validarMemorandum,
   type DatosMemorandum,
@@ -289,7 +290,22 @@ function DetalleMemorandum({ memorandum: m, esGerencia, onCambio }: { memorandum
               Anular
             </Button>
           )}
-          {m.estado === 'por_imprimir' && <p className="text-xs text-muted-foreground">Se imprime solo en recepción.</p>}
+          {m.estado === 'por_imprimir' && (
+            <div className="space-y-1.5">
+              <p className="text-xs text-muted-foreground">Se imprime solo en recepción.</p>
+              {esGerencia && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-11 sm:min-h-9"
+                  disabled={ocupado}
+                  onClick={() => void ejecutar(() => registrarImpresionManual(m.id))}
+                >
+                  Registrar impresión manual
+                </Button>
+              )}
+            </div>
+          )}
           {m.estado === 'impreso' && (
             <Button type="button" className="min-h-11 sm:min-h-9" onClick={() => setModal('entregar')}>
               Registrar entrega

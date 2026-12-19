@@ -9,11 +9,13 @@ import { leerSesionEstable } from '@/lib/datos/actions';
 import { useRegistrarTitulo } from '@/components/layout/header/PageTitleContext';
 import { BandejaDia } from '../components/BandejaDia';
 import { MemorandumsSinot } from '../components/MemorandumsSinot';
+import { MensajesSinot } from '../components/MensajesSinot';
 import { HistorialPersona } from '../components/HistorialPersona';
 import { ConfiguracionSinot } from '../components/ConfiguracionSinot';
 
 const PESTANAS = [
   { id: 'bandeja', label: 'Bandeja del día' },
+  { id: 'mensajes', label: 'Mensajes' },
   { id: 'memorandums', label: 'Memorándums' },
   { id: 'historial', label: 'Historial por persona' },
   { id: 'configuracion', label: 'Configuración' },
@@ -65,6 +67,7 @@ function Contenido() {
       </div>
       <div className="mx-auto w-full max-w-screen-2xl">
         {seccion === 'bandeja' && <BandejaDia />}
+        {seccion === 'mensajes' && <MensajesSinot />}
         {seccion === 'memorandums' && <MemorandumsSinot esGerencia={esGerencia} />}
         {seccion === 'historial' && <HistorialPersona />}
         {seccion === 'configuracion' && <ConfiguracionSinot esGerencia={esGerencia} />}

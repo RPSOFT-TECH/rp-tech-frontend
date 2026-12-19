@@ -1,7 +1,8 @@
 'use client';
 
 // Configuración de SINOT (SINOT-S1-T12): periodo de conteo, reglas por vez,
-// hora y modo de envío, proveedor de WhatsApp, plantillas y numeración.
+// hora y modo de envío, proveedor de WhatsApp, números de prueba, plantillas
+// (con su nombre en Meta) y numeración.
 // La cambia gerencia; coordinación la ve.
 
 import { useEffect, useState } from 'react';
@@ -11,7 +12,16 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { CustomSelect } from '@/components/ui/custom-select';
 import { Segmentado } from '@/components/ui/segmentado';
-import { ajustes, guardarAjustes, type AjustesSinot, type ConfiguracionSinot, type ReglaSinot } from '@/lib/datos/sinot';
+import {
+  MAX_DESTINOS_PRUEBA,
+  ajustes,
+  guardarAjustes,
+  normalizarTelefono,
+  type AjustesSinot,
+  type ConfiguracionSinot,
+  type PlantillaSinot,
+  type ReglaSinot,
+} from '@/lib/datos/sinot';
 import { AvisoError, Seccion, TIPO_MENSAJE, Vacio } from './comun';
 
 const ACCIONES = [
@@ -25,6 +35,7 @@ export function ConfiguracionSinot({ esGerencia }: { esGerencia: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [guardado, setGuardado] = useState(false);
   const [guardando, setGuardando] = useState(false);
+  const [nuevoDestino, setNuevoDestino] = useState('');
 
   useEffect(() => {
     let vigente = true;
@@ -43,6 +54,25 @@ export function ConfiguracionSinot({ esGerencia }: { esGerencia: boolean }) {
   const cambiar = (c: Partial<ConfiguracionSinot>) => {
     setGuardado(false);
     setDatos({ ...datos, configuracion: cfg ? { ...cfg, ...c } : cfg });
+  };
+  const cambiarPlantilla = (id: string, c: Partial<PlantillaSinot>) => {
+    setGuardado(false);
+    setDatos({ ...datos, plantillas: datos.plantillas.map((x) => (x.id === id ? { ...x, ...c } : x)) });
+  };
+  const agregarDestino = () => {
+    if (!cfg) return;
+    const telefono = normalizarTelefono(nuevoDestino);
+    if (!telefono) {
+      setError('Escribe el número con código de país, por ejemplo 51987654321.');
+      return;
+    }
+    if (cfg.whatsapp_destinos_prueba.includes(telefono)) {
+      setNuevoDestino('');
+      return;
+    }
+    setError(null);
+    setNuevoDestino('');
+    cambiar({ whatsapp_destinos_prueba: [...cfg.whatsapp_destinos_prueba, telefono] });
   };
   const cambiarRegla = (id: string, accion: ReglaSinot['accion']) => {
     setGuardado(false);
@@ -128,6 +158,71 @@ export function ConfiguracionSinot({ esGerencia }: { esGerencia: boolean }) {
         </Seccion>
       )}
 
+      {cfg && (
+        <Seccion titulo="WhatsApp">
+          <div className="space-y-3 p-3 text-sm">
+            <label className="flex min-h-11 items-center gap-2 sm:min-h-0">
+              <input
+                type="checkbox"
+                className="size-4"
+                disabled={!esGerencia}
+                checked={cfg.whatsapp_modo_prueba}
+                onChange={(e) => cambiar({ whatsapp_modo_prueba: e.target.checked })}
+              />
+              Usar el número de prueba de Meta (solo envía a los números de abajo)
+            </label>
+            <div className="space-y-1.5">
+              <Label htmlFor="sinot_destino">
+                Números de prueba ({cfg.whatsapp_destinos_prueba.length} de {MAX_DESTINOS_PRUEBA})
+              </Label>
+              <ul className="flex flex-wrap gap-1.5">
+                {cfg.whatsapp_destinos_prueba.map((t) => (
+                  <li key={t} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 font-mono text-xs">
+                    {t}
+                    {esGerencia && (
+                      <button
+                        type="button"
+                        className="min-h-6 px-1 text-muted-foreground hover:text-destructive"
+                        aria-label={`Quitar ${t}`}
+                        onClick={() => cambiar({ whatsapp_destinos_prueba: cfg.whatsapp_destinos_prueba.filter((x) => x !== t) })}
+                      >
+                        ×
+                      </button>
+                    )}
+                  </li>
+                ))}
+                {cfg.whatsapp_destinos_prueba.length === 0 && <li className="text-xs text-muted-foreground">Ninguno.</li>}
+              </ul>
+              {esGerencia && cfg.whatsapp_destinos_prueba.length < MAX_DESTINOS_PRUEBA && (
+                <div className="flex flex-wrap gap-2">
+                  <Input
+                    id="sinot_destino"
+                    inputMode="tel"
+                    placeholder="51987654321"
+                    value={nuevoDestino}
+                    maxLength={20}
+                    onChange={(e) => setNuevoDestino(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        agregarDestino();
+                      }
+                    }}
+                    className="min-h-11 w-44 font-mono"
+                  />
+                  <Button type="button" variant="outline" className="min-h-11 sm:min-h-9" onClick={agregarDestino}>
+                    Agregar
+                  </Button>
+                </div>
+              )}
+              <p className="text-[11px] text-muted-foreground">
+                Deben ser los mismos números registrados en Meta. Las claves de la API se guardan en Supabase, no aquí.
+              </p>
+            </div>
+          </div>
+        </Seccion>
+      )}
+
       <Seccion titulo="Acción según la vez en el periodo">
         <div className="grid grid-cols-2 gap-3 p-3 sm:grid-cols-4">
           {datos.reglas.map((r) => (
@@ -159,14 +254,38 @@ export function ConfiguracionSinot({ esGerencia }: { esGerencia: boolean }) {
                 disabled={!esGerencia}
                 rows={3}
                 value={p.texto_plantilla}
-                onChange={(e) => {
-                  setGuardado(false);
-                  setDatos({
-                    ...datos,
-                    plantillas: datos.plantillas.map((x) => (x.id === p.id ? { ...x, texto_plantilla: e.target.value } : x)),
-                  });
-                }}
+                onChange={(e) => cambiarPlantilla(p.id, { texto_plantilla: e.target.value })}
               />
+              <div className="flex flex-wrap items-end gap-2">
+                <div className="space-y-1">
+                  <Label htmlFor={`meta_${p.tipo}`} className="text-[11px] text-muted-foreground">
+                    Nombre en Meta
+                  </Label>
+                  <Input
+                    id={`meta_${p.tipo}`}
+                    disabled={!esGerencia}
+                    placeholder={`sinot_${p.tipo}`}
+                    value={p.plantilla_meta_nombre ?? ''}
+                    maxLength={120}
+                    onChange={(e) => cambiarPlantilla(p.id, { plantilla_meta_nombre: e.target.value })}
+                    className="min-h-11 w-56 font-mono sm:min-h-9"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor={`idioma_${p.tipo}`} className="text-[11px] text-muted-foreground">
+                    Idioma
+                  </Label>
+                  <Input
+                    id={`idioma_${p.tipo}`}
+                    disabled={!esGerencia}
+                    placeholder="es_PE"
+                    value={p.plantilla_meta_idioma ?? ''}
+                    maxLength={10}
+                    onChange={(e) => cambiarPlantilla(p.id, { plantilla_meta_idioma: e.target.value })}
+                    className="min-h-11 w-24 font-mono sm:min-h-9"
+                  />
+                </div>
+              </div>
             </div>
           ))}
         </div>
