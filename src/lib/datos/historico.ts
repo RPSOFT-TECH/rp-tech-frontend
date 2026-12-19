@@ -147,23 +147,42 @@ function aLista(f: Fila): HistoricoLista {
 
 const normal = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+// Supabase devuelve como máximo 1000 filas por consulta (max_rows): se lee por tandas.
+const TANDA = 1000;
+// Tope de seguridad para no leer sin fin si algo falla en el orden.
+const MAXIMO_FILAS = 20000;
+
 export async function historico_lista(filtros: FiltrosHistorico = {}): Promise<HistoricoLista[]> {
-  let q = supabase().from('reportes_historicos').select(SELECT_LISTA).order('fecha', { ascending: false, nullsFirst: false }).limit(2000);
-  if (filtros.fecha_desde) q = q.gte('fecha', filtros.fecha_desde);
-  if (filtros.fecha_hasta) q = q.lte('fecha', filtros.fecha_hasta);
-  if (filtros.cliente_id) q = q.eq('cliente_id', filtros.cliente_id);
-  if (filtros.equipo_id) q = q.eq('equipo_id', filtros.equipo_id);
-  if (filtros.tecnico_id) q = q.eq('tecnico_id', filtros.tecnico_id);
-  if (filtros.talonario?.trim()) q = q.ilike('numero_talonario', `%${filtros.talonario.trim().replace(/[%_]/g, '')}%`);
-  const { data, error } = await q;
-  if (error || !data) return [];
-  let lista = (data as unknown as Fila[]).map(aLista);
+  const consulta = () => {
+    // El id desempata fechas iguales, para que ninguna fila se repita o se salte entre tandas.
+    let q = supabase()
+      .from('reportes_historicos')
+      .select(SELECT_LISTA)
+      .order('fecha', { ascending: false, nullsFirst: false })
+      .order('id', { ascending: true });
+    if (filtros.fecha_desde) q = q.gte('fecha', filtros.fecha_desde);
+    if (filtros.fecha_hasta) q = q.lte('fecha', filtros.fecha_hasta);
+    if (filtros.cliente_id) q = q.eq('cliente_id', filtros.cliente_id);
+    if (filtros.equipo_id) q = q.eq('equipo_id', filtros.equipo_id);
+    if (filtros.tecnico_id) q = q.eq('tecnico_id', filtros.tecnico_id);
+    if (filtros.talonario?.trim()) q = q.ilike('numero_talonario', `%${filtros.talonario.trim().replace(/[%_]/g, '')}%`);
+    return q;
+  };
+  const data: Fila[] = [];
+  for (let desde = 0; desde < MAXIMO_FILAS; desde += TANDA) {
+    const { data: tanda, error } = await consulta().range(desde, desde + TANDA - 1);
+    if (error || !tanda) return [];
+    data.push(...(tanda as unknown as Fila[]));
+    if (tanda.length < TANDA) break;
+  }
+  let lista = data.map(aLista);
   // Cliente, equipo y técnico se buscan también en lo leído del papel, que no siempre está vinculado.
   if (filtros.q?.trim()) {
     const b = normal(filtros.q.trim());
     lista = lista.filter((h) =>
-      [h.cliente, h.equipo, h.tecnico, h.numero_talonario, h.motivo, h.cliente_texto, h.equipo_texto, h.tecnico_texto, h.nombre_archivo]
-        .some((t) => t && normal(t).includes(b)),
+      [h.cliente, h.equipo, h.tecnico, h.numero_talonario, h.motivo, h.cliente_texto, h.equipo_texto, h.tecnico_texto, h.nombre_archivo].some(
+        (t) => t && normal(t).includes(b),
+      ),
     );
   }
   return lista;
@@ -173,13 +192,15 @@ export async function historico_detalle(id: string): Promise<HistoricoDetalle | 
   const sb = supabase();
   const { data, error } = await sb
     .from('reportes_historicos')
-    .select(`*,
+    .select(
+      `*,
       cliente:clientes!reportes_historicos_cliente_id_fkey(razon_social),
       equipo:equipos!reportes_historicos_equipo_id_fkey(modelo, numero_serie),
       tecnico:perfiles!reportes_historicos_tecnico_id_fkey(nombre_completo),
       vinculador:perfiles!reportes_historicos_vinculado_por_fkey(nombre_completo),
       sede:sedes!reportes_historicos_sede_id_fkey(nombre, direccion),
-      repuestos:repuestos_historicos(orden, codigo, descripcion, cantidad, tipo)`)
+      repuestos:repuestos_historicos(orden, codigo, descripcion, cantidad, tipo)`,
+    )
     .eq('id', id)
     .maybeSingle();
   if (error || !data) return null;
@@ -208,9 +229,7 @@ export async function historico_detalle(id: string): Promise<HistoricoDetalle | 
     hora_salida: f.hora_salida ? String(f.hora_salida).slice(0, 5) : null,
     escaneo_ruta: String(f.escaneo_ruta),
     escaneo_paginas_rutas: Array.isArray(f.escaneo_paginas_rutas) && f.escaneo_paginas_rutas.length > 0 ? f.escaneo_paginas_rutas.map(String) : null,
-    repuestos: (f.repuestos ?? [])
-      .map((r) => ({ ...r, cantidad: Number(r.cantidad) }))
-      .sort((a, b) => a.orden - b.orden),
+    repuestos: (f.repuestos ?? []).map((r) => ({ ...r, cantidad: Number(r.cantidad) })).sort((a, b) => a.orden - b.orden),
   };
 }
 
