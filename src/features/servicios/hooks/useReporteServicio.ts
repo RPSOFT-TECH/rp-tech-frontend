@@ -48,6 +48,8 @@ export function useReporteServicio() {
   const [recomendaciones, setRecomendaciones] = useState('');
   const [repuestos, setRepuestos] = useState<RepuestoFila[]>([]);
   const [repuestoCodigo, setRepuestoCodigo] = useState('');
+  // Repuesto del catálogo elegido (vacío si se escribió a mano): con él se descuenta el stock al cerrar.
+  const [repuestoId, setRepuestoId] = useState('');
   const [repuestoDescripcion, setRepuestoDescripcion] = useState('');
   const [repuestoCantidad, setRepuestoCantidad] = useState(1);
   const [repuestoTipo, setRepuestoTipo] = useState<'venta' | 'descarte' | 'garantia'>('venta');
@@ -85,10 +87,7 @@ export function useReporteServicio() {
         return;
       }
       setCaso(encontrado);
-      const [respuesta, params] = await Promise.all([
-        obtener_reporte(encontrado.id),
-        parametros_actuales(),
-      ]);
+      const [respuesta, params] = await Promise.all([obtener_reporte(encontrado.id), parametros_actuales()]);
       if (!activo) return;
       if (params?.texto_conformidad) {
         setTextoConformidad((actual) => actual || params.texto_conformidad);
@@ -189,11 +188,13 @@ export function useReporteServicio() {
     recomendaciones,
     repuestoDescripcion,
     repuestoCodigo,
+    repuestoId,
     repuestoCantidad,
     repuestoTipo,
     repuestos,
     setRepuestos,
     setRepuestoCodigo,
+    setRepuestoId,
     setRepuestoDescripcion,
     setRepuestoCantidad,
     setRepuestoTipo,
@@ -254,7 +255,9 @@ export function useReporteServicio() {
     setRecomendaciones,
     repuestos,
     repuestoCodigo,
+    repuestoId,
     setRepuestoCodigo,
+    setRepuestoId,
     repuestoDescripcion,
     setRepuestoDescripcion,
     repuestoCantidad,

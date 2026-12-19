@@ -575,7 +575,7 @@ export async function obtener_catalogos(): Promise<CatalogosActivos> {
     catalogo('motivos_espera', empresaId),
     supabase()
       .from('repuestos')
-      .select('id, empresa_id, codigo, descripcion, consumible, activo')
+      .select('id, empresa_id, codigo, descripcion, consumible, activo, stock, precio_venta')
       .eq('empresa_id', empresaId)
       .eq('activo', true)
       .order('codigo'),
@@ -589,6 +589,12 @@ export async function obtener_catalogos(): Promise<CatalogosActivos> {
     modelos_cabezal: cabezales,
     motivos_espera: espera,
 
-    repuestos: ((repuestos.data ?? []) as Omit<Repuesto, 'orden'>[]).map((r, i) => ({ ...r, codigo: r.codigo ?? '', orden: i + 1 })),
+    repuestos: ((repuestos.data ?? []) as Omit<Repuesto, 'orden'>[]).map((r, i) => ({
+      ...r,
+      codigo: r.codigo ?? '',
+      stock: Number(r.stock ?? 0),
+      precio_venta: r.precio_venta === null || r.precio_venta === undefined ? null : Number(r.precio_venta),
+      orden: i + 1,
+    })),
   };
 }

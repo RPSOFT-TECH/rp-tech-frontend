@@ -341,6 +341,9 @@ export interface Repuesto {
   consumible: boolean;
   orden: number;
   activo: boolean;
+  /** Unidades en almacén; puede ser negativo (se descontó sin stock). */
+  stock?: number;
+  precio_venta?: number | null;
 }
 
 export type {

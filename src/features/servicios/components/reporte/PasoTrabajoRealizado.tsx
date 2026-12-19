@@ -39,6 +39,8 @@ export function PasoTrabajoRealizado({ form }: { form: FormularioReporte }) {
     setRepuestoDescripcion,
     repuestoCantidad,
     setRepuestoCantidad,
+    repuestoId,
+    setRepuestoId,
     repuestoTipo,
     setRepuestoTipo,
     agregarRepuestoItem,
@@ -68,12 +70,11 @@ export function PasoTrabajoRealizado({ form }: { form: FormularioReporte }) {
   const [listaAbierta, setListaAbierta] = useState(false);
   const termino = normalizar(busqueda.trim());
   const repuestosFiltrados = termino
-    ? catalogoRepuestos.filter(
-        (r) => normalizar(r.descripcion).includes(termino) || normalizar(r.codigo ?? '').includes(termino),
-      )
+    ? catalogoRepuestos.filter((r) => normalizar(r.descripcion).includes(termino) || normalizar(r.codigo ?? '').includes(termino))
     : catalogoRepuestos;
 
   const seleccionarDelCatalogo = (r: Repuesto) => {
+    setRepuestoId(r.id);
     setRepuestoCodigo(r.codigo);
     setRepuestoDescripcion(r.descripcion);
     setBusqueda('');
@@ -137,7 +138,9 @@ export function PasoTrabajoRealizado({ form }: { form: FormularioReporte }) {
           </div>
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <Label htmlFor="recomendaciones" className="text-xs">Recomendaciones</Label>
+              <Label htmlFor="recomendaciones" className="text-xs">
+                Recomendaciones
+              </Label>
               <BotonMicrofono onTexto={(txt) => setRecomendaciones(recomendaciones ? `${recomendaciones} ${txt}` : txt)} />
             </div>
             <Textarea
@@ -203,7 +206,10 @@ export function PasoTrabajoRealizado({ form }: { form: FormularioReporte }) {
                         className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-muted sm:min-h-0 sm:py-1.5 sm:text-xs"
                       >
                         <span className="min-w-0 font-medium">{item.descripcion}</span>
-                        {item.codigo && <span className="shrink-0 font-mono text-xs text-muted-foreground">{item.codigo}</span>}
+                        <span className="flex shrink-0 items-center gap-2">
+                          {item.codigo && <span className="font-mono text-xs text-muted-foreground">{item.codigo}</span>}
+                          <TextoStock stock={item.stock ?? 0} />
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -214,7 +220,9 @@ export function PasoTrabajoRealizado({ form }: { form: FormularioReporte }) {
             {/* En el celular: Cant. y Descripción, luego Tipo y Agregar; en pantalla ancha, una fila */}
             <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-end gap-2 sm:grid-cols-[3.5rem_minmax(0,1fr)_12rem_auto]">
               <div>
-                <Label htmlFor="rep_cant" className="text-[11px]">Cant.</Label>
+                <Label htmlFor="rep_cant" className="text-[11px]">
+                  Cant.
+                </Label>
                 <Input
                   id="rep_cant"
                   type="number"
@@ -227,7 +235,9 @@ export function PasoTrabajoRealizado({ form }: { form: FormularioReporte }) {
                 />
               </div>
               <div className="min-w-0">
-                <Label htmlFor="rep_desc" className="text-[11px]">Descripción</Label>
+                <Label htmlFor="rep_desc" className="text-[11px]">
+                  Descripción
+                </Label>
                 <Input
                   id="rep_desc"
                   placeholder="Repuesto"
@@ -236,6 +246,7 @@ export function PasoTrabajoRealizado({ form }: { form: FormularioReporte }) {
                     setRepuestoDescripcion(e.target.value);
                     // Escrito a mano: ya no es el repuesto elegido de la lista.
                     if (repuestoCodigo) setRepuestoCodigo('');
+                    if (repuestoId) setRepuestoId('');
                   }}
                   disabled={bloqueado}
                   className="mt-0.5 h-11 text-base sm:h-8 sm:text-xs"
@@ -266,6 +277,7 @@ export function PasoTrabajoRealizado({ form }: { form: FormularioReporte }) {
                 Agregar
               </Button>
             </div>
+            <AvisoStock repuesto={catalogoRepuestos.find((r) => r.id === repuestoId)} cantidad={repuestoCantidad} tipo={repuestoTipo} />
           </div>
         )}
 
@@ -406,13 +418,7 @@ export function PasoTrabajoRealizado({ form }: { form: FormularioReporte }) {
 
         {/* Muestra archivos adjuntos */}
         <div className="mt-2.5 pt-2 border-t border-border">
-          <BloqueAdjuntos
-            form={form}
-            tipo="otro"
-            titulo="Archivos adjuntos"
-            ayuda="Test de impresión, bandas, videos o documentos."
-            obligatorio={false}
-          />
+          <BloqueAdjuntos form={form} tipo="otro" titulo="Archivos adjuntos" ayuda="Test de impresión, bandas, videos o documentos." obligatorio={false} />
         </div>
       </SeccionReporte>
     </div>
@@ -420,6 +426,35 @@ export function PasoTrabajoRealizado({ form }: { form: FormularioReporte }) {
 }
 
 /** Para buscar sin importar tildes ni mayúsculas. */
+/** Stock del repuesto en la lista: en rojo si no queda. */
+function TextoStock({ stock }: { stock: number }) {
+  return (
+    <span className={stock > 0 ? 'text-xs text-emerald-700 tabular-nums dark:text-emerald-400' : 'text-xs font-semibold text-destructive tabular-nums'}>
+      {stock > 0 ? `Stock ${stock}` : 'Sin stock'}
+    </span>
+  );
+}
+
+/**
+ * Aviso cuando la cantidad supera el stock. No bloquea: el servicio sigue y
+ * al cerrar el reporte se descuenta igual (la oficina lo corrige).
+ * Descarte no descuenta, así que no avisa.
+ */
+function AvisoStock({ repuesto, cantidad, tipo }: { repuesto: Repuesto | undefined; cantidad: number; tipo: string }) {
+  if (!repuesto || tipo === 'descarte') return null;
+  const stock = repuesto.stock ?? 0;
+  if (cantidad <= stock) return null;
+  return (
+    <p role="status" className="rounded-md border border-amber-600/30 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-800 dark:text-amber-300">
+      {stock > 0 ? `Solo hay ${stock} en stock.` : 'No hay stock de este repuesto.'} Puedes agregarlo igual: se descuenta al cerrar el reporte y la oficina lo
+      revisa.
+    </p>
+  );
+}
+
 function normalizar(texto: string): string {
-  return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
 }

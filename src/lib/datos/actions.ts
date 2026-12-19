@@ -151,3 +151,6 @@ export const funcionesServidor = {
   'reporte-pdf': reportePdf,
   usuarios,
 };
+
+export { cambiar_precio, inventario, movimientos_repuesto, mover_stock } from './inventario';
+export type { ItemInventario, MovimientoStock, TipoMovimiento } from './inventario';
