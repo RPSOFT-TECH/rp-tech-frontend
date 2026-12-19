@@ -1,5 +1,3 @@
-
-
 export type {
   ConfigCorreo,
   GuardarCorreo,
@@ -32,7 +30,18 @@ export type { CasoDetalle } from '../datos-simulados/tipos-vista';
 
 export { hoyLima, sumarDias } from '../datos-simulados/fecha';
 export type { SesionUsuario } from './sesion';
-export { guardarSesion, leerSesionEstable, login, logout, obtenerUsuarioActual, refrescarSesion, limpiarSesion, suscribirSesion, cambiarClave, LARGO_MINIMO_CLAVE } from './sesion';
+export {
+  guardarSesion,
+  leerSesionEstable,
+  login,
+  logout,
+  obtenerUsuarioActual,
+  refrescarSesion,
+  limpiarSesion,
+  suscribirSesion,
+  cambiarClave,
+  LARGO_MINIMO_CLAVE,
+} from './sesion';
 export {
   buscar_clientes,
   casos_lista,
@@ -133,10 +142,23 @@ export {
 } from './admin';
 export type { AltaUsuario, CodigoCatalogo, EmpresaPermisos, EstadoRol, ItemCatalogo, RolUsuario, UsuarioAdmin } from './admin';
 
-export { firmar_escaneo, historico_detalle, historico_lista, historial_unificado, sugerir_vinculo, vincular_historico } from './historico';
+export {
+  CAMPOS_EDITABLES,
+  editar_historico,
+  editar_historico_repuestos,
+  firmar_escaneo,
+  historico_detalle,
+  historico_lista,
+  historial_unificado,
+  sugerir_vinculo,
+  vincular_historico,
+} from './historico';
 export type {
   FiltrosHistorico,
   HistorialFila,
+  CambiosHistorico,
+  CampoEditable,
+  EdicionHistorico,
   HistoricoDetalle,
   HistoricoLista,
   RepuestoHistorico,

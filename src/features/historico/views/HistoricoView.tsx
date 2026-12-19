@@ -72,12 +72,12 @@ function HistoricoContenido() {
     const cargar = async () => {
       setCargando(true);
       const datos = await historico_lista({
-      q: q || undefined,
-      talonario: talonario || undefined,
-      fecha_desde: desde || undefined,
-      fecha_hasta: hasta || undefined,
-      cliente_id: clienteId || undefined,
-      equipo_id: equipoId || undefined,
+        q: q || undefined,
+        talonario: talonario || undefined,
+        fecha_desde: desde || undefined,
+        fecha_hasta: hasta || undefined,
+        cliente_id: clienteId || undefined,
+        equipo_id: equipoId || undefined,
       });
       if (!vigente) return;
       setLista(datos);
@@ -136,7 +136,13 @@ function HistoricoContenido() {
           />
         </form>
         <div className="grid grid-cols-2 gap-2 lg:flex lg:w-auto">
-          <Input value={tal} onChange={(e) => setTal(e.target.value)} placeholder="N° de talonario" aria-label="N° de talonario" className="col-span-2 h-10 lg:w-40" />
+          <Input
+            value={tal}
+            onChange={(e) => setTal(e.target.value)}
+            placeholder="N° de talonario"
+            aria-label="N° de talonario"
+            className="col-span-2 h-10 lg:w-40"
+          />
           <SelectorFecha value={desde} onChange={(v) => fijar('desde', v)} placeholder="Desde" className="lg:w-44" />
           <SelectorFecha value={hasta} onChange={(v) => fijar('hasta', v)} placeholder="Hasta" className="lg:w-44" />
         </div>
@@ -146,7 +152,13 @@ function HistoricoContenido() {
             Limpiar
           </Button>
         ) : null}
-        <Button type="button" variant="outline" onClick={() => exportar(lista)} disabled={lista.length === 0} className="h-10 gap-2 px-4 font-semibold shadow-xs">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => exportar(lista)}
+          disabled={lista.length === 0}
+          className="h-10 gap-2 px-4 font-semibold shadow-xs"
+        >
           <Download className="size-4" />
           Excel
         </Button>
