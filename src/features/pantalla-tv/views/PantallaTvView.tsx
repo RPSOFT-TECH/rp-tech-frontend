@@ -75,8 +75,9 @@ function Contenido() {
   };
 
   return (
-    <div className="w-full">
-      <div className="-mx-4 -mt-4 mb-4 border-b border-border bg-card px-4 sm:-mx-6 sm:-mt-6 sm:px-6">
+    // Fondo blanco plano en toda el área, como el admin de SIMON.
+    <div className="-mx-4 -my-4 flex-1 bg-card sm:-mx-6 sm:-my-6">
+      <div className="mb-4 border-b border-border px-4 sm:px-6">
         <div role="tablist" className="no-scrollbar mx-auto flex max-w-screen-2xl gap-6 overflow-x-auto">
           {PESTANAS.map((p) => (
             <button
@@ -94,7 +95,7 @@ function Contenido() {
           ))}
         </div>
       </div>
-      <div className="mx-auto w-full max-w-screen-2xl space-y-3">
+      <div className="mx-auto w-full max-w-screen-2xl space-y-4 px-4 pb-6 sm:px-6">
         <AvisoError texto={error} />
         {lista && lista.length > 1 && pantalla && (
           <div className="w-64">

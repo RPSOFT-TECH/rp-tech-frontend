@@ -6,7 +6,7 @@
 // (simon_ajustar_pantalla); la TV la toma en su siguiente lectura.
 
 import { useCallback, useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Clock, Moon, Music, Pause, Play, RotateCcw, SkipForward, Sun, Tv } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Clock, Moon, Music, Palette, Pause, Play, RotateCcw, SkipForward, Sun, Tv } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -89,12 +89,21 @@ export function ControlTv({ pantalla, esGerencia }: { pantalla: PantallaTv; esGe
     <div className="space-y-4">
       <AvisoError texto={error} />
       <FranjaEstado
+        titulo={
+          <>
+            <Tv />
+            <span>Estado de transmisión</span>
+            <span className="text-border">·</span>
+            <span className="font-mono text-foreground normal-case">{pantalla.codigo}</span>
+          </>
+        }
         datos={[
           {
             etiqueta: 'Vista actual',
             valor: estado?.vista_actual ? NOMBRE_VISTA[estado.vista_actual] : 'Sin datos',
             detalle: posicion ? `Diapositiva ${posicion} de ${activas.length}` : 'La TV aún no reporta',
             icono: <Tv />,
+            tonoIcono: 'primario',
           },
           {
             etiqueta: 'Modo',
@@ -105,22 +114,25 @@ export function ControlTv({ pantalla, esGerencia }: { pantalla: PantallaTv; esGe
           },
           {
             etiqueta: 'Tiempo por vista',
-            valor: actual ? `${actual.segundos} s` : '—',
-            detalle: `Ciclo total ${ciclo} s`,
+            valor: actual ? `${actual.segundos} seg` : '—',
+            detalle: `Ciclo total ${ciclo}s`,
             icono: <Clock />,
+            mono: true,
           },
           {
             etiqueta: 'Auto-reanudación',
             valor: minutosPausa ? `${minutosPausa} min` : '—',
             detalle: 'Tras una pausa manual',
             icono: <RotateCcw />,
+            mono: true,
           },
         ]}
       />
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-stretch">
         <div className="space-y-4">
           <ControlRemoto enPausa={enPausa} ocupado={ocupado} activas={activas} actual={estado?.vista_actual ?? null} onOrden={orden} />
           <Musica estado={estado} ocupado={ocupado} onAjuste={ajuste} />
+          <TemaTv estado={estado} ocupado={ocupado} onAjuste={ajuste} />
         </div>
         <SecuenciaVistas
           pantallaId={pantalla.id}
@@ -151,17 +163,11 @@ function ControlRemoto({
 }) {
   const redondo =
     'inline-flex items-center justify-center rounded-full transition-[transform,background-color] duration-150 ease-out active:scale-95 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none';
+  const lado = cn(redondo, 'size-[52px] bg-muted text-foreground/80 hover:bg-accent hover:text-accent-foreground dark:bg-white/10 dark:hover:bg-white/15');
   return (
-    <Panel titulo="Control remoto" icono={<Tv />}>
-      <div className="flex items-center justify-center gap-5 py-2">
-        <button
-          type="button"
-          aria-label="Vista anterior"
-          title="Vista anterior"
-          disabled={ocupado}
-          onClick={() => onOrden('anterior')}
-          className={cn(redondo, 'size-14 border border-border bg-muted text-foreground hover:bg-accent hover:text-accent-foreground')}
-        >
+    <Panel titulo="Comandos de control remoto">
+      <div className="flex items-center justify-center gap-4 py-1">
+        <button type="button" aria-label="Vista anterior" title="Anterior" disabled={ocupado} onClick={() => onOrden('anterior')} className={lado}>
           <ChevronLeft className="size-6" />
         </button>
         <button
@@ -170,26 +176,23 @@ function ControlRemoto({
           title={enPausa ? 'Reanudar' : 'Pausar'}
           disabled={ocupado}
           onClick={() => onOrden(enPausa ? 'play' : 'pausa')}
-          className={cn(redondo, 'size-20 bg-primary text-primary-foreground shadow-lg shadow-primary/25 hover:bg-primary/90')}
+          className={cn(
+            redondo,
+            'size-[68px] text-white shadow-sm',
+            enPausa ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-primary text-primary-foreground hover:bg-primary/90',
+          )}
         >
-          {enPausa ? <Play className="size-8 translate-x-0.5" /> : <Pause className="size-8" />}
+          {enPausa ? <Play className="size-7 translate-x-0.5 fill-current" /> : <Pause className="size-7 fill-current" />}
         </button>
-        <button
-          type="button"
-          aria-label="Vista siguiente"
-          title="Vista siguiente"
-          disabled={ocupado}
-          onClick={() => onOrden('siguiente')}
-          className={cn(redondo, 'size-14 border border-border bg-muted text-foreground hover:bg-accent hover:text-accent-foreground')}
-        >
+        <button type="button" aria-label="Vista siguiente" title="Siguiente" disabled={ocupado} onClick={() => onOrden('siguiente')} className={lado}>
           <ChevronRight className="size-6" />
         </button>
       </div>
-      <p className="mt-3 mb-2 text-xs font-medium text-muted-foreground">Saltar directo a una vista activa</p>
+      <p className="mt-4 mb-2 text-[11px] font-medium text-muted-foreground uppercase">Saltar directamente a diapositiva activa:</p>
       {activas.length === 0 ? (
         <p className="text-xs text-muted-foreground">No hay vistas activas. Actívalas en la secuencia.</p>
       ) : (
-        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-1.5">
           {activas.map((v, i) => {
             const enTv = v.vista === actual;
             return (
@@ -197,19 +200,20 @@ function ControlRemoto({
                 key={v.vista}
                 type="button"
                 aria-pressed={enTv}
+                title={NOMBRE_VISTA[v.vista]}
                 disabled={ocupado}
                 onClick={() => onOrden('ir_a', v.vista)}
                 className={cn(
-                  'flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 text-left text-sm transition-colors duration-150 sm:min-h-9 disabled:opacity-50',
+                  'flex min-h-11 items-center justify-between gap-1 rounded-lg px-2.5 text-left text-xs transition-colors duration-150 sm:min-h-8 disabled:opacity-50',
                   enTv
                     ? 'bg-primary font-semibold text-primary-foreground'
-                    : 'border border-border bg-muted text-foreground hover:bg-accent hover:text-accent-foreground',
+                    : 'bg-muted font-medium text-muted-foreground hover:bg-accent hover:text-foreground dark:bg-white/[0.07] dark:hover:bg-white/12',
                 )}
               >
                 <span className="min-w-0 truncate">
-                  {i + 1}. {NOMBRE_VISTA[v.vista]}
+                  {i + 1}. {CORTO[v.vista]}
                 </span>
-                {enTv && <span className="shrink-0 rounded bg-primary-foreground/20 px-1 text-[10px] font-bold whitespace-nowrap">EN TV</span>}
+                {enTv && <ArrowRight aria-label="En la TV" className="size-3.5 shrink-0" />}
               </button>
             );
           })}
@@ -219,14 +223,25 @@ function ControlRemoto({
   );
 }
 
+// Nombres cortos de los botones de salto, como en SIMON.
+const CORTO: Record<VistaTv, string> = {
+  programacion: 'Servicios',
+  proximos_servicios: 'Próximos serv.',
+  puntualidad_dia: 'Punt. hoy',
+  puntualidad_semana: 'Punt. semana',
+  puntualidad_mes: 'Punt. mes',
+  anuncios: 'Anuncio',
+  meta: 'Meta',
+  actividades: 'Actividades',
+};
+
 function Musica({ estado, ocupado, onAjuste }: { estado: EstadoTv | null; ocupado: boolean; onAjuste: (a: AjustesTv) => void }) {
   const [lista, setLista] = useState(estado?.musica_lista ?? '');
   const sonando = !!estado?.musica_sonando;
-  const oscuro = estado?.tema === 'oscuro';
   const sinEstado = !estado;
   return (
     <Panel
-      titulo="Música y tema"
+      titulo="Música de fondo"
       icono={<Music />}
       acciones={<Chip tono={sonando ? 'exito' : 'neutro'}>{sonando ? 'Sonando' : 'Detenida'}</Chip>}
       descripcion={sinEstado ? 'Se activan después de la primera orden a la TV (por ejemplo, Pausar).' : undefined}
@@ -266,30 +281,44 @@ function Musica({ estado, ocupado, onAjuste }: { estado: EstadoTv | null; ocupad
           >
             <SkipForward className="size-4" /> Siguiente canción
           </Button>
-          <div role="group" aria-label="Tema de la TV" className="ml-auto inline-flex rounded-lg border border-border p-0.5">
-            {[
-              { valor: 'claro' as const, texto: 'Claro', Icono: Sun },
-              { valor: 'oscuro' as const, texto: 'Oscuro', Icono: Moon },
-            ].map(({ valor, texto, Icono }) => {
-              const elegido = (valor === 'oscuro') === oscuro;
-              return (
-                <button
-                  key={valor}
-                  type="button"
-                  aria-pressed={elegido}
-                  disabled={ocupado || sinEstado}
-                  onClick={() => onAjuste({ tema: valor })}
-                  className={cn(
-                    'inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-sm transition-colors duration-150 sm:min-h-8 disabled:opacity-50',
-                    elegido ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  <Icono className="size-4" /> {texto}
-                </button>
-              );
-            })}
-          </div>
         </div>
+      </div>
+    </Panel>
+  );
+}
+
+function TemaTv({ estado, ocupado, onAjuste }: { estado: EstadoTv | null; ocupado: boolean; onAjuste: (a: AjustesTv) => void }) {
+  const oscuro = estado?.tema === 'oscuro';
+  const opciones = [
+    { valor: 'claro' as const, texto: 'Claro', icono: <Sun className="size-4 text-amber-500" /> },
+    { valor: 'oscuro' as const, texto: 'Oscuro', icono: <Moon className="size-4 text-indigo-500" /> },
+  ];
+  return (
+    <Panel
+      titulo="Tema de la TV"
+      icono={<Palette />}
+      acciones={<span className="text-[11px] font-medium text-muted-foreground">{oscuro ? 'Oscuro' : 'Claro'}</span>}
+    >
+      <div role="group" aria-label="Tema de la TV" className="grid grid-cols-2 gap-2">
+        {opciones.map((o) => {
+          const elegido = (o.valor === 'oscuro') === oscuro;
+          return (
+            <button
+              key={o.valor}
+              type="button"
+              aria-pressed={elegido}
+              disabled={ocupado || !estado}
+              onClick={() => onAjuste({ tema: o.valor })}
+              className={cn(
+                'flex min-h-11 items-center justify-center gap-2 rounded-lg border px-2.5 text-sm font-medium transition-colors duration-150 sm:min-h-9 disabled:opacity-50',
+                elegido ? 'border-primary bg-primary/5 text-foreground' : 'border-border bg-card text-muted-foreground hover:border-foreground/30',
+              )}
+            >
+              {o.icono}
+              {o.texto}
+            </button>
+          );
+        })}
       </div>
     </Panel>
   );

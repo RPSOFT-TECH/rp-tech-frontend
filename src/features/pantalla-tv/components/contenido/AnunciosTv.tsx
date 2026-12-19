@@ -53,6 +53,12 @@ export function AnunciosTv() {
   return (
     <div className="space-y-4">
       <FranjaEstado
+        titulo={
+          <>
+            <Megaphone />
+            <span>Resumen de anuncios</span>
+          </>
+        }
         datos={[
           {
             etiqueta: 'En la TV ahora',
