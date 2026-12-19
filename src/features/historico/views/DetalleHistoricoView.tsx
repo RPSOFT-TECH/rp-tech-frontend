@@ -5,25 +5,37 @@
 // Al centro, el informe del técnico en una sola tarjeta; al lado, solo los
 // datos que el papel sí tiene (lo vacío se resume en una línea, no ocupa
 // una fila con "—"). El escaneo y el texto sin formato quedan plegados.
+// Con "Editar", el escaneo con zoom queda al lado del formulario completo.
 
 import { Suspense, useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { Archive, ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, FileText, TriangleAlert } from 'lucide-react';
+import { Archive, ArrowLeft, ChevronDown, ExternalLink, FileText, Pencil, TriangleAlert } from 'lucide-react';
 import { firmar_escaneo, historico_detalle, leerSesionEstable, type HistoricoDetalle } from '@/lib/datos/actions';
 import { leerVolver, type Volver } from '@/lib/navegacion/volver';
 import { useRegistrarTitulo } from '@/components/layout/header/PageTitleContext';
 import { Badge } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { VinculoHistorico } from '../components/VinculoHistorico';
+import { VisorEscaneo } from '../components/VisorEscaneo';
+import { EditarHistorico } from '../components/EditarHistorico';
 
 const fechaCorta = (f: string | null) => (f ? f.split('-').reverse().join('/') : null);
 const SI_NO = { si: 'Sí', no: 'No', sin_dato: null } as const;
 const TIPO_REPUESTO = { venta: 'Venta', descarte: 'Descarte', garantia: 'Garantía' } as const;
 const VALORES: Record<string, string> = {
-  operativo: 'Operativo', inoperativo: 'Inoperativo', limpio: 'Limpio', sucio: 'Sucio',
-  bueno: 'Bueno', regular: 'Regular', malo: 'Malo', estabilizador: 'Estabilizador', ups: 'UPS', otro: 'Otro',
-  resuelto: 'Resuelto', pendiente: 'Pendiente',
+  operativo: 'Operativo',
+  inoperativo: 'Inoperativo',
+  limpio: 'Limpio',
+  sucio: 'Sucio',
+  bueno: 'Bueno',
+  regular: 'Regular',
+  malo: 'Malo',
+  estabilizador: 'Estabilizador',
+  ups: 'UPS',
+  otro: 'Otro',
+  resuelto: 'Resuelto',
+  pendiente: 'Pendiente',
 };
 // Claves de datos_originales que ya se muestran en otro lugar.
 const YA_MOSTRADAS = new Set(['nombre_archivo']);
@@ -69,12 +81,16 @@ function DetalleHistoricoContenido() {
   // El escaneo se firma y se carga solo cuando se pide (ahorra transferencia).
   // Contrato v2: una imagen por página; cada página se firma al mostrarla.
   const [enlaces, setEnlaces] = useState<Record<string, string>>({});
-  const [pagina, setPagina] = useState(0);
   const [verEscaneo, setVerEscaneo] = useState(false);
-  const [errorEscaneo, setErrorEscaneo] = useState(false);
-  const sesion = useSyncExternalStore(() => () => {}, leerSesionEstable, () => null);
+  const [editando, setEditando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const sesion = useSyncExternalStore(
+    () => () => {},
+    leerSesionEstable,
+    () => null,
+  );
   const roles = sesion?.rolesVigentes ?? [];
-  // Vinculan el Gerente y el Coordinador (la base vuelve a comprobarlo).
+  // Vinculan y corrigen el Gerente y el Coordinador (la base vuelve a comprobarlo).
   const puedeVincular = roles.some((r) => r === 'superadmin' || r === 'gerente' || r === 'coordinador');
   useRegistrarTitulo(reporte ? `Talonario ${reporte.numero_talonario ?? 'sin N°'}` : 'Reporte en papel', 'Reporte histórico digitalizado por SIREP', Archive);
 
@@ -91,25 +107,18 @@ function DetalleHistoricoContenido() {
 
   const paginas = reporte ? (reporte.escaneo_paginas_rutas ?? [reporte.escaneo_ruta]) : [];
 
-  const pedirEscaneo = async (indice = pagina): Promise<string | null> => {
-    const ruta = paginas[indice];
-    if (!ruta) return null;
-    if (enlaces[ruta]) return enlaces[ruta];
+  // El enlace firmado se reutiliza mientras no vence (firmar_escaneo lo guarda).
+  const firmar = useCallback(async (ruta: string) => {
     const url = await firmar_escaneo(ruta);
     if (url) setEnlaces((previos) => ({ ...previos, [ruta]: url }));
-    setErrorEscaneo(!url);
     return url;
-  };
-
-  const irAPagina = (indice: number) => {
-    setPagina(indice);
-    void pedirEscaneo(indice);
-  };
+  }, []);
 
   // Se abre la pestaña al instante (si no, el navegador la bloquea) y luego se le da el enlace.
   const abrirEscaneo = async () => {
     const ventana = window.open('', '_blank');
-    const url = await pedirEscaneo(pagina);
+    const ruta = paginas[0];
+    const url = ruta ? (enlaces[ruta] ?? (await firmar(ruta))) : null;
     if (ventana && url) ventana.location.href = url;
     else ventana?.close();
   };
@@ -132,7 +141,7 @@ function DetalleHistoricoContenido() {
     const c = r.revision_campos[campo];
     return !!c && (c.confianza === 'baja' || c.estado === 'ilegible');
   };
-  const opcion = (v: string | null) => (v ? VALORES[v] ?? v : null);
+  const opcion = (v: string | null) => (v ? (VALORES[v] ?? v) : null);
 
   // Un dato: valor, lo que decía el papel si se corrigió y aviso si la lectura es dudosa.
   const dato = (campo: string, valor: Valor) => {
@@ -162,9 +171,7 @@ function DetalleHistoricoContenido() {
             {llenas.map((f) => (
               <div key={f.campo} className="contents">
                 <dt className="text-muted-foreground">{f.etiqueta}</dt>
-                <dd className="min-w-0 font-medium break-words">
-                  {dato(f.campo, f.valor)}
-                </dd>
+                <dd className="min-w-0 font-medium break-words">{dato(f.campo, f.valor)}</dd>
               </div>
             ))}
           </dl>
@@ -182,14 +189,52 @@ function DetalleHistoricoContenido() {
     r.voltaje_ln === null ? null : `L+N ${r.voltaje_ln}`,
     r.voltaje_lt === null ? null : `L+T ${r.voltaje_lt}`,
     r.voltaje_nt === null ? null : `N+T ${r.voltaje_nt}`,
-  ].filter(Boolean).join(' · ');
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const horario = [r.hora_llegada, r.hora_salida].some(hay) ? `${r.hora_llegada ?? '—'} – ${r.hora_salida ?? '—'}` : null;
   const firmas = [
     r.firma_operador_presente === null ? null : `operador ${r.firma_operador_presente ? 'sí' : 'no'}`,
     r.firma_cliente_presente === null ? null : `cliente ${r.firma_cliente_presente ? 'sí' : 'no'}`,
-  ].filter(Boolean).join(' · ');
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const otros = Object.entries(r.datos_originales).filter(([k]) => !YA_MOSTRADAS.has(k));
-  const esImagen = r.escaneo_tipo.startsWith('image/');
+  // Las páginas convertidas (contrato v2) son imágenes aunque el original fuera PDF.
+  const esImagen = r.escaneo_tipo.startsWith('image/') || (r.escaneo_paginas_rutas?.length ?? 0) > 0;
+  const tituloEscaneo = `Escaneo del talonario ${r.numero_talonario ?? 'sin N°'}`;
+
+  if (editando) {
+    return (
+      <div className="space-y-4 pb-8">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Corregir reporte en papel</p>
+            <h2 className="text-xl font-bold text-foreground">Talonario {r.numero_talonario ?? 'sin N°'}</h2>
+          </div>
+          <p className="text-sm text-muted-foreground">Compara con el papel y completa lo que falte.</p>
+        </div>
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
+          <VisorEscaneo
+            paginas={paginas}
+            esImagen={esImagen}
+            titulo={tituloEscaneo}
+            firmar={firmar}
+            className="h-[70vh] lg:sticky lg:top-4 lg:h-[calc(100dvh-7rem)]"
+          />
+          <EditarHistorico
+            reporte={r}
+            onCancelar={() => setEditando(false)}
+            onGuardado={() => {
+              setEditando(false);
+              setAviso('Cambios guardados.');
+              void cargar();
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
   const resultado = opcion(r.resultado);
 
   const informe = [
@@ -205,6 +250,11 @@ function DetalleHistoricoContenido() {
         <ArrowLeft className="size-4" />
         {volver.etiqueta}
       </Link>
+      {aviso ? (
+        <p role="status" className="rounded-lg border border-emerald-600/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-800 dark:text-emerald-300">
+          {aviso}
+        </p>
+      ) : null}
 
       {/* Cabecera: qué reporte es y de quién */}
       <section className="rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
@@ -218,11 +268,31 @@ function DetalleHistoricoContenido() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {resultado ? (
-              <Badge variant="outline" className={r.resultado === 'resuelto' ? 'border-emerald-600/40 text-emerald-700 dark:text-emerald-400' : 'border-amber-600/40 text-amber-700 dark:text-amber-400'}>
+              <Badge
+                variant="outline"
+                className={
+                  r.resultado === 'resuelto'
+                    ? 'border-emerald-600/40 text-emerald-700 dark:text-emerald-400'
+                    : 'border-amber-600/40 text-amber-700 dark:text-amber-400'
+                }
+              >
                 {resultado}
               </Badge>
             ) : null}
             <Badge variant="outline">{r.vinculado ? 'Vinculado' : 'Sin vincular'}</Badge>
+            {puedeVincular ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setAviso(null);
+                  setEditando(true);
+                }}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+              >
+                <Pencil className="size-4" />
+                Editar
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={() => void abrirEscaneo()}
@@ -240,7 +310,8 @@ function DetalleHistoricoContenido() {
             { etiqueta: 'Archivo', campo: 'nombre_archivo', valor: r.nombre_archivo },
             { etiqueta: 'Equipo', campo: 'equipo_texto', valor: r.equipo },
             { etiqueta: 'Técnico', campo: 'tecnico_texto', valor: r.tecnico },
-            { etiqueta: 'Sede', campo: 'direccion_texto', valor: r.sede ?? r.direccion_texto },
+            { etiqueta: 'Dirección', campo: 'direccion_texto', valor: r.direccion_texto },
+            { etiqueta: 'Sede vinculada', campo: 'sede_id', valor: r.sede },
             { etiqueta: 'Contacto', campo: 'contacto_texto', valor: r.contacto_texto },
             { etiqueta: 'Teléfono', campo: 'telefono_texto', valor: r.telefono_texto },
           ]
@@ -265,9 +336,7 @@ function DetalleHistoricoContenido() {
                 <div key={s.campo} className="py-3 first:pt-0 last:pb-0">
                   <h4 className="mb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{s.titulo}</h4>
                   {hay(s.texto) || dudoso(s.campo) ? (
-                    <div className="text-[15px] leading-relaxed whitespace-pre-line text-foreground">
-                      {dato(s.campo, s.texto)}
-                    </div>
+                    <div className="text-[15px] leading-relaxed whitespace-pre-line text-foreground">{dato(s.campo, s.texto)}</div>
                   ) : (
                     <p className="text-sm text-muted-foreground">Sin dato en el papel.</p>
                   )}
@@ -311,27 +380,34 @@ function DetalleHistoricoContenido() {
         <div className="space-y-4">
           <Tarjeta titulo="Revisión inicial">
             {lista([
-                { etiqueta: 'Estado', campo: 'estado_equipo', valor: opcion(r.estado_equipo) },
-                { etiqueta: 'Último mant.', campo: 'ultimo_mantenimiento', valor: fechaCorta(r.ultimo_mantenimiento) },
-                { etiqueta: 'Limpieza', campo: 'limpieza', valor: opcion(r.limpieza) },
-                { etiqueta: 'Cabezales', campo: 'estado_cabezales', valor: opcion(r.estado_cabezales) },
-                { etiqueta: 'Protección', campo: 'sistema_proteccion', valor: [opcion(r.sistema_proteccion), r.sistema_proteccion_otro].filter(Boolean).join(': ') },
-                { etiqueta: 'Tinta', campo: 'tinta', valor: r.tinta },
-                { etiqueta: 'Voltajes', campo: 'voltaje_ln', valor: voltajes },
-                { etiqueta: 'Operador', campo: 'operador', valor: r.operador },
-              ])}
+              { etiqueta: 'Estado', campo: 'estado_equipo', valor: opcion(r.estado_equipo) },
+              { etiqueta: 'Último mant.', campo: 'ultimo_mantenimiento', valor: fechaCorta(r.ultimo_mantenimiento) },
+              { etiqueta: 'Limpieza', campo: 'limpieza', valor: opcion(r.limpieza) },
+              { etiqueta: 'Cabezales', campo: 'estado_cabezales', valor: opcion(r.estado_cabezales) },
+              {
+                etiqueta: 'Protección',
+                campo: 'sistema_proteccion',
+                valor: [opcion(r.sistema_proteccion), r.sistema_proteccion_otro].filter(Boolean).join(': '),
+              },
+              { etiqueta: 'Tinta', campo: 'tinta', valor: r.tinta },
+              { etiqueta: 'Voltajes', campo: 'voltaje_ln', valor: voltajes },
+              { etiqueta: 'Operador', campo: 'operador', valor: r.operador },
+            ])}
           </Tarjeta>
           <Tarjeta titulo="Labor">
             {lista([
-                { etiqueta: 'Horario', campo: 'hora_llegada', valor: horario },
-                { etiqueta: 'Horas', campo: 'horas', valor: r.horas },
-                { etiqueta: 'Garantía', campo: 'garantia', valor: SI_NO[r.garantia] },
-                { etiqueta: 'Facturado', campo: 'facturado', valor: SI_NO[r.facturado] },
-                { etiqueta: 'Firmas', campo: 'firmas', valor: firmas },
-              ])}
+              { etiqueta: 'Horario', campo: 'hora_llegada', valor: horario },
+              { etiqueta: 'Horas', campo: 'horas', valor: r.horas },
+              { etiqueta: 'Garantía', campo: 'garantia', valor: SI_NO[r.garantia] },
+              { etiqueta: 'Facturado', campo: 'facturado', valor: SI_NO[r.facturado] },
+              { etiqueta: 'Firmas', campo: 'firmas', valor: firmas },
+            ])}
           </Tarjeta>
           <p className="px-1 text-xs text-muted-foreground">
             Revisado en SIREP{r.revisado_por ? ` por ${r.revisado_por}` : ''}.
+            {r.editado_en
+              ? ` Corregido en RP-TECH${r.editado_por_nombre ? ` por ${r.editado_por_nombre}` : ''} el ${new Date(r.editado_en).toLocaleDateString('es-PE', { timeZone: 'America/Lima' })} (${r.ediciones.length} ${r.ediciones.length === 1 ? 'cambio' : 'cambios'}).`
+              : ''}
             {r.vinculado_en && r.vinculado_por_nombre ? ` Vinculado por ${r.vinculado_por_nombre}.` : ''}
           </p>
         </div>
@@ -339,55 +415,8 @@ function DetalleHistoricoContenido() {
 
       {puedeVincular ? <VinculoHistorico reporte={r} onGuardado={cargar} /> : null}
 
-      <Plegable
-        titulo="Escaneo del papel"
-        detalle="Se carga al abrirlo."
-        onAbrir={() => {
-          setVerEscaneo(true);
-          void pedirEscaneo();
-        }}
-      >
-        {paginas.length > 1 && (
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="text-sm font-semibold tabular-nums">
-              Pág. {pagina + 1} de {paginas.length}
-            </span>
-            <span className="flex gap-1.5">
-              <button
-                type="button"
-                aria-label="Página anterior"
-                disabled={pagina === 0}
-                onClick={() => irAPagina(pagina - 1)}
-                className="inline-flex size-11 items-center justify-center rounded-lg border border-border hover:bg-muted disabled:opacity-40 sm:size-9"
-              >
-                <ChevronLeft className="size-4" />
-              </button>
-              <button
-                type="button"
-                aria-label="Página siguiente"
-                disabled={pagina === paginas.length - 1}
-                onClick={() => irAPagina(pagina + 1)}
-                className="inline-flex size-11 items-center justify-center rounded-lg border border-border hover:bg-muted disabled:opacity-40 sm:size-9"
-              >
-                <ChevronRight className="size-4" />
-              </button>
-            </span>
-          </div>
-        )}
-        {errorEscaneo ? (
-          <p className="text-sm text-muted-foreground">No se pudo abrir el escaneo.</p>
-        ) : !verEscaneo || !enlaces[paginas[pagina]] ? (
-          <p className="text-sm text-muted-foreground">Cargando escaneo…</p>
-        ) : esImagen ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={enlaces[paginas[pagina]]}
-            alt={`Escaneo del talonario ${r.numero_talonario ?? ''}, página ${pagina + 1}`}
-            className="max-h-[80vh] w-full rounded-lg border border-border object-contain"
-          />
-        ) : (
-          <iframe src={enlaces[paginas[pagina]]} title="Escaneo del reporte" className="h-[80vh] w-full rounded-lg border border-border" />
-        )}
+      <Plegable titulo="Escaneo del papel" detalle="Se carga al abrirlo." onAbrir={() => setVerEscaneo(true)}>
+        {verEscaneo ? <VisorEscaneo paginas={paginas} esImagen={esImagen} titulo={tituloEscaneo} firmar={firmar} className="h-[80vh]" /> : null}
       </Plegable>
 
       {otros.length > 0 ? (

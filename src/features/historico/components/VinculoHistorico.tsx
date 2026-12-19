@@ -2,13 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Link2 } from 'lucide-react';
-import {
-  sugerir_vinculo,
-  vincular_historico,
-  type HistoricoDetalle,
-  type SugerenciaVinculo,
-  type TipoVinculo,
-} from '@/lib/datos/actions';
+import { sugerir_vinculo, vincular_historico, type HistoricoDetalle, type SugerenciaVinculo, type TipoVinculo } from '@/lib/datos/actions';
 import { Button, Input } from '@/components/ui';
 
 const ETIQUETA: Record<TipoVinculo, string> = { cliente: 'Cliente', equipo: 'Equipo', tecnico: 'Técnico', sede: 'Sede' };
@@ -81,7 +75,11 @@ function CampoVinculo({
     <div data-vinculo={tipo} className="grid grid-cols-1 gap-x-4 gap-y-1.5 py-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:items-start">
       <div className="min-w-0">
         <p className="text-sm font-semibold text-foreground">{ETIQUETA[tipo]}</p>
-        {papel ? <p className="truncate text-xs text-muted-foreground" title={papel}>{papel}</p> : null}
+        {papel ? (
+          <p className="truncate text-xs text-muted-foreground" title={papel}>
+            {papel}
+          </p>
+        ) : null}
       </div>
       <div className="min-w-0 space-y-1.5">
         <div className="flex min-h-9 flex-wrap items-center gap-2 text-sm">
@@ -90,7 +88,11 @@ function CampoVinculo({
               <span className="inline-flex max-w-full items-center rounded-md bg-estado-ok px-2 py-1 font-medium text-estado-ok-fg">
                 <span className="truncate">{valor.etiqueta}</span>
               </span>
-              <button type="button" className="text-xs font-semibold text-muted-foreground hover:underline" onClick={() => onElegir({ id: null, etiqueta: '' })}>
+              <button
+                type="button"
+                className="text-xs font-semibold text-muted-foreground hover:underline"
+                onClick={() => onElegir({ id: null, etiqueta: '' })}
+              >
                 Quitar
               </button>
             </>

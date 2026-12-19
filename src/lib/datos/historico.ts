@@ -1,8 +1,9 @@
 // =========================================================
 // Histórico de reportes en papel (los digitaliza SIREP).
 // Tablas: reportes_historicos y repuestos_historicos; vista historial_unificado.
-// Entran cerrados: desde la app solo se lee y se confirma el vínculo con
-// cliente, equipo, técnico y sede (vincular_historico).
+// Entran cerrados: desde la app se lee, se confirma el vínculo con cliente,
+// equipo, técnico y sede (vincular_historico) y se corrigen los datos leídos
+// del papel (editar_historico, con historial de cambios).
 // Contrato con SIREP: docs/contrato-historico.md del backend.
 // =========================================================
 import { supabase } from './cliente';
@@ -83,7 +84,57 @@ export interface HistoricoDetalle extends HistoricoLista {
   /** Contrato v2: una imagen por página, en orden (la primera es escaneo_ruta). Vacío en v1. */
   escaneo_paginas_rutas: string[] | null;
   repuestos: RepuestoHistorico[];
+  editado_en: string | null;
+  editado_por_nombre: string | null;
+  ediciones: EdicionHistorico[];
 }
+
+/** Un cambio hecho en RP-TECH sobre lo leído del papel. */
+export interface EdicionHistorico {
+  campo: string;
+  antes: unknown;
+  despues: unknown;
+  por: string | null;
+  en: string;
+}
+
+/** Datos del papel que se pueden corregir (la base tiene la misma lista). */
+export const CAMPOS_EDITABLES = [
+  'numero_talonario',
+  'fecha',
+  'cliente_texto',
+  'equipo_texto',
+  'tecnico_texto',
+  'direccion_texto',
+  'contacto_texto',
+  'telefono_texto',
+  'motivo',
+  'estado_equipo',
+  'ultimo_mantenimiento',
+  'limpieza',
+  'estado_cabezales',
+  'sistema_proteccion',
+  'sistema_proteccion_otro',
+  'tinta',
+  'voltaje_ln',
+  'voltaje_lt',
+  'voltaje_nt',
+  'operador',
+  'procedimiento',
+  'conclusion',
+  'recomendaciones',
+  'resultado',
+  'requerimiento',
+  'hora_llegada',
+  'hora_salida',
+  'horas',
+  'garantia',
+  'facturado',
+  'firma_operador_presente',
+  'firma_cliente_presente',
+] as const;
+export type CampoEditable = (typeof CAMPOS_EDITABLES)[number];
+export type CambiosHistorico = Partial<Record<CampoEditable, string | number | boolean | null>>;
 
 export interface FiltrosHistorico {
   q?: string;
@@ -198,6 +249,7 @@ export async function historico_detalle(id: string): Promise<HistoricoDetalle | 
       equipo:equipos!reportes_historicos_equipo_id_fkey(modelo, numero_serie),
       tecnico:perfiles!reportes_historicos_tecnico_id_fkey(nombre_completo),
       vinculador:perfiles!reportes_historicos_vinculado_por_fkey(nombre_completo),
+      editor:perfiles!reportes_historicos_editado_por_fkey(nombre_completo),
       sede:sedes!reportes_historicos_sede_id_fkey(nombre, direccion),
       repuestos:repuestos_historicos(orden, codigo, descripcion, cantidad, tipo)`,
     )
@@ -206,19 +258,22 @@ export async function historico_detalle(id: string): Promise<HistoricoDetalle | 
   if (error || !data) return null;
   // Columnas planas de la tabla + los objetos de los embeds.
   type FilaDetalle = Fila &
-    Omit<HistoricoDetalle, keyof HistoricoLista | 'sede' | 'vinculado_por_nombre' | 'repuestos'> & {
+    Omit<HistoricoDetalle, keyof HistoricoLista | 'sede' | 'vinculado_por_nombre' | 'editado_por_nombre' | 'repuestos'> & {
       sede?: { nombre?: string; direccion?: string } | null;
       vinculador?: { nombre_completo?: string } | null;
+      editor?: { nombre_completo?: string } | null;
       repuestos?: RepuestoHistorico[] | null;
     };
   const f = data as unknown as FilaDetalle;
-  const { cliente: _c, equipo: _e, tecnico: _t, sede: _s, vinculador: _v, repuestos: _r, ...planas } = f;
-  void [_c, _e, _t, _s, _v, _r];
+  const { cliente: _c, equipo: _e, tecnico: _t, sede: _s, vinculador: _v, editor: _ed, repuestos: _r, ...planas } = f;
+  void [_c, _e, _t, _s, _v, _ed, _r];
   return {
     ...planas,
     ...aLista(f),
     sede: f.sede ? [f.sede.nombre, f.sede.direccion].filter(Boolean).join(' · ') : null,
     vinculado_por_nombre: f.vinculador?.nombre_completo ?? null,
+    editado_por_nombre: f.editor?.nombre_completo ?? null,
+    ediciones: Array.isArray(f.ediciones) ? f.ediciones : [],
     revision_campos: f.revision_campos ?? {},
     datos_originales: f.datos_originales ?? {},
     voltaje_ln: f.voltaje_ln === null ? null : Number(f.voltaje_ln),
@@ -231,6 +286,21 @@ export async function historico_detalle(id: string): Promise<HistoricoDetalle | 
     escaneo_paginas_rutas: Array.isArray(f.escaneo_paginas_rutas) && f.escaneo_paginas_rutas.length > 0 ? f.escaneo_paginas_rutas.map(String) : null,
     repuestos: (f.repuestos ?? []).map((r) => ({ ...r, cantidad: Number(r.cantidad) })).sort((a, b) => a.orden - b.orden),
   };
+}
+
+/**
+ * Corrige datos leídos del papel. Solo se envía lo que cambió; un texto vacío
+ * deja el campo sin dato. La base registra cada cambio en "ediciones".
+ */
+export async function editar_historico(id: string, cambios: CambiosHistorico): Promise<Resultado<true>> {
+  if (Object.keys(cambios).length === 0) return ok(true);
+  const { error } = await supabase().rpc('editar_historico', { p_reporte: id, p_cambios: cambios });
+  if (!error) return ok(true);
+  if (error.code === '23505') return fallo('Ese N° de talonario ya lo tiene otro reporte.');
+  if (error.code === '23514') return fallo('Uno de los valores elegidos no es válido.');
+  if (['22007', '22008', '22P02', '22003'].includes(error.code ?? '')) return fallo('Revisa el formato de las fechas, horas y números.');
+  if (error.code === '42501') return fallo('Solo el Gerente o el Coordinador corrigen reportes del histórico.');
+  return fallo(mensaje(error));
 }
 
 // Enlace firmado del escaneo, solo cuando el usuario lo pide (no al abrir el
