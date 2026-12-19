@@ -12,6 +12,7 @@ import { UsuariosAdmin } from '../components/usuarios/UsuariosAdmin';
 import { ParametrosAdmin } from '../components/sistema/ParametrosAdmin';
 import { CatalogosAdmin } from '../components/sistema/CatalogosAdmin';
 import { PermisosAdmin } from '../components/sistema/PermisosAdmin';
+import { InventarioAdmin } from '../components/inventario/InventarioAdmin';
 import { pestanasVisibles } from '../components/comun/pestanas';
 
 export function AdministracionView() {
@@ -82,6 +83,7 @@ function Contenido() {
         {seccion === 'catalogos' && (
           <CatalogosAdmin />
         )}
+        {seccion === 'inventario' && <InventarioAdmin />}
         {seccion === 'parametros' && <ParametrosAdmin />}
         {seccion === 'usuarios' && <UsuariosAdmin />}
         {seccion === 'permisos' && <PermisosAdmin />}

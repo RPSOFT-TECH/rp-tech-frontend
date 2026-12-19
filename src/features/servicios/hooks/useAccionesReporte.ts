@@ -45,11 +45,13 @@ interface EstadoReporte {
   recomendaciones: string;
   repuestoDescripcion: string;
   repuestoCodigo: string;
+  repuestoId: string;
   repuestoCantidad: number;
   repuestoTipo: RepuestoFila['tipo'];
   repuestos: RepuestoFila[];
   setRepuestos: Dispatch<SetStateAction<RepuestoFila[]>>;
   setRepuestoCodigo: (valor: string) => void;
+  setRepuestoId: (valor: string) => void;
   setRepuestoDescripcion: (valor: string) => void;
   setRepuestoCantidad: (valor: number) => void;
   setRepuestoTipo: (valor: RepuestoFila['tipo']) => void;
@@ -94,11 +96,13 @@ export function useAccionesReporte(estado: EstadoReporte) {
     recomendaciones,
     repuestoDescripcion,
     repuestoCodigo,
+    repuestoId,
     repuestoCantidad,
     repuestoTipo,
     repuestos,
     setRepuestos,
     setRepuestoCodigo,
+    setRepuestoId,
     setRepuestoDescripcion,
     setRepuestoCantidad,
     setRepuestoTipo,
@@ -179,7 +183,7 @@ export function useAccionesReporte(estado: EstadoReporte) {
     if (!reporte || !repuestoDescripcion) return;
     setGuardando(true);
     const respuesta = await agregar_repuesto(reporte.id, {
-      repuesto_id: '',
+      repuesto_id: repuestoId,
       codigo: repuestoCodigo || 'MANUAL',
       descripcion: repuestoDescripcion,
       cantidad: repuestoCantidad,
@@ -198,6 +202,7 @@ export function useAccionesReporte(estado: EstadoReporte) {
         },
       ]);
       setRepuestoCodigo('');
+      setRepuestoId('');
       setRepuestoDescripcion('');
       setRepuestoCantidad(1);
       setRepuestoTipo('venta');
@@ -231,9 +236,7 @@ export function useAccionesReporte(estado: EstadoReporte) {
     setGuardando(false);
     if (respuesta.ok) {
       const urlFinal = (respuesta.datos as { url?: string | null }).url || url;
-      setAdjuntos((actual) =>
-        actual.map((item) => (item.id === idAdj ? { ...item, id: respuesta.datos.id, url: urlFinal } : item))
-      );
+      setAdjuntos((actual) => actual.map((item) => (item.id === idAdj ? { ...item, id: respuesta.datos.id, url: urlFinal } : item)));
     } else {
       setAdjuntos((actual) => actual.filter((item) => item.id !== idAdj));
       setMensaje(respuesta.error || 'Error al subir adjunto.');
@@ -253,12 +256,7 @@ export function useAccionesReporte(estado: EstadoReporte) {
     setAdjuntos((actual) => actual.filter((item) => item.id !== idAdjunto));
   };
 
-  const guardarFirmas = async (
-    firmaOp = firmaOperador,
-    firmaCli = firmaCliente,
-    nomOp = nombreOperadorFirma,
-    nomCli = nombreClienteFirma,
-  ) => {
+  const guardarFirmas = async (firmaOp = firmaOperador, firmaCli = firmaCliente, nomOp = nombreOperadorFirma, nomCli = nombreClienteFirma) => {
     if (!reporte) return;
     setGuardando(true);
     const respuesta = await guardar_firmas(reporte.id, {
@@ -295,8 +293,7 @@ export function useAccionesReporte(estado: EstadoReporte) {
   };
 
   // RPT-S6-T08: la causa es obligatoria para cerrar (se pide al final, como en la base).
-  const calcularFaltas = () =>
-    reporte ? [...faltasEnPantalla(reporte, camposFaltas, adjuntos, remota), ...(causaId ? [] : ['Causa de la falla'])] : [];
+  const calcularFaltas = () => (reporte ? [...faltasEnPantalla(reporte, camposFaltas, adjuntos, remota), ...(causaId ? [] : ['Causa de la falla'])] : []);
 
   // Guarda la causa en cuanto el técnico la elige.
   const elegirCausa = async (id: string) => {
