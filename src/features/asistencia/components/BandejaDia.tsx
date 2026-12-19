@@ -4,7 +4,7 @@
 // decidir, mensajes de WhatsApp pendientes y acceso rápido a una novedad.
 
 import { useCallback, useEffect, useState } from 'react';
-import { MessageCircle, Plus, RefreshCw, Send } from 'lucide-react';
+import { AlertTriangle, Clock, MessageCircle, Plus, RefreshCw, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui';
 import { Textarea } from '@/components/ui/textarea';
@@ -29,6 +29,7 @@ import {
 } from '@/lib/datos/sinot';
 import { ACCION, AvisoError, ESTADO_MENSAJE, ESTADO_META, ESTADO_TARDANZA, Etiqueta, EtiquetaTramo, Seccion, TIPO_MENSAJE, Vacio, fechaCorta } from './comun';
 import { ModalNovedad } from './ModalNovedad';
+import { FranjaEstado } from '@/components/panel';
 
 export function BandejaDia() {
   const [fecha, setFecha] = useState(hoyLima());
@@ -100,6 +101,34 @@ export function BandejaDia() {
           </Button>
         </div>
       </div>
+
+      {datos && (
+        <FranjaEstado
+          datos={[
+            { etiqueta: 'Tardanzas del día', valor: datos.tardanzas.length, detalle: fechaCorta(fecha, true), icono: <Clock /> },
+            {
+              etiqueta: 'Fuera de hora',
+              valor: datos.porDecidir.length,
+              detalle: datos.porDecidir.length > 0 ? 'Esperan tu decisión' : 'Nada por decidir',
+              icono: <AlertTriangle />,
+              tono: datos.porDecidir.length > 0 ? 'alerta' : 'neutro',
+            },
+            {
+              etiqueta: 'Mensajes pendientes',
+              valor: datos.mensajes.length,
+              detalle: `${datos.mensajes.filter((m) => m.estado === 'por_aprobar').length} por aprobar`,
+              icono: <MessageCircle />,
+              tono: datos.mensajes.some((m) => m.estado === 'fallido' || m.estado === 'incierto') ? 'peligro' : 'neutro',
+            },
+            {
+              etiqueta: 'Envío',
+              valor: datos.modoEnvio === 'revision' ? 'Con revisión' : 'Automático',
+              detalle: datos.proveedor === 'api_meta' ? 'WhatsApp API' : 'WhatsApp manual',
+              icono: <Send />,
+            },
+          ]}
+        />
+      )}
 
       <AvisoError texto={error} />
 

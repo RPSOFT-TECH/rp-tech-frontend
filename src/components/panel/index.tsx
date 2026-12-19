@@ -38,8 +38,8 @@ export function fechaHora(iso: string | null | undefined): string {
 export function Seccion({ titulo, extra, children, className }: { titulo: string; extra?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={cn('overflow-hidden rounded-xl border border-border bg-card shadow-sm', className)}>
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
-        <h2 className="text-sm font-bold text-foreground">{titulo}</h2>
+      <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
+        <h2 className="text-[15px] leading-tight font-bold text-foreground">{titulo}</h2>
         {extra}
       </div>
       {children}

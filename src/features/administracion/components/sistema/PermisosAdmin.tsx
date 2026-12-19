@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Building2, ClipboardList, Eye, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   definir_permisos_consulta,
@@ -8,7 +9,9 @@ import {
   type EmpresaPermisos,
   type PermisosConsulta,
 } from '@/lib/datos/actions';
-import { DataTable, Switch } from '@/components/ui';
+import { Switch } from '@/components/ui';
+import { cn } from '@/lib/utils';
+import { Chip, EstadoVacio, Panel } from '@/components/panel';
 
 const CAMPOS: { clave: keyof PermisosConsulta; label: string }[] = [
   { clave: 'casos', label: 'Casos' },
@@ -30,11 +33,15 @@ export function PermisosAdmin() {
     };
   }, [marca]);
 
+  const [guardando, setGuardando] = useState<string | null>(null);
+
   const cambiar = async (empresa: EmpresaPermisos, campo: keyof PermisosConsulta, valor: boolean) => {
+    setGuardando(`${empresa.id}-${campo}`);
     const resultado = await definir_permisos_consulta(empresa.id, {
       ...empresa.permisos_consulta,
       [campo]: valor,
     });
+    setGuardando(null);
     if (!resultado.ok) {
       toast.error(resultado.error);
       return;
@@ -43,37 +50,65 @@ export function PermisosAdmin() {
     setMarca((actual) => actual + 1);
   };
 
+  const ICONO: Record<keyof PermisosConsulta, ReactNode> = { casos: <ClipboardList />, reportes: <FileText />, clientes: <Building2 /> };
+
   return (
-    <div className="max-w-4xl space-y-4">
-      <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
-        <p className="font-semibold">Qué ve el rol Consulta</p>
-        <p className="text-sm text-muted-foreground">Solo lectura. Elige por empresa qué secciones puede ver. Los cambios se guardan al instante.</p>
-      </div>
-    <DataTable
-        className="h-auto"
-      datos={filas}
-      claveFila={(fila) => fila.id}
-      textoVacio="No hay empresas para configurar."
-      columnas={[
-        { clave: 'nombre', encabezado: 'Empresa', render: (fila: EmpresaPermisos) => <span className="font-semibold">{fila.nombre}</span> },
-        ...CAMPOS.map((campo) => ({
-          clave: campo.clave,
-          encabezado: campo.label,
-          render: (fila: EmpresaPermisos) => (
-            <label className="flex cursor-pointer items-center gap-2">
-              <Switch
-                checked={fila.permisos_consulta[campo.clave]}
-                aria-label={campo.label}
-                onCheckedChange={(checked) => void cambiar(fila, campo.clave, checked)}
-              />
-              <span className={fila.permisos_consulta[campo.clave] ? '' : 'text-muted-foreground'}>
-                {fila.permisos_consulta[campo.clave] ? 'Puede ver' : 'Oculto'}
-              </span>
-            </label>
-          ),
-        })),
-      ]}
-    />
+    <div className="max-w-4xl">
+      <Panel
+        titulo="Qué ve el rol Consulta"
+        icono={<Eye />}
+        descripcion="Solo lectura. Elige por empresa qué secciones puede ver. Cada cambio se guarda al instante."
+        sinRelleno
+      >
+        {filas.length === 0 ? (
+          <EstadoVacio icono={<Building2 />} titulo="No hay empresas para configurar" />
+        ) : (
+          <ul>
+            {filas.map((fila) => {
+              const visibles = CAMPOS.filter((c) => fila.permisos_consulta[c.clave]).length;
+              return (
+                <li key={fila.id} className="space-y-3 border-b border-border px-4 py-4 last:border-b-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-semibold">{fila.nombre}</p>
+                    <Chip tono={visibles === 0 ? 'neutro' : 'primario'}>
+                      {visibles === 0 ? 'No ve nada' : `Ve ${visibles} de ${CAMPOS.length}`}
+                    </Chip>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    {CAMPOS.map((campo) => {
+                      const puede = fila.permisos_consulta[campo.clave];
+                      const clave = `${fila.id}-${campo.clave}`;
+                      return (
+                        <label
+                          key={campo.clave}
+                          className={cn(
+                            'flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 transition-colors duration-150',
+                            puede ? 'border-primary/30 bg-primary/5' : 'border-border bg-card hover:bg-muted/40',
+                          )}
+                        >
+                          <span aria-hidden="true" className={cn('[&_svg]:size-[18px]', puede ? 'text-primary' : 'text-muted-foreground')}>
+                            {ICONO[campo.clave]}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-semibold">{campo.label}</span>
+                            <span className={cn('block text-xs', puede ? 'text-primary' : 'text-muted-foreground')}>{puede ? 'Puede ver' : 'Oculto'}</span>
+                          </span>
+                          <Switch
+                            checked={puede}
+                            disabled={guardando === clave}
+                            aria-label={`${campo.label} para Consulta en ${fila.nombre}`}
+                            onCheckedChange={(checked) => void cambiar(fila, campo.clave, checked)}
+                          />
+                        </label>
+                      );
+                    })}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Panel>
     </div>
   );
 }

@@ -4,7 +4,7 @@
 // entregar, con plazo vencido y cerrados. Cada acción la valida la base.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FileText } from 'lucide-react';
+import { FileCheck, FileText, HandHelping, Printer, TimerOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,6 +24,7 @@ import {
   type MemorandumSinot,
 } from '@/lib/datos/sinot';
 import { AvisoError, ESTADO_MEMORANDUM, Etiqueta, Seccion, Vacio, fechaHora } from './comun';
+import { FranjaEstado } from '@/components/panel';
 
 type Filtro = 'por_validar' | 'por_imprimir' | 'impreso' | 'entregado' | 'plazo_vencido' | 'cerrados' | 'todos';
 
@@ -93,8 +94,20 @@ export function MemorandumsSinot({ esGerencia }: { esGerencia: boolean }) {
   };
   const seleccionado = lista?.find((m) => m.id === abierto) ?? null;
 
+  const cuenta = (f: Filtro) => (lista ?? []).filter((m) => coincide(m, f)).length;
+
   return (
     <div className="space-y-3">
+      {lista && (
+        <FranjaEstado
+          datos={[
+            { etiqueta: 'Por validar', valor: cuenta('por_validar'), detalle: 'Los valida el Gerente Técnico', icono: <FileCheck />, tono: cuenta('por_validar') > 0 ? 'alerta' : 'neutro' },
+            { etiqueta: 'Por imprimir', valor: cuenta('por_imprimir'), detalle: 'En recepción', icono: <Printer /> },
+            { etiqueta: 'Por entregar', valor: cuenta('impreso'), detalle: 'Impresos sin cargo', icono: <HandHelping /> },
+            { etiqueta: 'Plazo vencido', valor: cuenta('plazo_vencido'), detalle: 'Sin descargo a tiempo', icono: <TimerOff />, tono: cuenta('plazo_vencido') > 0 ? 'peligro' : 'neutro' },
+          ]}
+        />
+      )}
       <div role="tablist" className="no-scrollbar flex gap-1.5 overflow-x-auto">
         {FILTROS.map((f) => {
           const cuenta = (lista ?? []).filter((m) => coincide(m, f.id)).length;
