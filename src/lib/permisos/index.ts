@@ -13,6 +13,8 @@ const PERMISOS: { prefijo: string; roles: RolCodigo[] }[] = [
   { prefijo: '/mis-servicios', roles: ['tecnico'] },
   { prefijo: '/administracion', roles: ['superadmin', 'gerente', 'coordinador'] },
   { prefijo: '/agenda', roles: [...OFICINA] },
+  // SINOT: tardanzas, avisos y memorándums (coordinación y gerencia).
+  { prefijo: '/asistencia', roles: [...OFICINA] },
   // Reportes en papel (SIREP): misma regla que los reportes del sistema para Consulta.
   { prefijo: '/historico', roles: [...OFICINA, 'consulta'] },
 ];
@@ -62,6 +64,7 @@ export function menuDeRoles(
   agregar('/casos/nuevo', 'Nuevo caso');
   agregar('/agenda', 'Agenda');
   agregar('/historico', 'Histórico');
+  agregar('/asistencia', 'Asistencia');
   agregar('/mis-servicios', 'Mis servicios');
   agregar('/administracion', 'Administración');
   return items;

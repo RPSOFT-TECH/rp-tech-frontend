@@ -10,6 +10,7 @@ import {
   LogOut,
   PlusCircle,
   ShieldCheck,
+  UserCheck,
   Wrench,
   type LucideIcon,
 } from 'lucide-react';
@@ -36,6 +37,7 @@ const ICONOS: Record<string, LucideIcon> = {
   '/administracion': ShieldCheck,
   '/agenda': Calendar,
   '/historico': Archive,
+  '/asistencia': UserCheck,
 };
 
 function hrefActivo(menu: MenuItem[], pathname: string): string | null {
