@@ -6,7 +6,7 @@ import { COOKIE_SESION, verificarSesion, type SesionFirmada } from '@/lib/servid
 
 type SesionPayload = SesionFirmada;
 
-const RUTAS_PRIVADAS = ['/casos', '/mis-servicios', '/administracion', '/agenda', '/historico'];
+const RUTAS_PRIVADAS = ['/casos', '/mis-servicios', '/administracion', '/agenda', '/historico', '/asistencia'];
 
 function esRutaPrivada(pathname: string): boolean {
   return RUTAS_PRIVADAS.some((ruta) => pathname === ruta || pathname.startsWith(`${ruta}/`));
