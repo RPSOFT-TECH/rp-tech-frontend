@@ -126,7 +126,7 @@ function Contenido() {
             {seccion === 'anuncios' && <AnunciosTv />}
             {seccion === 'actividades' && <ActividadesTv />}
             {seccion === 'comparar' && <CompararTv key={pantalla.id} pantalla={pantalla} />}
-            {seccion === 'configuracion' && <ConfiguracionTv esGerencia={esGerencia} />}
+            {seccion === 'configuracion' && <ConfiguracionTv key={pantalla.id} pantalla={pantalla} esGerencia={esGerencia} />}
           </>
         )}
       </div>

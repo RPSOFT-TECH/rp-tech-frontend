@@ -5,14 +5,15 @@
 // coordinación la ve. Mismo patrón de filas que Parámetros de Administración.
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { ExternalLink, MonitorPlay, RefreshCw, Settings2, Type } from 'lucide-react';
+import { ExternalLink, MonitorPlay, Settings2, Type } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Segmentado } from '@/components/ui/segmentado';
 import { AvisoError, Chip, Esqueleto, EstadoVacio, Panel } from '@/components/panel';
-import { configuracionTv, guardarConfiguracionTv, type ConfiguracionTv as Config } from '@/lib/datos/simon';
+import { configuracionTv, estadoTv, guardarConfiguracionTv, type ConfiguracionTv as Config, type PantallaTv } from '@/lib/datos/simon';
+import { VistaPreviaTv } from '../tv/VistaPreviaTv';
 
-export function ConfiguracionTv({ esGerencia }: { esGerencia: boolean }) {
+export function ConfiguracionTv({ pantalla, esGerencia }: { pantalla: PantallaTv; esGerencia: boolean }) {
   const [c, setC] = useState<Config | null | undefined>(undefined);
   const [original, setOriginal] = useState<Config | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -98,10 +99,10 @@ export function ConfiguracionTv({ esGerencia }: { esGerencia: boolean }) {
             onCambiar={(v) => cambiar({ disponible_requisito: v })}
           />
         </Fila>
-        <Fila titulo="Dirección de la vista previa" ayuda="Enlace https de la TV para verla aquí abajo.">
+        <Fila titulo="Dirección de la TV en vivo" ayuda="Enlace https de la TV real; abajo aparece el botón para abrirla.">
           <Texto
             id="tv_url_previa"
-            nombre="Dirección de la vista previa"
+            nombre="Dirección de la TV en vivo"
             max={500}
             valor={c.url_vista_previa}
             activo={esGerencia}
@@ -140,7 +141,7 @@ export function ConfiguracionTv({ esGerencia }: { esGerencia: boolean }) {
           </Button>
         </div>
       )}
-      <VistaPrevia url={original?.url_vista_previa ?? null} />
+      <VistaPrevia pantalla={pantalla} url={original?.url_vista_previa ?? null} />
     </div>
   );
 }
@@ -188,43 +189,29 @@ function Texto({
   );
 }
 
-function VistaPrevia({ url }: { url: string | null }) {
-  const [recarga, setRecarga] = useState(0);
+function VistaPrevia({ pantalla, url }: { pantalla: PantallaTv; url: string | null }) {
+  const [oscuro, setOscuro] = useState(false);
+  useEffect(() => {
+    estadoTv(pantalla.id).then((r) => r.ok && setOscuro(r.datos?.tema === 'oscuro'));
+  }, [pantalla.id]);
   return (
     <Panel
       titulo="Vista previa de la TV"
       icono={<MonitorPlay />}
-      sinRelleno
       acciones={
         url ? (
-          <>
-            <Button type="button" variant="outline" className="min-h-11 sm:min-h-9" onClick={() => setRecarga((n) => n + 1)}>
-              <RefreshCw className="size-4" /> Recargar
-            </Button>
-            <a
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary/90 sm:min-h-9"
-            >
-              <ExternalLink className="size-4" /> Abrir TV en vivo
-            </a>
-          </>
+          <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium transition-colors duration-150 hover:bg-muted sm:min-h-9"
+          >
+            <ExternalLink className="size-4" /> Abrir TV en vivo
+          </a>
         ) : null
       }
     >
-      {url ? (
-        <iframe
-          key={`${url}-${recarga}`}
-          title="Vista previa de la TV"
-          src={url}
-          className="aspect-video w-full bg-muted"
-          loading="lazy"
-          sandbox="allow-scripts allow-same-origin"
-        />
-      ) : (
-        <EstadoVacio icono={<MonitorPlay />} titulo="Sin dirección de vista previa" descripcion="Gerencia la pone arriba, en Textos de la TV." />
-      )}
+      <VistaPreviaTv pantalla={pantalla} oscuro={oscuro} />
     </Panel>
   );
 }
