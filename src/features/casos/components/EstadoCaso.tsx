@@ -1,9 +1,9 @@
 import { Badge } from '@/components/ui';
-import type { EstadoCaso } from '@/lib/datos/actions';
+import type { EstadoCaso, EstadoDelCaso } from '@/lib/datos/actions';
 import { etiquetaPrioridad, nivelPrioridad } from '@/lib/prioridad';
 
-// RPT-S6-T07: estados visibles de las decisiones del Sprint 6. Nadie los
-// elige: cambian con cada acción. Los tres de espera salen del motivo.
+// RPT-S6-T07: situación de la visita (casos.estado). Nadie la elige: cambia
+// con cada acción. Las tres de espera salen del motivo.
 const ETIQUETA: Record<EstadoCaso, string> = {
   por_programar: 'Sin técnico',
   programado: 'Programado',
@@ -45,15 +45,57 @@ export function EstadoBadge({ estado, motivoEspera }: { estado: string; motivoEs
   );
 }
 
-export const ESTADOS_FILTRO: EstadoCaso[] = [
-  'por_programar',
-  'programado',
-  'en_atencion',
-  'en_espera',
-  'atendido',
-  'cerrado',
-  'anulado',
-];
+// RPT-S7-T01: estado del caso (casos.estado_caso), el que elige la coordinadora.
+export const ESTADOS_DEL_CASO: EstadoDelCaso[] = ['por_programar', 'en_curso', 'en_espera', 'cerrado'];
+
+const ETIQUETA_DEL_CASO: Record<EstadoDelCaso, string> = {
+  por_programar: 'Abierto por programar',
+  en_curso: 'Abierto en curso',
+  en_espera: 'Abierto en espera',
+  cerrado: 'Cerrado',
+};
+
+const TONO_DEL_CASO: Record<EstadoDelCaso, string> = {
+  por_programar: TONO.por_programar,
+  en_curso: TONO.en_atencion,
+  en_espera: TONO.en_espera,
+  cerrado: TONO.cerrado,
+};
+
+interface CasoConEstado {
+  estado: EstadoCaso;
+  estado_caso: EstadoDelCaso;
+}
+
+/** Nombre del estado del caso; anulado va aparte de los cuatro estados. */
+export function etiquetaDelCaso(estado: EstadoDelCaso | 'anulado'): string {
+  return estado === 'anulado' ? ETIQUETA.anulado : ETIQUETA_DEL_CASO[estado] ?? estado;
+}
+
+export function estadoVisible(caso: CasoConEstado): EstadoDelCaso | 'anulado' {
+  return caso.estado === 'anulado' ? 'anulado' : caso.estado_caso;
+}
+
+export function tonoDelCaso(caso: CasoConEstado): string {
+  return caso.estado === 'anulado' ? TONO.anulado : TONO_DEL_CASO[caso.estado_caso];
+}
+
+export function EstadoDelCasoBadge({ caso }: { caso: CasoConEstado }) {
+  return (
+    <Badge className={`h-6 gap-1.5 border-0 px-2.5 text-xs font-semibold whitespace-nowrap ${tonoDelCaso(caso)}`}>
+      <span aria-hidden className="size-1.5 rounded-full bg-current" />
+      {etiquetaDelCaso(estadoVisible(caso))}
+    </Badge>
+  );
+}
+
+/** Situación de la visita para la columna Técnico; vacía si ya la dice el estado del caso. */
+export function situacionTecnico(caso: CasoConEstado & { tecnico_nombre?: string | null }): string | null {
+  if (caso.estado === 'en_espera' || caso.estado === 'cerrado' || caso.estado === 'anulado') return null;
+  // Con una visita anterior ya cerrada, "Sin técnico" junto a su nombre confunde.
+  if (caso.estado === 'por_programar' && caso.tecnico_nombre) return 'Falta programar otra visita';
+  return ETIQUETA[caso.estado];
+}
 
 /**
  * Etiqueta de prioridad (RPT-S6-T04), siempre con la palabra, nunca solo el

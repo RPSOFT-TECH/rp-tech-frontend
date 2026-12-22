@@ -6,7 +6,8 @@ import { diaLegible } from '../lista/bandejas';
 import type { CasoDetalle, Prioridad } from '@/lib/datos/actions';
 import { Badge } from '@/components/ui';
 import { Segmentado } from '@/components/ui/segmentado';
-import { EstadoBadge, PrioridadBadge } from '../EstadoCaso';
+import { PrioridadBadge, situacionTecnico } from '../EstadoCaso';
+import { SelectorEstadoCaso } from '../SelectorEstadoCaso';
 import { fechaHoraLima, horaLima } from './formato';
 import { NIVELES_PRIORIDAD, nivelPrioridad } from '@/lib/prioridad';
 
@@ -18,6 +19,8 @@ export function EncabezadoDetalle({
   onPestana,
   puedePrioridad = false,
   onPrioridad,
+  puedeCambiarEstado,
+  onCambiado,
 }: {
   caso: CasoDetalle;
   consulta: string;
@@ -26,6 +29,8 @@ export function EncabezadoDetalle({
   onPestana: (clave: string) => void;
   puedePrioridad?: boolean;
   onPrioridad?: (prioridad: Prioridad) => void;
+  puedeCambiarEstado: boolean;
+  onCambiado: () => void;
 }) {
   const ultima = caso.visitas.length > 0 ? caso.visitas[caso.visitas.length - 1] : null;
   const pestanas = [
@@ -34,7 +39,7 @@ export function EncabezadoDetalle({
     {
       clave: 'historial',
       etiqueta: 'Historial',
-      total: caso.historial_estados.length + caso.posventas.length + (caso.historial_prioridad?.length ?? 0),
+      total: caso.historial_estados.length + caso.posventas.length + (caso.historial_prioridad?.length ?? 0) + (caso.historial_estado_caso?.length ?? 0),
     },
   ];
   return (
@@ -48,7 +53,10 @@ export function EncabezadoDetalle({
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2.5">
               <h2 className="text-2xl font-bold tracking-tight text-foreground tabular-nums">{caso.numero}</h2>
-              <EstadoBadge estado={caso.estado} motivoEspera={caso.motivo_espera_nombre} />
+              <SelectorEstadoCaso caso={caso} puedeCambiar={puedeCambiarEstado} onCambiado={onCambiado} />
+              {caso.estado_caso === 'en_espera' && caso.estado !== 'anulado' && caso.motivo_espera_nombre ? (
+                <span className="text-sm text-muted-foreground">{caso.motivo_espera_nombre}</span>
+              ) : null}
               {puedePrioridad && onPrioridad ? (
                 <Segmentado<Prioridad>
                   ariaLabel="Prioridad del caso"
@@ -99,7 +107,7 @@ export function EncabezadoDetalle({
           <Dato
             titulo={ultima?.cerrado ? 'Última visita' : 'Visita'}
             valor={ultima ? `${diaLegible(ultima.fecha_programada)}${ultima.hora_programada ? `, ${ultima.hora_programada.slice(0, 5)}` : ''}` : 'Sin programar'}
-            detalle={ultima ? [ultima.tecnico_nombre, ultima.hora_llegada ? `llegó ${horaLima(ultima.hora_llegada)}` : null].filter(Boolean).join(' · ') : 'Aún no tiene técnico'}
+            detalle={ultima ? [ultima.tecnico_nombre, situacionTecnico({ ...caso, tecnico_nombre: ultima.tecnico_nombre }), ultima.hora_llegada ? `llegó ${horaLima(ultima.hora_llegada)}` : null].filter(Boolean).join(' · ') : 'Aún no tiene técnico'}
           />
         </dl>
         <div role="tablist" className="no-scrollbar -mb-px flex gap-6 overflow-x-auto">

@@ -5,14 +5,18 @@ import Link from 'next/link';
 import type { CasoLista, Catalogo, ClienteLista, TecnicoLista } from '@/lib/datos/actions';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { AvatarIniciales, Badge, Card, CustomSelect, DataTable, type Columna, type OpcionSelect } from '@/components/ui';
-import { ESTADOS_FILTRO, EstadoBadge, PrioridadBadge, etiquetaEstado } from '../EstadoCaso';
+import { ESTADOS_DEL_CASO, PrioridadBadge, etiquetaDelCaso, situacionTecnico } from '../EstadoCaso';
+import { SelectorEstadoCaso } from '../SelectorEstadoCaso';
 import { diaLegible, registroCorto } from './bandejas';
 import { NIVELES_PRIORIDAD, diasAbierto } from '@/lib/prioridad';
 
-function EstadoCaso({ caso }: { caso: CasoLista }) {
+function EstadoCaso({ caso, puedeCambiar, onCambiado }: { caso: CasoLista; puedeCambiar: boolean; onCambiado: () => void }) {
   return (
-    <div className="flex items-center gap-1.5">
-      <EstadoBadge estado={caso.estado} motivoEspera={caso.motivo_espera_nombre} />
+    <div className="flex flex-col items-start gap-1">
+      <SelectorEstadoCaso caso={caso} puedeCambiar={puedeCambiar} onCambiado={onCambiado} />
+      {caso.estado_caso === 'en_espera' && caso.estado !== 'anulado' && caso.motivo_espera_nombre ? (
+        <span className="text-xs text-muted-foreground">{caso.motivo_espera_nombre}</span>
+      ) : null}
       {caso.reaperturas > 0 && (
         <Badge variant="outline" className="text-xs whitespace-nowrap">
           Reabierto {caso.reaperturas}
@@ -51,6 +55,8 @@ export function ResultadoCasos({
   tiposServicio,
   modalidades,
   onFiltro,
+  puedeCambiarEstado,
+  onCambiado,
 }: {
   casos: CasoLista[];
   loading: boolean;
@@ -67,10 +73,13 @@ export function ResultadoCasos({
   tiposServicio: Catalogo[];
   modalidades: Catalogo[];
   onFiltro: (nombre: string, valor: string) => void;
+  puedeCambiarEstado: boolean;
+  onCambiado: () => void;
 }) {
   const estados: OpcionSelect[] = [
     { value: 'todos', label: 'Todos los estados' },
-    ...ESTADOS_FILTRO.map((item) => ({ value: item, label: etiquetaEstado(item) })),
+    ...ESTADOS_DEL_CASO.map((item) => ({ value: item, label: etiquetaDelCaso(item) })),
+    { value: 'anulado', label: etiquetaDelCaso('anulado') },
   ];
   const prioridades: OpcionSelect[] = [
     { value: 'todos', label: 'Todas las prioridades' },
@@ -172,10 +181,11 @@ export function ResultadoCasos({
             <span className="flex flex-col">
               <span className="font-medium">{caso.tecnico_nombre}</span>
               {caso.tecnico_adjunto_nombre ? <span className="text-xs text-muted-foreground">+ {caso.tecnico_adjunto_nombre}</span> : null}
+              {situacionTecnico(caso) ? <span className="text-xs text-muted-foreground">{situacionTecnico(caso)}</span> : null}
             </span>
           </span>
         ) : (
-          <span className="text-muted-foreground">Sin asignar</span>
+          <span className="text-muted-foreground">Sin técnico</span>
         ),
     },
     {
@@ -200,7 +210,7 @@ export function ResultadoCasos({
           <CustomSelect variante="columna" menuTitulo="Prioridad" value={prioridad} onChange={(valor) => onFiltro('prioridad', valor)} options={prioridades} />
         </>,
       ),
-      render: (caso) => <EstadoCaso caso={caso} />,
+      render: (caso) => <EstadoCaso caso={caso} puedeCambiar={puedeCambiarEstado} onCambiado={onCambiado} />,
     },
     { clave: 'ir', encabezado: '', render: () => <ChevronRight className="size-4 text-muted-foreground" /> },
   ];
@@ -249,8 +259,8 @@ export function ResultadoCasos({
                   <span className="font-bold text-accent-foreground tabular-nums">{caso.numero}</span>
                   <PrioridadBadge prioridad={caso.prioridad} />
                 </span>
-                <EstadoCaso caso={caso} />
               </div>
+              <EstadoCaso caso={caso} puedeCambiar={puedeCambiarEstado} onCambiado={onCambiado} />
               <div>
                 <div className="font-semibold text-card-foreground">
                   {caso.cliente_razon_social}
@@ -263,7 +273,10 @@ export function ResultadoCasos({
               <div className="flex items-center justify-between gap-2 border-t border-border pt-2 text-xs">
                 <span className="flex items-center gap-2">
                   {caso.tecnico_nombre ? <AvatarIniciales nombre={caso.tecnico_nombre} className="size-6 text-[10px]" /> : null}
-                  {caso.tecnico_nombre || 'Sin asignar'}
+                  <span className="flex flex-col">
+                    {caso.tecnico_nombre || 'Sin técnico'}
+                    {caso.tecnico_nombre && situacionTecnico(caso) ? <span className="text-muted-foreground">{situacionTecnico(caso)}</span> : null}
+                  </span>
                 </span>
                 <span className="font-semibold">
                   {diaLegible(caso.fecha_programada)} {caso.hora_programada?.slice(0, 5) || ''}

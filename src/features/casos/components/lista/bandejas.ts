@@ -1,6 +1,6 @@
 import { descargarHoja } from '@/lib/exportar/excel';
 import type { CasoLista } from '@/lib/datos/actions';
-import { etiquetaEstado } from '../EstadoCaso';
+import { estadoVisible, etiquetaDelCaso, etiquetaEstado } from '../EstadoCaso';
 import { hoyLima } from '@/lib/datos-simulados/fecha';
 import { diasAbierto, etiquetaPrioridad } from '@/lib/prioridad';
 
@@ -77,18 +77,15 @@ export function listaFiltradaPorBandeja(casos: CasoLista[], bandeja: string): Ca
   if (bandeja === 'pendientes_posventa') {
     return casos.filter((caso) => caso.estado === 'atendido');
   }
+  // RPT-S7-T01: En espera es lo que decidió la coordinadora, aunque la visita esté atendida.
+  if (bandeja === 'en_espera') {
+    return casos.filter((caso) => caso.estado_caso === 'en_espera' && caso.estado !== 'anulado');
+  }
   return casos.filter((caso) => caso.estado === bandeja);
 }
 
 export function contadorBandeja(casos: CasoLista[], clave: string): number {
-  if (clave === 'todos') return casos.length;
-  if (clave === 'entrega_turno') {
-    return casos.filter((caso) => caso.estado !== 'cerrado' && caso.estado !== 'anulado').length;
-  }
-  if (clave === 'pendientes_posventa') {
-    return casos.filter((caso) => caso.estado === 'atendido').length;
-  }
-  return casos.filter((caso) => caso.estado === clave).length;
+  return listaFiltradaPorBandeja(casos, clave).length;
 }
 
 export function descargarExcel(casos: CasoLista[]) {
@@ -110,10 +107,12 @@ export function descargarExcel(casos: CasoLista[]) {
     caso.tecnico_adjunto_nombre || '—',
     caso.fecha_programada || '—',
     caso.hora_programada || '—',
-    etiquetaEstado(caso.estado, caso.motivo_espera_nombre),
+    etiquetaDelCaso(estadoVisible(caso)),
     etiquetaPrioridad(caso.prioridad),
     caso.estado === 'cerrado' || caso.estado === 'anulado' ? '' : String(diasAbierto(caso.creado_en)),
     caso.reaperturas > 0 ? 'Reabierto' : '',
+    caso.estado_caso === 'en_espera' ? caso.motivo_espera_nombre ?? '' : '',
+    etiquetaEstado(caso.estado, caso.motivo_espera_nombre),
   ]);
 
   const cabeceras = [
@@ -138,6 +137,8 @@ export function descargarExcel(casos: CasoLista[]) {
     'Prioridad',
     'Días abierto',
     'Reabierto',
+    'Motivo de espera',
+    'Situación de la visita',
   ];
 
   descargarHoja(`casos_${hoyLima()}.csv`, 'Casos', cabeceras, filas);

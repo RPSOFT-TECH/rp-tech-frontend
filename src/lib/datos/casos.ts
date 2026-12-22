@@ -1,7 +1,7 @@
 
 
 import { hoyLima, mesesEntre } from '../datos-simulados/fecha';
-import type { Caso, Prioridad, Reporte, Resultado, ResultadoPosventa, SugerenciaModo, VisitaAgenda } from '../datos-simulados/types';
+import type { Caso, EstadoDelCaso, Prioridad, Reporte, Resultado, ResultadoPosventa, SugerenciaModo, VisitaAgenda } from '../datos-simulados/types';
 import type { NuevoCasoInput } from '../datos-simulados/acciones/guardar-caso';
 import { supabase } from './cliente';
 import { fallo, hora, isoLima, mensaje, nombre, ok, tieneRol } from './base';
@@ -180,6 +180,21 @@ async function llamar(funcion: string, parametros: Record<string, unknown>): Pro
 
 export async function poner_en_espera(p_caso: string, p_motivo: string, p_comentario?: string | null): Promise<Resultado<true>> {
   return llamar('poner_en_espera', { p_caso, p_motivo, p_comentario: p_comentario?.trim() || null });
+}
+
+/** RPT-S7-T01: la coordinadora elige el estado del caso. En espera exige motivo. */
+export async function cambiar_estado_caso(
+  p_caso: string,
+  p_estado: EstadoDelCaso,
+  p_motivo?: string | null,
+  p_comentario?: string | null,
+): Promise<Resultado<true>> {
+  return llamar('cambiar_estado_caso', {
+    p_caso,
+    p_estado,
+    p_motivo: p_motivo || null,
+    p_comentario: p_comentario?.trim() || null,
+  });
 }
 
 export async function registrar_posventa(

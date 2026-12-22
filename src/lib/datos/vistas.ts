@@ -10,6 +10,7 @@ import type { Prioridad,
   Contacto,
   EnvioReporte,
   EquipoVista,
+  EstadoDelCaso,
   HistorialEstado,
   MiServicio,
   Nota,
@@ -107,6 +108,7 @@ function aCaso(f: FilaCaso): Caso {
     modo_servicio_id: f.modo_servicio_id,
     motivo_cambio_modo: f.motivo_cambio_modo,
     estado: f.estado,
+    estado_caso: f.estado_caso,
     motivo_espera_id: f.motivo_espera_id,
     caso_origen_id: f.caso_origen_id,
     reaperturas: f.reaperturas ?? 0,
@@ -180,7 +182,11 @@ export async function casos_lista(filtros: FiltrosCasosLista = {}): Promise<Caso
   if (!sesion.rolesVigentes.includes('superadmin')) consulta = consulta.eq('empresa_id', sesion.empresa.id);
   if (filtros.cliente_id) consulta = consulta.eq('cliente_id', filtros.cliente_id);
   if (filtros.equipo_id) consulta = consulta.eq('equipo_id', filtros.equipo_id);
-  if (filtros.estado && filtros.estado !== 'todos') consulta = consulta.eq('estado', filtros.estado);
+  // RPT-S7-T01: se filtra por el estado del caso; anulado sigue aparte.
+  if (filtros.estado === 'anulado') consulta = consulta.eq('estado', 'anulado');
+  else if (filtros.estado && filtros.estado !== 'todos') {
+    consulta = consulta.eq('estado_caso', filtros.estado).neq('estado', 'anulado');
+  }
   if (filtros.prioridad && filtros.prioridad !== 'todos') consulta = consulta.eq('prioridad', filtros.prioridad);
   if (filtros.tipo_servicio_id && filtros.tipo_servicio_id !== 'todos') {
     consulta = consulta.eq('tipo_servicio_id', filtros.tipo_servicio_id);
@@ -220,7 +226,7 @@ export async function obtener_caso_detalle(casoId: string): Promise<CasoDetalle 
   if (error || !fila) return null;
   const f = fila as unknown as FilaCaso;
 
-  const [origen, visitas, historial, posventas, prioridades, cambios] = await Promise.all([
+  const [origen, visitas, historial, posventas, prioridades, cambios, estadosCaso] = await Promise.all([
     f.caso_origen_id
       ? sb.from('casos').select('numero').eq('id', f.caso_origen_id).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -237,6 +243,12 @@ export async function obtener_caso_detalle(casoId: string): Promise<CasoDetalle 
     sb.from('historial_prioridad').select('id, anterior, nueva, fecha').eq('caso_id', casoId).order('fecha', { ascending: false }),
     // RPT-S6-T06: cambios hechos con Editar caso.
     sb.from('historial_cambios_caso').select('id, campo, anterior, nuevo, motivo, fecha').eq('caso_id', casoId).order('fecha', { ascending: false }),
+    // RPT-S7-T01: cambios del estado del caso, con quién los hizo.
+    sb
+      .from('historial_estado_caso')
+      .select('id, anterior, nuevo, motivo, fecha, usuario:perfiles(nombre_completo)')
+      .eq('caso_id', casoId)
+      .order('fecha', { ascending: false }),
   ]);
 
   const envios: EnvioReporte[] = [];
@@ -267,6 +279,14 @@ export async function obtener_caso_detalle(casoId: string): Promise<CasoDetalle 
       anterior: (h.anterior as string | null) ?? null,
       nuevo: (h.nuevo as string | null) ?? null,
       motivo: String(h.motivo ?? ''),
+      fecha: isoLima(String(h.fecha)) ?? String(h.fecha),
+    })),
+    historial_estado_caso: ((estadosCaso.data ?? []) as Record<string, unknown>[]).map((h) => ({
+      id: String(h.id),
+      anterior: h.anterior as EstadoDelCaso,
+      nuevo: h.nuevo as EstadoDelCaso,
+      motivo: (h.motivo as string | null) ?? null,
+      usuario_nombre: nombreCompleto(h.usuario),
       fecha: isoLima(String(h.fecha)) ?? String(h.fecha),
     })),
     historial_prioridad: ((prioridades.data ?? []) as Record<string, unknown>[]).map((h) => ({

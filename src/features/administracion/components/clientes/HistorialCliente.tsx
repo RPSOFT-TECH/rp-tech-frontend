@@ -17,7 +17,7 @@ import {
   type HistorialFila,
   type ReporteLista,
 } from '@/lib/datos/actions';
-import { EstadoBadge } from '@/features/casos';
+import { EstadoDelCasoBadge } from '@/features/casos';
 import { SearchInput } from '@/components/ui';
 import { recordarVolver } from '@/lib/navegacion/volver';
 import { cn } from '@/lib/utils';
@@ -203,7 +203,7 @@ export function HistorialCliente({ clienteId, nombre }: { clienteId: string; nom
                 </span>
               </span>
               <span className="justify-self-start sm:justify-self-end">
-                <EstadoBadge estado={c.estado} />
+                <EstadoDelCasoBadge caso={c} />
               </span>
             </Link>
           )}

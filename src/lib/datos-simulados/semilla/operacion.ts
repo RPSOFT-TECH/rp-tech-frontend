@@ -161,6 +161,8 @@ function caso(
     modo_servicio_id,
     motivo_cambio_modo: null,
     estado,
+    estado_caso:
+      estado === 'en_espera' || estado === 'cerrado' ? estado : estado === 'por_programar' || estado === 'anulado' ? 'por_programar' : 'en_curso',
     motivo_espera_id,
     caso_origen_id: null,
     reaperturas: 0,

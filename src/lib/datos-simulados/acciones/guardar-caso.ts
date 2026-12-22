@@ -70,6 +70,7 @@ export async function crear_caso(datos: NuevoCasoInput): Promise<Resultado<Caso>
     modo_servicio_id: datos.modo_servicio_id,
     motivo_cambio_modo: datos.motivo_cambio_modo?.trim() || null,
     estado: 'por_programar',
+    estado_caso: 'por_programar',
     motivo_espera_id: null,
     caso_origen_id: datos.caso_origen_id ?? null,
     reaperturas: 0,

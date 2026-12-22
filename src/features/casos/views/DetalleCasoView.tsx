@@ -142,6 +142,8 @@ function DetalleCasoContenido() {
         pestana={pestana}
         onPestana={setPestana}
         puedePrioridad={puedePrioridad}
+        puedeCambiarEstado={puedeProgramar}
+        onCambiado={() => setRecarga((valor) => valor + 1)}
         onPrioridad={(nueva) => void ejecutarAccion(() => cambiar_prioridad(caso.id, nueva))}
         acciones={
           <AccionesDetalle

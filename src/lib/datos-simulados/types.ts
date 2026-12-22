@@ -20,6 +20,9 @@ export type EstadoCaso =
   | 'cerrado'
   | 'anulado';
 
+/** RPT-S7-T01: estado que elige la coordinadora. EstadoCaso es la situación automática de la visita. */
+export type EstadoDelCaso = 'por_programar' | 'en_curso' | 'en_espera' | 'cerrado';
+
 export type ResultadoReporte = 'resuelto' | 'parcial' | 'pendiente';
 export type TipoRepuesto = 'venta' | 'descarte' | 'garantia';
 export type TipoAdjunto = 'foto_ingreso' | 'foto_salida' | 'otro';
@@ -202,6 +205,8 @@ export interface Caso {
   modo_servicio_id: string;
   motivo_cambio_modo: string | null;
   estado: EstadoCaso;
+  /** RPT-S7-T01: lo que decide la coordinadora. */
+  estado_caso: EstadoDelCaso;
   motivo_espera_id: string | null;
   caso_origen_id: string | null;
   reaperturas: number;
@@ -310,6 +315,16 @@ export interface HistorialPrioridad {
   id: string;
   anterior: Prioridad;
   nueva: Prioridad;
+  fecha: string;
+}
+
+/** Un cambio del estado del caso (historial_estado_caso), con quién lo hizo. */
+export interface HistorialEstadoCaso {
+  id: string;
+  anterior: EstadoDelCaso;
+  nuevo: EstadoDelCaso;
+  motivo: string | null;
+  usuario_nombre: string | null;
   fecha: string;
 }
 

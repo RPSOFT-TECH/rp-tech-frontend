@@ -5,6 +5,7 @@ import type { HistorialPrioridad,
   EnvioReporte,
   EstadoCaso,
   HistorialEstado,
+  HistorialEstadoCaso,
   Nota,
   Posventa,
   Repuesto,
@@ -178,6 +179,8 @@ export interface CasoDetalle extends Caso {
   caso_origen_numero: string | null;
   visitas: VisitaDetalle[];
   historial_estados: HistorialEstado[];
+  /** RPT-S7-T01: cambios del estado del caso, con quién y cuándo. */
+  historial_estado_caso?: HistorialEstadoCaso[];
   historial_prioridad?: HistorialPrioridad[];
   /** RPT-S6-T06: cambios hechos con Editar caso (quién no se muestra: queda en la base). */
   historial_cambios?: { id: string; campo: string; anterior: string | null; nuevo: string | null; motivo: string; fecha: string }[];

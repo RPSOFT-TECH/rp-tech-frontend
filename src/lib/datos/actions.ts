@@ -13,6 +13,7 @@ export type {
   Equipo,
   EquipoVista,
   EstadoCaso,
+  EstadoDelCaso,
   HistorialPrioridad,
   Prioridad,
   MiServicio,
@@ -58,6 +59,7 @@ export type { FiltrosCasosLista } from './vistas';
 export {
   crear_caso,
   cambiar_prioridad,
+  cambiar_estado_caso,
   sugerir_modo_servicio,
   agenda_tecnico,
   asignar_motivo,

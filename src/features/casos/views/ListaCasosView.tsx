@@ -30,6 +30,8 @@ function ListaCasosContenido() {
   const [modalidades, setModalidades] = useState<Catalogo[]>([]);
   const [tiposServicio, setTiposServicio] = useState<Catalogo[]>([]);
   const [loading, setLoading] = useState(true);
+  // Cambia tras cada cambio de estado para volver a leer la lista.
+  const [recarga, setRecarga] = useState(0);
 
   const sesion = useSyncExternalStore(() => () => {}, leerSesionEstable, () => null);
   const puedeCrearCaso = puedeCrear(sesion?.rolesVigentes ?? []);
@@ -83,7 +85,7 @@ function ListaCasosContenido() {
     return () => {
       activo = false;
     };
-  }, [estadoFiltro, tecnicoFiltro, clienteFiltro, tipoFiltro, modalidadFiltro, prioridadFiltro, fechaDesde, fechaHasta, busquedaDebounce]);
+  }, [estadoFiltro, tecnicoFiltro, clienteFiltro, tipoFiltro, modalidadFiltro, prioridadFiltro, fechaDesde, fechaHasta, busquedaDebounce, recarga]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -158,6 +160,8 @@ function ListaCasosContenido() {
         tiposServicio={tiposServicio}
         modalidades={modalidades}
         onFiltro={actualizarFiltro}
+        puedeCambiarEstado={puedeCrearCaso}
+        onCambiado={() => setRecarga((valor) => valor + 1)}
       />
     </div>
   );

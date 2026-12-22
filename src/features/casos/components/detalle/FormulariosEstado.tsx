@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { anular_caso, obtener_catalogos, poner_en_espera, reabrir_caso, registrar_posventa } from '@/lib/datos/actions';
-import { Button, CustomSelect } from '@/components/ui';
-import type { FormAccionProps } from './tipos';
+import { anular_caso, cambiar_estado_caso, obtener_catalogos, reabrir_caso, registrar_posventa } from '@/lib/datos/actions';
+import { Button } from '@/components/ui';
+import type { FormAccionProps, FormEstadoProps } from './tipos';
 
-export function FormPonerEnEspera({ caso, onEjecutar, onCerrar }: FormAccionProps) {
+export function FormPonerEnEspera({ caso, onEjecutar, onCerrar }: FormEstadoProps) {
   // La base recibe el id del motivo. Antes se enviaba el nombre y la base lo rechazaba.
   // RPT-S6-T07: la lista sale del catálogo e incluye "Respuesta del cliente".
   const [motivos, setMotivos] = useState<{ id: string; nombre: string }[]>([]);
@@ -21,18 +21,24 @@ export function FormPonerEnEspera({ caso, onEjecutar, onCerrar }: FormAccionProp
   return (
     <div className="flex flex-col gap-1">
       <h3 className="mb-4 text-lg font-semibold text-foreground">Poner en espera</h3>
+      {caso.estado === 'programado' && (
+        <div className="mb-3 rounded-lg border border-amber-300/70 bg-estado-por p-3 text-sm text-estado-por-fg">
+          Este caso tiene una visita programada que aún no empieza. Si lo pones en espera, esa visita se quita y tendrás que programarla de nuevo.
+        </div>
+      )}
       {mensaje && (
         <div className="mb-3 text-xs border border-destructive/40 bg-destructive/10 text-destructive rounded p-2">{mensaje}</div>
       )}
-      <div className="flex flex-col gap-1 mb-4">
-        <CustomSelect
-          label="Motivo de espera"
-          value={motivo}
-          onChange={setMotivo}
-          placeholder="Selecciona un motivo"
-          options={motivos.map((item) => ({ value: item.id, label: item.nombre }))}
-        />
-      </div>
+      {/* Opciones a la vista: un menú desplegable queda cortado dentro de la ventana de la lista de casos. */}
+      <fieldset className="mb-4">
+        <legend className="mb-1 text-sm font-medium text-foreground">Motivo de espera</legend>
+        {motivos.map((item) => (
+          <label key={item.id} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm md:min-h-8">
+            <input type="radio" name="motivo_espera" value={item.id} checked={motivo === item.id} onChange={() => setMotivo(item.id)} />
+            {item.nombre}
+          </label>
+        ))}
+      </fieldset>
       {nombreMotivo === 'Otro' && (
         <div className="flex flex-col gap-1 mb-4">
           <label className="text-sm font-medium text-foreground">Comentario (obligatorio para Otro)</label>
@@ -42,9 +48,13 @@ export function FormPonerEnEspera({ caso, onEjecutar, onCerrar }: FormAccionProp
       <div className="flex gap-3">
         <Button
           onClick={() => {
+            if (!motivo) {
+              setMensaje('Elige el motivo de la espera.');
+              return;
+            }
             setCargando(true);
             setMensaje(null);
-            poner_en_espera(caso.id, motivo, nombreMotivo === 'Otro' ? comentario : null).then((r) => {
+            cambiar_estado_caso(caso.id, 'en_espera', motivo, nombreMotivo === 'Otro' ? comentario : null).then((r) => {
               setCargando(false);
               if (r.ok) {
                 onEjecutar(() => Promise.resolve({ ok: true }));
@@ -66,7 +76,7 @@ export function FormPonerEnEspera({ caso, onEjecutar, onCerrar }: FormAccionProp
   );
 }
 
-export function FormRegistrarPosventa({ caso, onEjecutar, onCerrar }: FormAccionProps) {
+export function FormRegistrarPosventa({ caso, onEjecutar, onCerrar }: FormEstadoProps) {
   const [resultado, setResultado] = useState<'conforme' | 'no_conforme' | ''>('');
   const [comentario, setComentario] = useState('');
   const [cargando, setCargando] = useState(false);

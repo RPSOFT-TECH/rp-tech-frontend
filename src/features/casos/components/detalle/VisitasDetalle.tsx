@@ -4,7 +4,7 @@ import { CalendarCheck2, CircleCheck, FileText, Wrench } from 'lucide-react';
 import type { CasoDetalle } from '@/lib/datos/actions';
 import { AvatarIniciales, Button } from '@/components/ui';
 import { cn } from '@/lib/utils';
-import { EstadoBadge, etiquetaEstado } from '../EstadoCaso';
+import { EstadoBadge, etiquetaDelCaso, etiquetaEstado } from '../EstadoCaso';
 import { diaLegible } from '../lista/bandejas';
 import { BotonPdfVisita } from './BotonPdfVisita';
 import { fechaHoraLima, horaLima } from './formato';
@@ -111,8 +111,17 @@ export function HistorialDetalle({ caso }: { caso: CasoDetalle }) {
     ...caso.historial_estados.map((h) => ({
       id: h.id,
       fecha: h.fecha,
-      titulo: h.estado_anterior ? `${etiquetaEstado(h.estado_anterior)} → ${etiquetaEstado(h.estado_nuevo)}` : etiquetaEstado(h.estado_nuevo),
+      titulo: h.estado_anterior ? `Visita: ${etiquetaEstado(h.estado_anterior)} → ${etiquetaEstado(h.estado_nuevo)}` : etiquetaEstado(h.estado_nuevo),
       detalle: h.motivo,
+    })),
+    ...(caso.historial_estado_caso ?? []).map((h) => ({
+      id: h.id,
+      fecha: h.fecha,
+      titulo:
+        h.anterior === h.nuevo
+          ? 'Motivo de espera cambiado'
+          : `Estado del caso: ${etiquetaDelCaso(h.anterior)} → ${etiquetaDelCaso(h.nuevo)}`,
+      detalle: [h.motivo, h.usuario_nombre ? `Por ${h.usuario_nombre}` : null].filter(Boolean).join(' · ') || null,
     })),
     ...(caso.historial_cambios ?? []).map((h) => ({
       id: h.id,
