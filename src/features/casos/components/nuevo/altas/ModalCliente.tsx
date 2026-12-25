@@ -75,7 +75,7 @@ function FormularioCliente({ onCerrar, onCreado }: Omit<ModalClienteProps, 'abie
       </div>
       <label className="flex items-center gap-2 min-h-11 text-sm text-foreground">
         <input type="checkbox" checked={soporte} onChange={(e) => setSoporte(e.target.checked)} className="size-4" />
-        Soporte vigente
+        Compra sus insumos con nosotros (garantía por insumos)
       </label>
       {error && <p className="text-xs text-destructive">{error}</p>}
       <div className="flex justify-end gap-2 pt-2">

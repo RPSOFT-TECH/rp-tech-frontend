@@ -27,7 +27,8 @@ export type ResultadoReporte = 'resuelto' | 'parcial' | 'pendiente';
 export type TipoRepuesto = 'venta' | 'descarte' | 'garantia';
 export type TipoAdjunto = 'foto_ingreso' | 'foto_salida' | 'otro';
 export type ResultadoPosventa = 'conforme' | 'no_conforme';
-export type CabezalCantidad = 1 | 2 | 3 | 4 | 6 | 8;
+/** RPT-S7-T03: una máquina puede tener de 1 a 8 cabezales. */
+export type CabezalCantidad = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 export interface PdfEmpresa {
   logo: string | null;
@@ -176,9 +177,11 @@ export interface Equipo {
   sede_id: string;
   linea_id: string;
   modelo: string;
+  /** RPT-S7-T03: la serie es opcional; sin ella la máquina se identifica por el modelo. */
   numero_serie: string;
   cabezal_modelo_id: string;
   cabezal_cantidad: CabezalCantidad;
+  /** RPT-S7-T03: la fecha de instalación es opcional. */
   fecha_instalacion: string;
   activo: boolean;
 }
@@ -219,7 +222,20 @@ export interface Caso {
   creado_en: string;
   /** Normal si no viene (datos simulados antiguos). */
   prioridad?: Prioridad;
+  /** RPT-S7-T03: condición del pago elegida por la coordinadora. */
+  pago_condicion?: CondicionPago | null;
+  /** RPT-S7-T03: monto estimado del servicio (opcional). */
+  pago_monto_estimado?: number | null;
 }
+
+/** RPT-S7-T03: cuándo se cobra el servicio. */
+export type CondicionPago = 'antes' | 'al_terminar' | 'despues';
+
+export const CONDICIONES_PAGO: readonly { value: CondicionPago; label: string }[] = [
+  { value: 'antes', label: 'Antes del servicio' },
+  { value: 'al_terminar', label: 'Al terminar' },
+  { value: 'despues', label: 'Después del servicio' },
+];
 
 export interface Reporte {
   id: string;
@@ -346,6 +362,8 @@ export interface Catalogo {
   activo: boolean;
   
   remota?: boolean;
+  /** RPT-S7-T03: el modo de servicio lleva control de pago (solo "Facturado"). */
+  requiere_pago?: boolean;
 }
 
 export interface Repuesto {

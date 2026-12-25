@@ -1,10 +1,9 @@
 
 
-import { hoyLima, mesesEntre } from '../datos-simulados/fecha';
 import type { Caso, EstadoDelCaso, Prioridad, Reporte, Resultado, ResultadoPosventa, SugerenciaModo, VisitaAgenda } from '../datos-simulados/types';
 import type { NuevoCasoInput } from '../datos-simulados/acciones/guardar-caso';
 import { supabase } from './cliente';
-import { fallo, hora, isoLima, mensaje, nombre, ok, tieneRol } from './base';
+import { fallo, hora, isoLima, mensaje, ok, tieneRol } from './base';
 import { obtenerUsuarioActual } from './sesion';
 import { aReporte, leerReporte } from './reportes';
 
@@ -35,6 +34,9 @@ export async function crear_caso(datos: NuevoCasoInput): Promise<Resultado<Caso>
       motivo_cambio_modo: datos.motivo_cambio_modo?.trim() || null,
       caso_origen_id: datos.caso_origen_id ?? null,
       prioridad: datos.prioridad ?? 'media',
+      // RPT-S7-T03: el bloque de pago solo se llena con un modo que lo lleve.
+      pago_condicion: datos.pago_condicion ?? null,
+      pago_monto_estimado: datos.pago_monto_estimado ?? null,
     })
     .select('*')
     .single();
@@ -59,28 +61,39 @@ export async function sugerir_modo_servicio(p_equipo: string): Promise<Resultado
   const sesion = obtenerUsuarioActual();
   if (!sesion) return fallo('Inicia sesión para continuar.');
   const sb = supabase();
-  const [{ data: modoId, error }, { data: equipo }] = await Promise.all([
-    sb.rpc('sugerir_modo_servicio', { p_equipo }),
-    sb.from('equipos').select('fecha_instalacion, cliente:clientes!equipos_cliente_fk(soporte_vigente)').eq('id', p_equipo).maybeSingle(),
-  ]);
-  if (error || !modoId) return fallo(error ? mensaje(error) : 'No hay un modo de servicio activo para esta sugerencia.');
-  const { data: modo } = await sb.from('modos_servicio').select('nombre').eq('id', modoId).maybeSingle();
-  const garantia = Number(sesion.empresa.parametros?.garantia_meses ?? 12);
-  const meses = equipo?.fecha_instalacion ? mesesEntre(equipo.fecha_instalacion, hoyLima()) : 0;
+  // RPT-S7-T03: la base devuelve el detalle de la sugerencia, incluido si
+  // falta la fecha de instalación (Punto 5 del Sprint 7).
+  const { data, error } = await sb.rpc('sugerir_modo_servicio_detalle', { p_equipo });
+  if (error || !data) return fallo(error ? mensaje(error) : 'No hay un modo de servicio activo para esta sugerencia.');
+  const detalle = data as {
+    modo_id?: string | null;
+    modo_nombre?: string | null;
+    falta_fecha_instalacion?: boolean;
+    en_garantia?: boolean;
+    antiguedad_meses?: number;
+    garantia_meses?: number;
+    soporte_vigente?: boolean;
+  };
+  if (!detalle.modo_id) return fallo('No hay un modo de servicio activo para esta sugerencia.');
+  const garantia = Number(detalle.garantia_meses ?? sesion.empresa.parametros?.garantia_meses ?? 12);
+  const meses = Number(detalle.antiguedad_meses ?? 0);
+  const enGarantia = !!detalle.en_garantia;
+  const faltaFecha = !!detalle.falta_fecha_instalacion;
   const antiguedad = meses === 1 ? 'instalado hace 1 mes' : `instalado hace ${meses} meses`;
-  const enGarantia = !!equipo?.fecha_instalacion && meses < garantia;
-  const soporte = !!(equipo?.cliente as { soporte_vigente?: boolean } | null)?.soporte_vigente;
-  const motivo = enGarantia
-    ? `${antiguedad} (garantía de ${garantia} meses)`
-    : soporte
-      ? 'cliente con soporte vigente'
-      : `${antiguedad} y sin soporte vigente`;
+  const motivo = faltaFecha
+    ? 'falta la fecha de instalación: revisa si la máquina está en garantía'
+    : enGarantia
+      ? `${antiguedad} (garantía de ${garantia} meses)`
+      : detalle.soporte_vigente
+        ? 'cliente con garantía por insumos'
+        : `${antiguedad} y sin garantía por insumos`;
   return ok({
-    modo_id: String(modoId),
-    modo_nombre: nombre(modo),
+    modo_id: String(detalle.modo_id),
+    modo_nombre: String(detalle.modo_nombre ?? ''),
     motivo: `Sugerido: ${motivo}`,
     en_garantia: enGarantia,
-    antiguedad_texto: antiguedad,
+    antiguedad_texto: faltaFecha ? 'Sin fecha de instalación' : antiguedad,
+    falta_fecha_instalacion: faltaFecha,
   });
 }
 

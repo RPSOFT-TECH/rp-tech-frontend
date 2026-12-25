@@ -24,7 +24,8 @@ interface ModalEquipoProps {
   onCreado: (equipo: EquipoVista) => void;
 }
 
-const CANTIDADES = [1, 2, 3, 4, 6, 8];
+/** RPT-S7-T03: una máquina puede tener de 1 a 8 cabezales. */
+const CANTIDADES = [1, 2, 3, 4, 5, 6, 7, 8];
 export function ModalEquipo({ abierto, clienteId, sedes, lineas, cabezales, onCerrar, onCreado }: ModalEquipoProps) {
   return (
     <Modal abierto={abierto} onCerrar={onCerrar} titulo="Crear equipo" tamano="lg">
@@ -88,7 +89,13 @@ function FormularioEquipo({ clienteId, sedes, lineas, cabezales, onCerrar, onCre
       )}
       <div className="space-y-1.5">
         <Label htmlFor="equipo_serie">Serie</Label>
-        <Input id="equipo_serie" value={serie} onChange={(e) => setSerie(e.target.value)} className="min-h-11" />
+        <Input
+          id="equipo_serie"
+          value={serie}
+          onChange={(e) => setSerie(e.target.value)}
+          placeholder="Opcional"
+          className="min-h-11"
+        />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="equipo_modelo">Modelo</Label>

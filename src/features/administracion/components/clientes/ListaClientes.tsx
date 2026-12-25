@@ -139,7 +139,7 @@ function AltaCliente({ onCerrar, onCreado }: { onCerrar: () => void; onCreado: (
       <Campo id="correo" label="Correo" value={email} onChange={setEmail} />
       <label className="flex items-center gap-2 min-h-11 text-sm">
         <input type="checkbox" checked={soporte} onChange={(e) => setSoporte(e.target.checked)} className="size-4" />
-        Soporte vigente
+        Compra sus insumos con nosotros (garantía por insumos)
       </label>
       {error && <p className="text-xs text-destructive">{error}</p>}
       <div className="flex justify-end gap-2">

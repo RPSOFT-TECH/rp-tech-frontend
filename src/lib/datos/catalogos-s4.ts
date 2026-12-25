@@ -8,7 +8,8 @@ import { fallo, mensaje, ok } from './base';
 import { empresa_actual } from './admin';
 import type { Resultado } from '../datos-simulados/types';
 
-export const CANTIDADES_CABEZAL = [1, 2, 3, 4, 6, 8] as const;
+/** RPT-S7-T03: una máquina puede tener de 1 a 8 cabezales. */
+export const CANTIDADES_CABEZAL = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 export const CATEGORIAS_GLOSARIO = ['repuesto', 'parte', 'cabezal', 'software', 'falla', 'accion', 'otro'] as const;
 export type CategoriaGlosario = (typeof CATEGORIAS_GLOSARIO)[number];
 

@@ -8,6 +8,7 @@ export type {
   CatalogosActivos,
   Ciudad,
   Cliente,
+  CondicionPago,
   Contacto,
   Empresa,
   Equipo,
@@ -27,6 +28,7 @@ export type {
   TecnicoLista,
   VisitaAgenda,
 } from '../datos-simulados/types';
+export { CONDICIONES_PAGO } from '../datos-simulados/types';
 export type { CasoDetalle } from '../datos-simulados/tipos-vista';
 
 export { hoyLima, sumarDias } from '../datos-simulados/fecha';

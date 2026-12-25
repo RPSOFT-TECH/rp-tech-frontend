@@ -73,7 +73,7 @@ export function BloqueCliente({
               </span>
               {clienteSeleccionado.soporte_vigente && (
                 <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300">
-                  Soporte vigente
+                  Garantía por insumos
                 </Badge>
               )}
             </div>
@@ -111,7 +111,7 @@ export function BloqueCliente({
                 <div className="font-medium text-foreground">{c.razon_social}</div>
                 <div className="flex gap-2 text-xs text-muted-foreground">
                   <span className="font-mono">{c.ruc ? c.ruc : 'Sin RUC'}</span>
-                  {c.soporte_vigente && <span className="text-emerald-700 dark:text-emerald-400">Soporte vigente</span>}
+                  {c.soporte_vigente && <span className="text-emerald-700 dark:text-emerald-400">Garantía por insumos</span>}
                 </div>
               </button>
             ))}

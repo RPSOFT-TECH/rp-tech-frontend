@@ -84,7 +84,8 @@ export function BloqueEquipo({
           placeholder={clienteId ? 'Selecciona un equipo...' : 'Primero elige la empresa'}
           options={equipos.map((eq) => ({
             value: eq.id,
-            label: `${eq.numero_serie} · ${eq.linea_nombre} · ${eq.modelo}`,
+            // RPT-S7-T03: la serie es opcional; sin ella se ve el modelo.
+            label: [eq.numero_serie, eq.linea_nombre, eq.modelo].filter(Boolean).join(' · '),
           }))}
         />
         {ficha.length > 0 && <p className="text-xs text-muted-foreground">{ficha.join(' · ')}</p>}

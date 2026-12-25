@@ -291,7 +291,9 @@ Agenda es un mes de lunes a domingo más el panel del día. Las visitas salen de
 
 Multiempresa: las consultas filtran por `empresa_id`. Solo `superadmin` cruza empresas. Un rol vale entre `desde` y `hasta`. Sin rol vigente, la entrada va a `/sin-acceso`.
 
-Modo de servicio sugerido: menos de 12 meses desde la instalación es garantía del equipo; con más de 12 meses y contrato vigente es garantía de soporte; si no, facturado. Otro modo exige motivo.
+Modo de servicio sugerido (RPT-S7-T03): primero se sugiere la garantía del equipo si la máquina está dentro del plazo (12 meses por defecto, parámetro de la empresa); si no, y el cliente compra sus insumos con nosotros, la garantía por insumos; si no, facturado. Si falta la fecha de instalación del equipo, el sistema avisa y la decisión es de la coordinadora. Otro modo exige motivo.
+
+Formulario de caso (RPT-S7-T03): la programación de la visita es una sección opcional (interruptor "Programar la visita ahora"); apagada, el caso se crea sin técnico, fecha ni hora y queda Abierto por programar. El bloque de pago (condición y monto estimado) solo aparece con el modo que lleva control de pago, el de `requiere_pago`. La serie y la fecha de instalación del equipo son opcionales, y el número de cabezales va de 1 a 8.
 
 ---
 

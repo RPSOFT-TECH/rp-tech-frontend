@@ -10,7 +10,8 @@ import { aEquipoVista, SELECT_EQUIPO } from './vistas';
 
 export type { AltaCliente, AltaContacto, AltaEquipo, AltaSede, ClienteAdmin, ClienteLista, FichaCliente };
 
-const CANTIDADES: readonly CabezalCantidad[] = [1, 2, 3, 4, 6, 8];
+/** RPT-S7-T03: una máquina puede tener de 1 a 8 cabezales. */
+const CANTIDADES: readonly CabezalCantidad[] = [1, 2, 3, 4, 5, 6, 7, 8];
 
 function vacio(valor: string | null | undefined): string | null {
   const limpio = valor?.trim() ?? '';
@@ -92,10 +93,13 @@ export async function crear_sede(datos: AltaSede): Promise<Resultado<Sede>> {
 export async function crear_equipo(datos: AltaEquipo): Promise<Resultado<EquipoVista>> {
   const serie = datos.numero_serie.trim();
   const modelo = datos.modelo.trim();
-  if (!serie || !modelo) return fallo('Ingresa la serie y el modelo del equipo.');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(datos.fecha_instalacion)) return fallo('Ingresa la fecha de instalación.');
+  // RPT-S7-T03: la serie y la fecha de instalación son opcionales.
+  if (!modelo) return fallo('Ingresa el modelo del equipo.');
+  if (datos.fecha_instalacion && !/^\d{4}-\d{2}-\d{2}$/.test(datos.fecha_instalacion)) {
+    return fallo('La fecha de instalación no es válida.');
+  }
   if (!CANTIDADES.includes(datos.cabezal_cantidad as CabezalCantidad)) {
-    return fallo('La cantidad de cabezales debe ser 1, 2, 3, 4, 6 u 8.');
+    return fallo('La cantidad de cabezales debe ser de 1 a 8.');
   }
   const { data, error } = await supabase()
     .from('equipos')
@@ -104,10 +108,10 @@ export async function crear_equipo(datos: AltaEquipo): Promise<Resultado<EquipoV
       sede_id: datos.sede_id,
       linea_id: datos.linea_id,
       modelo,
-      numero_serie: serie,
+      numero_serie: serie || null,
       cabezal_modelo_id: datos.cabezal_modelo_id || null,
       cabezal_cantidad: datos.cabezal_cantidad,
-      fecha_instalacion: datos.fecha_instalacion,
+      fecha_instalacion: datos.fecha_instalacion || null,
     })
     .select(SELECT_EQUIPO)
     .single();
@@ -258,15 +262,16 @@ export async function guardar_contacto(datos: Contacto): Promise<Resultado<Conta
 }
 
 export async function guardar_equipo(datos: Equipo): Promise<Resultado<EquipoVista>> {
-  if (!datos.numero_serie.trim() || !datos.modelo.trim()) return fallo('Ingresa la serie y el modelo del equipo.');
-  if (!CANTIDADES.includes(datos.cabezal_cantidad)) return fallo('La cantidad de cabezales debe ser 1, 2, 3, 4, 6 u 8.');
+  // RPT-S7-T03: la serie y la fecha de instalación son opcionales.
+  if (!datos.modelo.trim()) return fallo('Ingresa el modelo del equipo.');
+  if (!CANTIDADES.includes(datos.cabezal_cantidad)) return fallo('La cantidad de cabezales debe ser de 1 a 8.');
   const { data, error } = await supabase()
     .from('equipos')
     .update({
       sede_id: datos.sede_id,
       linea_id: datos.linea_id,
       modelo: datos.modelo.trim(),
-      numero_serie: datos.numero_serie.trim(),
+      numero_serie: datos.numero_serie.trim() || null,
       cabezal_modelo_id: datos.cabezal_modelo_id || null,
       cabezal_cantidad: datos.cabezal_cantidad,
       fecha_instalacion: datos.fecha_instalacion || null,

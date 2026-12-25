@@ -9,7 +9,9 @@ const TIPOS = [
   'Capacitación',
   'Perfilación de color',
 ];
-const MODOS = ['Garantía del equipo', 'Garantía de soporte técnico', 'Facturado'];
+// RPT-S7-T03: el nombre del modo es "Garantía por insumos" (como en la base
+// desde el Sprint 4) y solo "Facturado" lleva control de pago.
+const MODOS = ['Garantía del equipo', 'Garantía por insumos', 'Facturado'];
 const MODALIDADES = ['Presencial', 'Remoto', 'En taller'];
 const CANALES = ['Llamada', 'WhatsApp'];
 const LINEAS = [
@@ -83,7 +85,11 @@ function filas(tabla: number, empresaId: string, slot: number, nombres: string[]
 export function sembrarCatalogos(empresaId: string, slot: number) {
   return {
     tipos_servicio: filas(11, empresaId, slot, TIPOS),
-    modos_servicio: filas(12, empresaId, slot, MODOS),
+    modos_servicio: filas(12, empresaId, slot, MODOS).map((m) => ({
+      ...m,
+      // RPT-S7-T03: solo "Facturado" lleva control de pago.
+      requiere_pago: m.nombre === 'Facturado',
+    })),
     modalidades: filas(13, empresaId, slot, MODALIDADES).map((m) => ({ ...m, remota: m.nombre === 'Remoto' })),
     canales: filas(14, empresaId, slot, CANALES),
     lineas_maquina: filas(15, empresaId, slot, LINEAS),

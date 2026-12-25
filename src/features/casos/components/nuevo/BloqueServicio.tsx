@@ -66,6 +66,13 @@ export function BloqueServicio({ form, catalogos, sugerencia }: BloqueServicioPr
         />
         {err(errors.modo_servicio_id?.message)}
         {sugerencia && <p className="text-xs text-primary">{sugerencia.motivo}</p>}
+        {/* RPT-S7-T03 (Punto 5): sin fecha de instalación no se puede saber si
+            la máquina sigue en garantía. Avisa y decide la coordinadora. */}
+        {sugerencia?.falta_fecha_instalacion && (
+          <p className="rounded-md bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+            Falta la fecha de instalación del equipo: revisa si sigue en garantía. La decisión es tuya.
+          </p>
+        )}
       </div>
 
       {/* RPT-S6-T01: con un modo distinto del sugerido, la base pide el motivo. */}

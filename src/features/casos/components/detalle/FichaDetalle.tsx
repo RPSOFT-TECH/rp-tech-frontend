@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { CasoDetalle } from '@/lib/datos/actions';
+import { CONDICIONES_PAGO } from '@/lib/datos/actions';
 import { valor } from './formato';
 
 function Bloque({ titulo, children }: { titulo: string; children: ReactNode }) {
@@ -55,6 +56,17 @@ export function FichaDetalle({ caso, contacto }: { caso: CasoDetalle; contacto: 
         {caso.modo_sugerido_nombre && <Fila etiqueta="Sugerido">{caso.modo_sugerido_nombre}</Fila>}
         {caso.motivo_cambio_modo && <Fila etiqueta="Motivo del cambio">{caso.motivo_cambio_modo}</Fila>}
       </Bloque>
+      {/* RPT-S7-T03: el bloque de pago solo existe con un modo que lo lleve. */}
+      {caso.pago_condicion && (
+        <Bloque titulo="Pago">
+          <Fila etiqueta="Condición">{CONDICIONES_PAGO.find((c) => c.value === caso.pago_condicion)?.label ?? caso.pago_condicion}</Fila>
+          <Fila etiqueta="Monto estimado">
+            {caso.pago_monto_estimado !== null && caso.pago_monto_estimado !== undefined
+              ? `S/ ${Number(caso.pago_monto_estimado).toFixed(2)}`
+              : <span className="text-muted-foreground">Sin monto</span>}
+          </Fila>
+        </Bloque>
+      )}
     </div>
   );
 }

@@ -145,7 +145,8 @@ export function ResultadoCasos({
       encabezado: 'Equipo',
       render: (caso) => (
         <span className="flex flex-col">
-          <span className="font-mono text-xs whitespace-nowrap">{caso.equipo_serie}</span>
+          {/* RPT-S7-T03: la serie es opcional. */}
+          <span className="font-mono text-xs whitespace-nowrap">{caso.equipo_serie || 'Sin serie'}</span>
           <span className="text-xs text-muted-foreground">{caso.equipo_modelo}</span>
         </span>
       ),
@@ -267,7 +268,7 @@ export function ResultadoCasos({
                   {caso.ubicacion ? <span className="font-normal text-muted-foreground"> ({caso.ubicacion})</span> : null}
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  {caso.sede_nombre} · <span className="font-mono">{caso.equipo_serie}</span>
+                  {caso.sede_nombre} · <span className="font-mono">{caso.equipo_serie || 'Sin serie'}</span>
                 </div>
               </div>
               <div className="flex items-center justify-between gap-2 border-t border-border pt-2 text-xs">

@@ -4,7 +4,8 @@ import type { CabezalCantidad, Cliente, Contacto, Equipo, EquipoVista, Resultado
 import { exigirRol, fallo, nombreDe, normalizar, ok } from './comun';
 import { obtenerUsuarioActual } from './sesion';
 
-const CANTIDADES: readonly CabezalCantidad[] = [1, 2, 3, 4, 6, 8];
+/** RPT-S7-T03: una máquina puede tener de 1 a 8 cabezales. */
+const CANTIDADES: readonly CabezalCantidad[] = [1, 2, 3, 4, 5, 6, 7, 8];
 
 export interface ClienteAdmin {
   id: string;
@@ -194,14 +195,18 @@ export async function guardar_equipo(datos: Equipo): Promise<Resultado<EquipoVis
   if (!equipo) return fallo('El equipo no existe.');
   const sede = db.sedes.find((item) => item.id === datos.sede_id && item.cliente_id === datos.cliente_id);
   if (!sede) return fallo('Elige una sede del cliente.');
-  if (!datos.numero_serie.trim() || !datos.modelo.trim()) return fallo('Ingresa la serie y el modelo del equipo.');
-  if (!CANTIDADES.includes(datos.cabezal_cantidad)) return fallo('La cantidad de cabezales debe ser 1, 2, 3, 4, 6 u 8.');
+  // RPT-S7-T03: la serie y la fecha de instalación son opcionales.
+  if (!datos.modelo.trim()) return fallo('Ingresa el modelo del equipo.');
+  if (!CANTIDADES.includes(datos.cabezal_cantidad)) return fallo('La cantidad de cabezales debe ser de 1 a 8.');
   const empresaId = hallado.cliente.empresa_id;
   const serie = datos.numero_serie.trim().toLowerCase();
-  const duplicada = db.equipos.some((item) => {
-    if (item.id === equipo.id || !item.activo || item.numero_serie.toLowerCase() !== serie) return false;
-    return db.clientes.some((cliente) => cliente.id === item.cliente_id && cliente.empresa_id === empresaId);
-  });
+  // Sin serie no hay unicidad que revisar.
+  const duplicada = serie
+    ? db.equipos.some((item) => {
+        if (item.id === equipo.id || !item.activo || item.numero_serie.toLowerCase() !== serie) return false;
+        return db.clientes.some((cliente) => cliente.id === item.cliente_id && cliente.empresa_id === empresaId);
+      })
+    : false;
   if (duplicada) return fallo('Ya existe un equipo con esa serie.');
   equipo.sede_id = sede.id;
   equipo.linea_id = datos.linea_id;

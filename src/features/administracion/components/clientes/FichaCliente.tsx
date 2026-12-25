@@ -113,7 +113,7 @@ export function FichaCliente({
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <span className="font-mono text-xs text-muted-foreground">{cliente.ruc ? `RUC ${cliente.ruc}` : 'Sin RUC'}</span>
               <Etiqueta tono={cliente.activo ? 'verde' : 'neutro'}>{cliente.activo ? 'Activo' : 'Inactivo'}</Etiqueta>
-              {cliente.soporte_vigente && <Etiqueta tono="azul">Soporte vigente</Etiqueta>}
+              {cliente.soporte_vigente && <Etiqueta tono="azul">Garantía por insumos</Etiqueta>}
             </div>
           </div>
           {!editando && (
@@ -142,13 +142,13 @@ export function FichaCliente({
             <dd className="font-medium tabular-nums">{cliente.telefono || '—'}</dd>
             <dt className="text-muted-foreground">Correo</dt>
             <dd className="min-w-0 truncate font-medium">{cliente.email || '—'}</dd>
-            <dt className="text-muted-foreground">Soporte</dt>
+            <dt className="text-muted-foreground">Insumos</dt>
             <dd className="font-medium sm:col-span-3">
               {cliente.soporte_vigente
-                ? `Vigente${cliente.soporte_verificado_nombre ? ` · verificado por ${cliente.soporte_verificado_nombre}` : ''}${
+                ? `Compra sus insumos con nosotros${cliente.soporte_verificado_nombre ? ` · verificado por ${cliente.soporte_verificado_nombre}` : ''}${
                     cliente.soporte_verificado_en ? ` el ${cliente.soporte_verificado_en.slice(0, 10).split('-').reverse().join('/')}` : ''
                   }`
-                : 'Sin soporte vigente'}
+                : 'No compra sus insumos con nosotros'}
             </dd>
           </dl>
         ) : (
@@ -162,7 +162,7 @@ export function FichaCliente({
             <div className="flex flex-wrap gap-6">
               <label className="flex min-h-10 items-center gap-2 text-sm">
                 <input type="checkbox" name="soporte_vigente" defaultChecked={cliente.soporte_vigente} className="size-4 accent-primary" />
-                Soporte vigente
+                Compra sus insumos con nosotros (garantía por insumos)
               </label>
               <label className="flex min-h-10 items-center gap-2 text-sm">
                 <input type="checkbox" name="activo" defaultChecked={cliente.activo} className="size-4 accent-primary" />

@@ -194,6 +194,12 @@ export interface SugerenciaModo {
   motivo: string;
   en_garantia: boolean;
   antiguedad_texto: string;
+  /**
+   * RPT-S7-T03 (Punto 5): falta la fecha de instalación del equipo, así que
+   * el sistema no puede saber si la máquina sigue en garantía. Avisa y la
+   * decisión es de la coordinadora.
+   */
+  falta_fecha_instalacion: boolean;
 }
 
 export interface CatalogosActivos {

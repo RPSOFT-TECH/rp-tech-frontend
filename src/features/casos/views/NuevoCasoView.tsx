@@ -14,6 +14,7 @@ import {
   BloqueServicio,
 } from '../components';
 import { BloqueProgramar, type ProgramacionVisita } from '../components/nuevo/BloqueProgramar';
+import { BloquePago, PAGO_VACIO, type DatosPago } from '../components/nuevo/BloquePago';
 import { EncabezadoNuevoCaso, marcaLima } from '../components/nuevo/EncabezadoNuevoCaso';
 import { ConfirmacionCaso, type ConfirmacionCasoDatos } from '../components/nuevo/ConfirmacionCaso';
 import { PlusCircle } from 'lucide-react';
@@ -86,6 +87,9 @@ function FormularioNuevoCaso({
   const [guardando, setGuardando] = useState(false);
   const [errorGlobal, setErrorGlobal] = useState<string | null>(null);
   const [programacion, setProgramacion] = useState<ProgramacionVisita>(programacionVacia);
+  // RPT-S7-T03: la programación es opcional; el pago solo con "Facturado".
+  const [programarVisita, setProgramarVisita] = useState(false);
+  const [pago, setPago] = useState<DatosPago>(PAGO_VACIO);
   const [fechaHoraActual, setFechaHoraActual] = useState('');
 
   useEffect(() => {
@@ -112,15 +116,23 @@ function FormularioNuevoCaso({
     },
   });
   const prioridad = useWatch({ control: form.control, name: 'prioridad' });
+  const modoElegido = useWatch({ control: form.control, name: 'modo_servicio_id' });
   const { errors: erroresForm, submitCount } = form.formState;
 
   const datos = useNuevoCasoForm(form.setValue, origenId);
+
+  // RPT-S7-T03: el bloque de pago solo aparece con un modo que lo lleve
+  // (hoy, "Facturado"). La bandera viene del catálogo de la base.
+  const llevaPago = datos.catalogos.modos_servicio.some(
+    (modo) => modo.id === modoElegido && modo.requiere_pago === true,
+  );
 
   const onSubmit = async (values: NuevoCasoFormValues) => {
     setGuardando(true);
     setErrorGlobal(null);
 
-    const tieneTecnico = !!programacion.tecnicoId;
+    // RPT-S7-T03: la visita solo se programa si la sección está activa.
+    const tieneTecnico = programarVisita && !!programacion.tecnicoId;
     if (tieneTecnico && (!programacion.fecha || !programacion.hora)) {
       document.getElementById(programacion.fecha ? 'hora_visita' : 'fecha_visita')?.focus();
       setErrorGlobal('Para programar la visita técnica asigna la fecha y la hora.');
@@ -136,6 +148,7 @@ function FormularioNuevoCaso({
     const canalFinal = values.canal_id || datos.catalogos.canales[0]?.id || '';
     const modalidadFinal = values.modalidad_id || datos.catalogos.modalidades[0]?.id || '';
 
+    const monto = Number(pago.montoEstimado.replace(',', '.'));
     const resultado = await crear_caso({
       canal_id: canalFinal,
       cliente_id: values.cliente_id,
@@ -151,6 +164,9 @@ function FormularioNuevoCaso({
       motivo_cambio_modo: values.motivo_cambio_modo || null,
       caso_origen_id: datos.casoOrigenId,
       prioridad: values.prioridad,
+      // RPT-S7-T03: el pago solo viaja si el modo lo lleva.
+      pago_condicion: llevaPago && pago.condicion ? pago.condicion : null,
+      pago_monto_estimado: llevaPago && pago.montoEstimado.trim() && !Number.isNaN(monto) ? monto : null,
     });
 
     if (!resultado.ok) {
@@ -221,14 +237,17 @@ function FormularioNuevoCaso({
     ...(Object.keys(nombresCampoCaso) as (keyof NuevoCasoFormValues)[])
       .filter((campo) => erroresForm[campo])
       .map((campo) => nombresCampoCaso[campo] as string),
-    ...(programacion.tecnicoId && !programacion.fecha ? ['Fecha'] : []),
-    ...(programacion.tecnicoId && !programacion.hora ? ['Hora'] : []),
+    ...(programarVisita && programacion.tecnicoId && !programacion.fecha ? ['Fecha'] : []),
+    ...(programarVisita && programacion.tecnicoId && !programacion.hora ? ['Hora'] : []),
   ];
 
   const handleNuevo = () => {
     form.reset();
     datos.handleCambiarCliente();
     setProgramacion(programacionVacia);
+    // RPT-S7-T03: el nuevo caso arranca sin programación y sin pago.
+    setProgramarVisita(false);
+    setPago(PAGO_VACIO);
     setErrorGlobal(null);
   };
 
@@ -313,8 +332,16 @@ function FormularioNuevoCaso({
             {/* Fila 4: Incidencia + Modo de servicio */}
             <BloqueServicio form={form} catalogos={datos.catalogos} sugerencia={datos.sugerencia} />
 
-            {/* Sección 2: Tecnico, Fecha, hora, # Reporte, Desarrollo, Adjunto, Horas, Estado */}
-            <BloqueProgramar valor={programacion} onChange={setProgramacion} />
+            {/* RPT-S7-T03: el bloque de pago solo con el modo "Facturado". */}
+            {llevaPago && <BloquePago valor={pago} onChange={setPago} />}
+
+            {/* RPT-S7-T03: sección opcional de programación. */}
+            <BloqueProgramar
+              valor={programacion}
+              onChange={setProgramacion}
+              activo={programarVisita}
+              onActivoChange={setProgramarVisita}
+            />
           </div>
 
           {/* ── Botones de acción inferiores: Guardar, Buscar, Nuevo ── */}

@@ -4,7 +4,8 @@ import type { CabezalCantidad, Cliente, Contacto, EquipoVista, Resultado, Sede }
 import { exigirRol, fallo, nombreDe, ok } from './comun';
 import { obtenerUsuarioActual } from './sesion';
 
-const CANTIDADES: readonly CabezalCantidad[] = [1, 2, 3, 4, 6, 8];
+/** RPT-S7-T03: una máquina puede tener de 1 a 8 cabezales. */
+const CANTIDADES: readonly CabezalCantidad[] = [1, 2, 3, 4, 5, 6, 7, 8];
 
 export interface AltaCliente {
   razon_social: string;
@@ -133,20 +134,26 @@ export async function crear_equipo(datos: AltaEquipo): Promise<Resultado<EquipoV
   if (!sede) return fallo('Elige una sede del cliente.');
   const serie = datos.numero_serie.trim();
   const modelo = datos.modelo.trim();
-  if (!serie || !modelo) return fallo('Ingresa la serie y el modelo del equipo.');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(datos.fecha_instalacion)) return fallo('Ingresa la fecha de instalación.');
+  // RPT-S7-T03: la serie y la fecha de instalación son opcionales.
+  if (!modelo) return fallo('Ingresa el modelo del equipo.');
+  if (datos.fecha_instalacion && !/^\d{4}-\d{2}-\d{2}$/.test(datos.fecha_instalacion)) {
+    return fallo('La fecha de instalación no es válida.');
+  }
   if (!CANTIDADES.includes(datos.cabezal_cantidad as CabezalCantidad)) {
-    return fallo('La cantidad de cabezales debe ser 1, 2, 3, 4, 6 u 8.');
+    return fallo('La cantidad de cabezales debe ser de 1 a 8.');
   }
   const empresaId = permitido.cliente.empresa_id;
   const lineaOk = db.lineas_maquina.some((item) => item.id === datos.linea_id && item.activo && item.empresa_id === empresaId);
   const cabezalOk = db.modelos_cabezal.some((item) => item.id === datos.cabezal_modelo_id && item.activo && item.empresa_id === empresaId);
   if (!lineaOk || !cabezalOk) return fallo('Elige una línea y un cabezal activos.');
+  // Sin serie no hay unicidad que revisar.
   const serieNormal = serie.toLowerCase();
-  const duplicada = db.equipos.some((equipo) => {
-    if (!equipo.activo || equipo.numero_serie.toLowerCase() !== serieNormal) return false;
-    return db.clientes.some((cliente) => cliente.id === equipo.cliente_id && cliente.empresa_id === empresaId);
-  });
+  const duplicada = serie
+    ? db.equipos.some((equipo) => {
+        if (!equipo.activo || equipo.numero_serie.toLowerCase() !== serieNormal) return false;
+        return db.clientes.some((cliente) => cliente.id === equipo.cliente_id && cliente.empresa_id === empresaId);
+      })
+    : false;
   if (duplicada) return fallo('Ya existe un equipo con esa serie.');
   const cantidad = datos.cabezal_cantidad as CabezalCantidad;
   const equipo = {

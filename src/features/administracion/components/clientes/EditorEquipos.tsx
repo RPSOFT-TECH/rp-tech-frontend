@@ -14,7 +14,8 @@ import { Etiqueta, FilaEditable, ListaEditable } from '../comun/ListaEditable';
 import { useEliminar, usePuedeBorrar } from '../comun/useEliminar';
 import { HistorialEquipo } from './HistorialCliente';
 
-const CANTIDADES = [1, 2, 3, 4, 6, 8];
+/** RPT-S7-T03: una máquina puede tener de 1 a 8 cabezales. */
+const CANTIDADES = [1, 2, 3, 4, 5, 6, 7, 8];
 
 export function EditorEquipos({
   clienteId,
@@ -57,7 +58,7 @@ export function EditorEquipos({
         {equipos.map((equipo) => (
           <FilaEditable
             key={equipo.id}
-            titulo={<span className="font-mono text-[13px]">{equipo.numero_serie}</span>}
+            titulo={<span className="font-mono text-[13px]">{equipo.numero_serie || 'Sin serie'}</span>}
             etiquetas={<Etiqueta>{equipo.linea_nombre}</Etiqueta>}
             detalle={`${equipo.modelo} · ${equipo.cabezal_nombre} × ${equipo.cabezal_cantidad}`}
             activo={equipo.activo}
@@ -135,7 +136,7 @@ function Formulario({
   };
   return (
     <form className="space-y-3" onSubmit={(e) => void guardar(e)}>
-      <Campo nombre="numero_serie" label="Serie" valor={equipo?.numero_serie ?? ''} />
+      <Campo nombre="numero_serie" label="Serie" valor={equipo?.numero_serie ?? ''} placeholder="Opcional" />
       <Campo nombre="modelo" label="Modelo" valor={equipo?.modelo ?? ''} />
       <Select nombre="linea_id" label="Línea" valor={equipo?.linea_id ?? lineas[0]?.id ?? ''} opciones={lineas} />
       <Select nombre="cabezal_modelo_id" label="Cabezal" valor={equipo?.cabezal_modelo_id ?? cabezales[0]?.id ?? ''} opciones={cabezales} />
@@ -158,12 +159,24 @@ function CampoFecha({ nombre, label, valor }: { nombre: string; label: string; v
   );
 }
 
-function Campo({ nombre, label, valor, tipo = 'text' }: { nombre: string; label: string; valor: string; tipo?: string }) {
+function Campo({
+  nombre,
+  label,
+  valor,
+  tipo = 'text',
+  placeholder,
+}: {
+  nombre: string;
+  label: string;
+  valor: string;
+  tipo?: string;
+  placeholder?: string;
+}) {
   if (tipo === 'date') return <CampoFecha nombre={nombre} label={label} valor={valor} />;
   return (
     <label className="block space-y-1 text-sm">
       <span>{label}</span>
-      <input name={nombre} type={tipo} defaultValue={valor} className={claseCampo} />
+      <input name={nombre} type={tipo} defaultValue={valor} placeholder={placeholder} className={claseCampo} />
     </label>
   );
 }

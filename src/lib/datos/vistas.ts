@@ -587,7 +587,8 @@ export async function obtener_catalogos(): Promise<CatalogosActivos> {
   if (!empresaId) return vacio;
   const [tipos, modos, modalidades, canales, lineas, cabezales, espera, repuestos] = await Promise.all([
     catalogo('tipos_servicio', empresaId),
-    catalogo('modos_servicio', empresaId),
+    // RPT-S7-T03: el modo de servicio dice si lleva control de pago.
+    catalogo('modos_servicio', empresaId, 'id, empresa_id, nombre, orden, activo, requiere_pago'),
     catalogo('modalidades', empresaId, 'id, empresa_id, nombre, orden, activo, remota'),
     catalogo('canales', empresaId),
     catalogo('lineas_maquina', empresaId),
